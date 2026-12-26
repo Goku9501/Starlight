@@ -1,0 +1,60 @@
+# Aurelia | Mediterranean coastal world
+
+Explore a 1 km × 1 km Three.js world with 11 camera presets, a moving tram, 18 named residents, seven additional pedestrians, four road traffic vehicles and four boats. Play mode offers 13 land vehicles and three boats.
+
+## Run locally
+
+Use Node.js 20 or newer and npm. From the project root, run
+
+```sh
+npm ci
+npm start
+```
+
+Open [the local viewer](http://127.0.0.1:5173). Drag to orbit, scroll to zoom, use WASD to fly and Q/E to change altitude. Hold Shift to move faster. Click an asset to inspect it. Click either map to travel, or choose a resident to follow.
+
+## Play and recover
+
+Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move, **Shift** to sprint, **Space** to jump and **[ / ]** to switch heroes.
+
+- Press **F** near a vehicle to walk to a clear door and board. In clear space away from vehicles, **F** summons the buggy. Use **Shift** to boost and **Space** to brake. Press **F** once to brake and get out. If both sides are blocked, drive to a clear spot and try again. Boats require a nearby dry landing for the gangway.
+- **C** toggles cruise on foot or at the wheel. Steer with the arrows. Tap **C** again to stop. The map, a shortcut modifier or focus loss also releases cruise.
+- **G** greets a nearby pedestrian in view. **T** at West Pier (448 E, 170 N) or Lighthouse Isle (174 E, 87 N) takes the passenger ferry. This transfers you immediately.
+- Press **M** to pause for the map. Select a destination or press **Esc** to close it. **R** returns you on foot to Harbor Boulevard.
+- The last hero, position, heading and active vehicle are saved locally during play. Reopen the same URL in the same browser profile and choose **Resume** at the top of the panel. A new play session can replace the checkpoint. The game needs browser storage to retain it across visits.
+- Press **P** or **Esc** to return to the viewer before closing the tab. When recording on macOS, pin the game tab, keep Firefox visible and use the arrow keys or cruise. Release W before pressing Command. [Firefox assigns ⌘W to Close Tab](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly).
+
+Watch the [keyboard playthrough](audit/live/play.webm) and see the [gameplay, world and recording checks](audit/LIVE.md).
+
+Watch the [boarding and steering preview](audit/upgrade/boarding.webm) or read the [vehicle, pedestrian and district review](audit/UPGRADE.md). Earlier work includes the [movement preview](audit/motion/movement.webm), [movement and driving review](audit/MOTION.md), [street design audit](audit/STREETS.md) and [original recording review](audit/GAMEPLAY.md).
+
+## Verify a change
+
+```sh
+npm test
+npx playwright install chromium --only-shell
+npm run test:browser
+npm run test:gameplay
+npm run test:districts
+npm run test:live
+```
+
+The first command checks script syntax, geometry, placement, navigation, bridge approaches, walk clips, grip and garment motion. The browser installation is needed once per Playwright version. The browser test starts its own server on 127.0.0.1 port 19736 and writes views and render counters to `audit/verified/`. Supply a different directory with `npm run test:browser -- /path/to/captures` to preserve the reference captures. See the [verification report](audit/VERIFICATION.md) and [original audit](audit/README.md).
+
+The live test uses Playwright keyboard and pointer input with the normal render loop on port 19748. Set `RECORD=1` to save the silent gameplay recording to `audit/live/play.webm`. Allow about one minute on a machine with hardware graphics acceleration.
+
+The district suite checks all 16 vehicles, interrupted transfers, alternate doors, braking and two simulated minutes of pedestrian behavior. Use `SHOTS=1 npm run test:districts` to refresh the district images in `audit/live/` or set `CAPTURE_DIR` to change that directory. To regenerate the silent preview, run `node tools/district-preview.cjs` with FFmpeg on PATH or set `FFMPEG` to an executable with MJPEG input and libvpx encoding.
+
+## Project layout
+
+- [Asset manifest](ASSET_MANIFEST.json) lists 84 active GLBs with dimensions, mesh counts, materials, connectors and animation data.
+- `Characters/` contains C01–C18. All 18 have skinned meshes and a walk clip. C07–C18 share reference anatomy with C01–C06 and have individual costumes and gear. Rebuild the twelve variants with `node tools/cast/build.mjs`, regenerate sole offsets, then render the lineup with `node tools/cast/review.cjs`.
+- `EnvironmentAssets/3DAssets/` contains 66 environment and vehicle models. The original pack skipped F07 and K09. The staging sheet in `EnvironmentAssets/Source/` stays outside the scene.
+- `src/routes.js` defines road elevations, the river and path sampling. `src/earthworks.js` grades the terrain. `src/worldDesigner.js` places assets and defines travel destinations. `src/architecture.js` builds roads, public spaces and structures. `src/streetscape.js` adds planting, shade and signs.
+- `src/fabric.js` moves the skirt, aprons and embroidery on C11, C14 and C17. The garment ranges come from `tools/cast/wardrobe.mjs`.
+- `src/locomotion.js` solves stride, stance, jump and idle poses on the existing rigs. `src/wheels.js` separates wheel and steering parts from the original vehicle meshes. `src/verges.js` adds ground cover.
+- `src/boarding.js` coordinates the approach, braking, door, gangway and camera. `src/cabin.js`, `src/driver.js` and `src/grasp.js` fit each driver and pose both arms and hands.
+- `src/citizens.js` plans foot trips and handles local interactions. `src/footpaths.js` computes local detours. `src/littoral.js` builds the landings, market counters, canopies and seabirds. `src/locals.js` varies the seven additional walkers. `src/quayside.js` adds waterfront furnishings, lighting, signs and the plaza fountain.
+- `src/player.js` and `src/vehicles.js` handle play. `src/collision.js` indexes level geometry separately from render visibility. `src/checkpoint.js` handles local recovery. The gameplay suite runs on port 19737 and saves images to `audit/gameplay/`.
+- `src/main.js` runs the viewer. `src/lod.js` selects detail levels and visible instances. `src/cartography.js` draws the 1 km map. The supplied concept illustrations, including the 5 km sector image, remain visual references.
+- `node tools/support.mjs` regenerates the walk contact curves after animation edits. `tools/finish-assets.mjs` is a one-time conversion from a separate original pack. It overwrites the output GLBs and manifest. The included assets are already converted.

@@ -1,0 +1,21 @@
+STATS "Warming renderer"
+STATS {"warm":1}
+STATS {"warm":2}
+STATS {"warm":3}
+STATS {"loading":"Preparing streets and lighting…","visible":"hidden","lost":false,"frames":3}
+STATS {"warm":4}
+STATS {"warm":5}
+STATS {"warm":6}
+STATS {"warmup_ms":666,"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0","width":1060,"height":639,"buffer":1590}
+CANVAS 960 540
+RECORDING True
+STATS {"seconds":5,"fps":51.5,"p95_ms":35,"sent":70,"lost":false,"playing":true,"driving":true,"hero":"C07","triangles":3441797}
+STATS {"seconds":20,"fps":35,"p95_ms":33,"sent":185,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":1625437}
+STATS {"seconds":25,"fps":38.6,"p95_ms":35,"sent":258,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":3478379}
+thread 'main' (145682) panicked at toolkit/crashreporter/client/app/src/send_ping.rs:65:10:
+failed to acquire Glean store: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+info: Output 'Test recording': stopping
+info: Output 'Test recording': Total frames output: 5059
+info: Output 'Test recording': Total drawn frames: 5060
+OBS ended 0
+Test browser ended null SIGTERM after test: true

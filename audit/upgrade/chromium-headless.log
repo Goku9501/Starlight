@@ -1,0 +1,38 @@
+GL ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)
+STATS "Warming renderer"
+STATS {"warm":1}
+STATS {"warm":2}
+STATS {"warm":3}
+STATS {"warm":4}
+STATS {"warm":5}
+STATS {"warm":6}
+STATS {"warmup_ms":210,"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36","width":960,"height":540,"buffer":960}
+CANVAS 960 540
+RECORDING True
+STATS {"seconds":5,"fps":60,"p95_ms":21.8,"sent":71,"lost":false,"playing":true,"driving":true,"hero":"C07","triangles":3500557}
+STATS {"seconds":10,"fps":60,"p95_ms":22,"sent":142,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":2890214}
+STATS {"seconds":15,"fps":60,"p95_ms":22.8,"sent":216,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":3528158}
+STATS {"seconds":20,"fps":59.9,"p95_ms":21.7,"sent":288,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":1967965}
+STATS {"seconds":25,"fps":59.9,"p95_ms":22.7,"sent":362,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":3477767}
+STATS {"seconds":30,"fps":59.9,"p95_ms":22.3,"sent":434,"lost":false,"playing":true,"driving":true,"hero":"C08","triangles":3669939}
+STATS {"seconds":31,"fps":59.9,"p95_ms":22.1,"sent":449,"lost":false,"playing":true,"driving":true,"hero":"C08","triangles":3669939}
+STATS {"seconds":35,"fps":59.9,"p95_ms":22.5,"sent":509,"lost":false,"playing":true,"driving":true,"hero":"C08","transition":"exit","triangles":1400200}
+STATS {"seconds":36,"fps":59.9,"p95_ms":20.6,"sent":523,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":1403870}
+STATS {"seconds":40,"fps":59.9,"p95_ms":21.7,"sent":582,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":3399852}
+STATS {"seconds":45,"fps":59.9,"p95_ms":21.1,"sent":656,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3335686}
+STATS {"seconds":50,"fps":59.9,"p95_ms":21.4,"sent":729,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3467644}
+STATS {"seconds":55,"fps":59.9,"p95_ms":21.7,"sent":803,"lost":false,"playing":true,"driving":true,"hero":"C09","triangles":3531291}
+STATS {"seconds":57,"fps":59.9,"p95_ms":23.7,"sent":832,"lost":false,"playing":true,"driving":true,"hero":"C09","triangles":3526988}
+STATS {"seconds":60,"fps":59.9,"p95_ms":21.9,"sent":876,"lost":false,"playing":true,"driving":true,"hero":"C09","transition":"approach","triangles":3086745}
+STATS {"seconds":62,"fps":59.9,"p95_ms":21.1,"sent":906,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":2949311}
+STATS {"seconds":65,"fps":59.9,"p95_ms":21.9,"sent":951,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3465077}
+STATS {"seconds":70,"fps":59.9,"p95_ms":20.6,"sent":1024,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3223493}
+STATS {"seconds":75,"fps":59.9,"p95_ms":21.2,"sent":1097,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3613209}
+STATS {"seconds":80,"fps":58.7,"p95_ms":23.6,"sent":1147,"lost":false,"playing":true,"driving":false,"hero":"C10","transition":"enter","triangles":2102089}
+STATS {"seconds":83,"fps":58.7,"p95_ms":22.1,"sent":1191,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":3438623}
+STATS {"seconds":85,"fps":58.7,"p95_ms":22.3,"sent":1221,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":3202469}
+STATS {"seconds":88,"fps":58.8,"p95_ms":20.9,"sent":1259,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":862372}
+info: Output 'Test recording': stopping
+info: Output 'Test recording': Total frames output: 2119
+info: Output 'Test recording': Total drawn frames: 2120
+OBS ended 0 { fresh: 1284, stale: 1760, age: 46 }

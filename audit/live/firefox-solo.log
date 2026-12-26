@@ -1,0 +1,64 @@
+STATS "Warming renderer"
+STATS {"warm":1}
+STATS {"warm":2}
+STATS {"loading":"Preparing streets and lighting…","visible":"visible","lost":false,"frames":2}
+STATS {"warm":3}
+STATS {"warm":4}
+STATS {"warm":5}
+STATS {"warm":6}
+STATS {"warmup_ms":178,"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0","width":1060,"height":639,"buffer":1060}
+CANVAS 960 540
+RECORDING True
+INPUT enter {"active":true,"gesture":true,"driving":false,"hero":"C07","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+INPUT walk {"active":true,"gesture":true,"driving":false,"hero":"C07","visible":"visible","grounded":true,"x":472,"n":188.32,"cruise":false}
+INPUT jump {"active":true,"gesture":true,"driving":false,"hero":"C07","visible":"visible","grounded":false,"x":472,"n":188.38,"cruise":false}
+STATS {"seconds":5,"fps":46.8,"p95_ms":37,"sent":68,"lost":false,"playing":true,"driving":true,"hero":"C07","triangles":3474548}
+INPUT vehicle {"active":true,"gesture":true,"driving":true,"hero":"C07","visible":"visible","grounded":true,"x":468.6,"n":186,"cruise":false}
+INPUT cruise {"active":true,"gesture":true,"driving":true,"hero":"C07","visible":"visible","grounded":true,"x":468.6,"n":194.9,"cruise":true}
+STATS {"seconds":10,"fps":45.7,"p95_ms":39,"sent":136,"lost":false,"playing":true,"driving":true,"hero":"C07","transition":"exit","triangles":2666303}
+INPUT exit {"active":true,"gesture":true,"driving":false,"hero":"C07","visible":"visible","grounded":true,"x":463.85,"n":210.72,"cruise":false}
+INPUT map {"active":true,"gesture":true,"driving":false,"hero":"C08","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+PROMPT beforeunload
+HANDLER dismiss
+STATS {"seconds":15,"fps":40,"p95_ms":74,"sent":186,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":3502645}
+DIALOGS 1
+INPUT after-cancel {"active":true,"gesture":true,"driving":false,"hero":"C08","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C09","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":20,"fps":37.4,"p95_ms":71,"sent":237,"lost":false,"playing":true,"driving":false,"hero":"C09","transition":"enter","triangles":1814211}
+STATS {"seconds":25,"fps":37.6,"p95_ms":47,"sent":300,"lost":false,"playing":true,"driving":true,"hero":"C09","transition":"exit","triangles":2882453}
+INPUT cycle {"active":true,"gesture":true,"driving":false,"hero":"C09","visible":"visible","grounded":true,"x":465.38,"n":211.23,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C10","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":30,"fps":38.6,"p95_ms":39,"sent":364,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3447264}
+STATS {"seconds":31,"fps":38.8,"p95_ms":38,"sent":377,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3469039}
+STATS {"seconds":35,"fps":38.9,"p95_ms":51,"sent":427,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":3484129}
+STATS {"seconds":36,"fps":39,"p95_ms":42,"sent":441,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":3450273}
+STATS {"seconds":40,"fps":38.3,"p95_ms":62,"sent":484,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":898783}
+INPUT cycle {"active":true,"gesture":true,"driving":false,"hero":"C10","visible":"visible","grounded":true,"x":466.2,"n":208.38,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C11","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":45,"fps":38.8,"p95_ms":40,"sent":553,"lost":false,"playing":true,"driving":false,"hero":"C11","transition":"enter","triangles":1859494}
+STATS {"seconds":50,"fps":39.2,"p95_ms":46,"sent":620,"lost":false,"playing":true,"driving":true,"hero":"C11","transition":"exit","triangles":2590212}
+failed to acquire Glean store: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+INPUT cycle {"active":true,"gesture":true,"driving":false,"hero":"C11","visible":"visible","grounded":true,"x":466.65,"n":208.76,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C12","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":55,"fps":39.5,"p95_ms":42,"sent":688,"lost":false,"playing":true,"driving":false,"hero":"C12","triangles":3327614}
+STATS {"seconds":57,"fps":39.6,"p95_ms":40,"sent":715,"lost":false,"playing":true,"driving":false,"hero":"C12","transition":"approach","triangles":1775508}
+STATS {"seconds":60,"fps":39.6,"p95_ms":41,"sent":751,"lost":false,"playing":true,"driving":true,"hero":"C12","triangles":3503607}
+STATS {"seconds":62,"fps":39.4,"p95_ms":42,"sent":772,"lost":false,"playing":true,"driving":true,"hero":"C12","triangles":3356129}
+STATS {"seconds":65,"fps":39.4,"p95_ms":39,"sent":808,"lost":false,"playing":true,"driving":false,"hero":"C12","triangles":2563023}
+INPUT cycle {"active":true,"gesture":true,"driving":false,"hero":"C12","visible":"visible","grounded":true,"x":466.32,"n":208.9,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C13","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":70,"fps":39.5,"p95_ms":41,"sent":873,"lost":false,"playing":true,"driving":false,"hero":"C13","transition":"enter","triangles":1804660}
+STATS {"seconds":75,"fps":39.9,"p95_ms":38,"sent":941,"lost":false,"playing":true,"driving":true,"hero":"C13","transition":"exit","triangles":3079154}
+INPUT cycle {"active":true,"gesture":true,"driving":false,"hero":"C13","visible":"visible","grounded":true,"x":465.3,"n":211.11,"cruise":false}
+INPUT switch {"active":true,"gesture":true,"driving":false,"hero":"C14","visible":"visible","grounded":true,"x":472,"n":186,"cruise":false}
+STATS {"seconds":80,"fps":39.3,"p95_ms":42,"sent":986,"lost":false,"playing":true,"driving":false,"hero":"C14","triangles":3364224}
+STATS {"seconds":83,"fps":39.2,"p95_ms":48,"sent":1021,"lost":false,"playing":true,"driving":false,"hero":"C14","transition":"approach","triangles":1831071}
+STATS {"seconds":85,"fps":39.2,"p95_ms":43,"sent":1043,"lost":false,"playing":true,"driving":true,"hero":"C14","triangles":3330126}
+STATS {"seconds":88,"fps":39.2,"p95_ms":49,"sent":1082,"lost":false,"playing":true,"driving":true,"hero":"C14","triangles":3252026}
+STATS {"seconds":90,"fps":39.3,"p95_ms":41,"sent":1109,"lost":false,"playing":true,"driving":false,"hero":"C14","triangles":2789781}
+info: Output 'Test recording': stopping
+info: Output 'Test recording': Total frames output: 2168
+info: Output 'Test recording': Total drawn frames: 2168 (2169 attempted)
+info: Output 'Test recording': Number of lagged frames due to rendering lag/stalls: 1 (0.0%)
+OBS ended 0 { fresh: 1134, stale: 1699, age: 23 }
+Test browser ended null SIGTERM after test: true

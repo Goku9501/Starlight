@@ -1,0 +1,219 @@
+{
+  "overview": {
+    "frame": 16,
+    "calls": 432,
+    "triangles": 2193712,
+    "points": 0,
+    "lines": 0
+  },
+  "harbor": {
+    "frame": 17,
+    "calls": 625,
+    "triangles": 2704443,
+    "points": 0,
+    "lines": 0
+  },
+  "oldtown": {
+    "frame": 18,
+    "calls": 587,
+    "triangles": 3183263,
+    "points": 0,
+    "lines": 0
+  },
+  "oasis": {
+    "frame": 19,
+    "calls": 531,
+    "triangles": 2823224,
+    "points": 0,
+    "lines": 0
+  },
+  "downtown": {
+    "frame": 20,
+    "calls": 323,
+    "triangles": 1723514,
+    "points": 0,
+    "lines": 0
+  },
+  "quarry": {
+    "frame": 21,
+    "calls": 177,
+    "triangles": 788954,
+    "points": 0,
+    "lines": 0
+  },
+  "observatory": {
+    "frame": 22,
+    "calls": 109,
+    "triangles": 578670,
+    "points": 0,
+    "lines": 0
+  },
+  "solar": {
+    "frame": 23,
+    "calls": 133,
+    "triangles": 719115,
+    "points": 0,
+    "lines": 0
+  },
+  "valleys": {
+    "frame": 24,
+    "calls": 170,
+    "triangles": 1235111,
+    "points": 0,
+    "lines": 0
+  },
+  "saltwind": {
+    "frame": 25,
+    "calls": 229,
+    "triangles": 1711039,
+    "points": 0,
+    "lines": 0
+  },
+  "lighthouse": {
+    "frame": 26,
+    "calls": 97,
+    "triangles": 633345,
+    "points": 0,
+    "lines": 0
+  },
+  "lookout": {
+    "frame": 27,
+    "calls": 29,
+    "triangles": 747707,
+    "points": 0,
+    "lines": 0
+  },
+  "truck-bay": {
+    "frame": 28,
+    "calls": 232,
+    "triangles": 1073075,
+    "points": 0,
+    "lines": 0
+  },
+  "island-pier": {
+    "frame": 29,
+    "calls": 200,
+    "triangles": 727280,
+    "points": 0,
+    "lines": 0
+  },
+  "arches": {
+    "frame": 30,
+    "calls": 76,
+    "triangles": 698024,
+    "points": 0,
+    "lines": 0
+  },
+  "entry": {
+    "frame": 31,
+    "calls": 611,
+    "triangles": 3089360,
+    "points": 0,
+    "lines": 0
+  },
+  "stair-street": {
+    "frame": 32,
+    "calls": 520,
+    "triangles": 3028134,
+    "points": 0,
+    "lines": 0
+  },
+  "waterfront": {
+    "frame": 33,
+    "calls": 591,
+    "triangles": 2514316,
+    "points": 0,
+    "lines": 0
+  },
+  "ascent": {
+    "frame": 34,
+    "calls": 398,
+    "triangles": 1746521,
+    "points": 0,
+    "lines": 0
+  },
+  "plaza": {
+    "frame": 35,
+    "calls": 257,
+    "triangles": 1972969,
+    "points": 0,
+    "lines": 0
+  },
+  "market-lane": {
+    "frame": 36,
+    "calls": 364,
+    "triangles": 2188293,
+    "points": 0,
+    "lines": 0
+  },
+  "causeway": {
+    "frame": 37,
+    "calls": 53,
+    "triangles": 759925,
+    "points": 0,
+    "lines": 0
+  },
+  "tram": {
+    "frame": 38,
+    "calls": 252,
+    "triangles": 1737909,
+    "points": 0,
+    "lines": 0
+  },
+  "promenade": {
+    "frame": 39,
+    "calls": 445,
+    "triangles": 1414439,
+    "points": 0,
+    "lines": 0
+  },
+  "salt": {
+    "frame": 40,
+    "calls": 58,
+    "triangles": 629590,
+    "points": 0,
+    "lines": 0
+  },
+  "river": {
+    "frame": 41,
+    "calls": 188,
+    "triangles": 1146037,
+    "points": 0,
+    "lines": 0
+  },
+  "market-close": {
+    "frame": 42,
+    "calls": 448,
+    "triangles": 2698732,
+    "points": 0,
+    "lines": 0
+  },
+  "station": {
+    "frame": 43,
+    "calls": 191,
+    "triangles": 1273950,
+    "points": 0,
+    "lines": 0
+  },
+  "dawn": {
+    "frame": 44,
+    "calls": 582,
+    "triangles": 2632761,
+    "points": 0,
+    "lines": 0
+  },
+  "golden": {
+    "frame": 45,
+    "calls": 582,
+    "triangles": 2632761,
+    "points": 0,
+    "lines": 0
+  },
+  "dusk": {
+    "frame": 46,
+    "calls": 582,
+    "triangles": 2632761,
+    "points": 0,
+    "lines": 0
+  }
+}

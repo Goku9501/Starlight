@@ -1,0 +1,101 @@
+Unique, static placements, static triangles 84 933 5744376
+Buried aim overview 18 21.98
+Buried aim observatory 88 129.8
+Buried aim valleys 34 39.46
+Ochre Coastal Highway below sea 4 of 177 peak grade % 53.88 min Y -0.51
+Harbor Boulevard below sea 12 of 97 peak grade % 51.64 min Y -6.27
+Oasis & Downtown Arterial below sea 0 of 145 peak grade % 33.35 min Y 1.84
+Quarry Rim & Canyon Road below sea 0 of 97 peak grade % 20.65 min Y 5.4
+Solar Basin & Observatory Switchback below sea 0 of 129 peak grade % 97.01 min Y 27.37
+Terraced Olive Valley Lane below sea 0 of 113 peak grade % 30.12 min Y 28.24
+Wind-Mesa Access Road below sea 0 of 65 peak grade % 35.6 min Y 19.62
+River center / edge above rendered terrain {
+  count: 120,
+  range: [ -4.92, 8.67 ],
+  belowMinus20cm: 7,
+  above50cm: 91
+} {
+  count: 240,
+  range: [ -5.48, 8.88 ],
+  belowMinus20cm: 51,
+  above50cm: 141
+}
+Water [ 728, 716 ] [ -21.72, 3.3 ]
+Water [ 784, 724 ] [ -22.06, 1.03 ]
+Water [ 722, 660 ] [ -9.11, 0.14 ]
+Water [ 788, 662 ] [ 0.14, 0.14 ]
+Water [ 734, 596 ] [ -14.88, 0.14 ]
+Water [ 792, 592 ] [ -11.73, 0.14 ]
+Water [ 764, 538 ] [ -3.02, 8.57 ]
+Water [ 544, 348 ] [ -1.56, 0.15 ]
+Tram center vs ground {
+  count: 287,
+  range: [ 0.95, 6.01 ],
+  belowMinus20cm: 0,
+  above50cm: 287
+}
+K07 224 148 base vs ground 9.9 sockets [ [ 213.96, 154.58, 4.17 ], [ 234.04, 141.42, 4.17 ] ]
+K07 196 130 base vs ground 9.81 sockets [ [ 185.96, 136.58, 4.17 ], [ 206.04, 123.42, 4.17 ] ]
+T06 366 638 base vs ground -3.73 sockets [ [ 361.24, 635.78, 32.88 ], [ 370.76, 640.22, 32.88 ] ]
+T06 432 606 base vs ground -2.64 sockets [ [ 427.3, 603.65, 32.88 ], [ 436.7, 608.35, 32.88 ] ]
+T06 502 573 base vs ground 0.23 sockets [ [ 497.2, 570.88, 32.88 ], [ 506.8, 575.12, 32.88 ] ]
+T06 566 545 base vs ground 0 sockets [ [ 561.18, 542.91, 32.88 ], [ 570.82, 547.09, 32.88 ] ]
+Base vertices >1m from ground B06 152 912 [ -9.38, 5.32 ]
+Base vertices >1m from ground B01 188 928 [ -2.05, 2.12 ]
+Base vertices >1m from ground B04 172 868 [ -4.77, 5.78 ]
+Base vertices >1m from ground B04 112 396 [ -2.45, 2.09 ]
+Base vertices >1m from ground K03 478.48 193.82 [ -1.24, 0.18 ]
+Base vertices >1m from ground K03 394.18 158.4 [ -0.01, 2.45 ]
+Base vertices >1m from ground H04 374.37 160.71 [ -1.32, 1.98 ]
+Base vertices >1m from ground H03 556.95 177.85 [ -1.12, 1.25 ]
+Base vertices >1m from ground K01 655.8 913.67 [ -0.55, 2.32 ]
+Base vertices >1m from ground B05 394 168 [ -7.04, -1.48 ]
+Base vertices >1m from ground B05 550 172 [ -8.27, -1.29 ]
+Base vertices >1m from ground H05 364 154 [ -2.59, -0.3 ]
+Base vertices >1m from ground H05 716 696 [ -1.31, 0.81 ]
+Identical origin K10 558 532 [ 'P06' ]
+Identical origin K10 544 518 [ 'P05' ]
+C01 origin vs terrain [ 0, 0 ] torso intersections { P08: [ 541.5, 342 ] }
+C02 origin vs terrain [ -0.03, 0.49 ] torso intersections { G08: [ 597, 344 ] }
+C03 origin vs terrain [ -0.15, -0.15 ] torso intersections {}
+C04 origin vs terrain [ 0.13, 0.22 ] torso intersections { K03: [ 482.5, 191 ] }
+C05 origin vs terrain [ 0, 0 ] torso intersections { P07: [ 556, 340 ] }
+C06 origin vs terrain [ 0, 0 ] torso intersections {}
+C07 origin vs terrain [ -0.08, 1.2 ] torso intersections { B06: [ 143.14, 911.71 ] }
+C08 origin vs terrain [ 0.22, 0.23 ] torso intersections {}
+C09 origin vs terrain [ -4.13, 0.17 ] torso intersections { B05: [ 387, 170 ] }
+C10 origin vs terrain [ 0.22, 0.22 ] torso intersections { K08: [ 252, 736.5 ] }
+C11 origin vs terrain [ 0.22, 0.23 ] torso intersections { H01: [ 524, 846.5 ], H04: [ 505, 854 ] }
+C12 origin vs terrain [ 0.18, 0.22 ] torso intersections { H04: [ 524, 185 ] }
+C13 origin vs terrain [ 0.22, 0.32 ] torso intersections {}
+C14 origin vs terrain [ 0.06, 0.46 ] torso intersections { G08: [ 588, 342 ] }
+C15 origin vs terrain [ 0, 0 ] torso intersections { B03: [ 588, 529 ] }
+C16 origin vs terrain [ 0.22, 0.22 ] torso intersections { TR04: [ 457, 181 ] }
+C17 origin vs terrain [ 0, 0 ] torso intersections { P08: [ 538, 346 ], P01: [ 549, 356 ] }
+C18 origin vs terrain [ 0.22, 0.22 ] torso intersections {}
+V02_CoastalCruiser off ribbons 1695 of 3628 below sea 30
+V03_HarborDelivery off ribbons 513 of 1203 below sea 0
+V01_ValleyExpedition off ribbons 1447 of 2041 below sea 0
+V04_QuarryHauler off ribbons 13 of 694 below sea 0
+V06_LighthouseFerry ground height [ -6.85, 0.79 ] inside breakwater 13 [ 441.96, 98.31 ]
+V06_CoastalFerry ground height [ -7.19, -2.5 ] inside breakwater 13 [ 495.38, 99.28 ]
+V06_HarborMoored1 ground height [ 1.32, 1.32 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 2193 of 5234 [ -7.34, 5.65 ]
+V06_HarborMoored2 ground height [ 9.4, 9.4 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 0 of 5234 [ -11.18, -4.46 ]
+06:00 · Mediterranean Dawn 3d3a5c ff7b54 0.38
+08:12 · Mediterranean Dawn f7e8cc fff5e0 2.5
+10:30 · Sunlit Morning f7e8cc fff5e0 2.5
+13:30 · High Noon f7e8cc fff5e0 2.5
+17:48 · Golden Hour f7e8cc fff5e0 2.5
+19:36 · Lantern Twilight c19782 ffa271 1.5
+Old Town trees, forest ground plants, riverbank plants 0 0 0
+Tram centerline intersections {
+  'T06 at 366,638': [ 368.75, 636.86 ],
+  'T06 at 432,606': [ 434.3, 604.7 ],
+  'T06 at 502,573': [ 504.49, 571.63 ],
+  'B02 at 534.05,556.02': [ 538.94, 556.72 ],
+  'T06 at 566,545': [ 568.73, 543.79 ],
+  'B02 at 568.02,541.95': [ 570.25, 543.13 ]
+}
+Boardwalk socket, terrain 1.45 1.6

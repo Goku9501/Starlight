@@ -1,0 +1,360 @@
+npm notice run aurelia-threejs-world@1.0.0 test
+npm notice run node audit/syntax.mjs && node audit/check-meshes.mjs && node audit/check-world.mjs && node tools/support.mjs --check && node audit/motion.mjs && node audit/grips.mjs && node audit/fabric.mjs && node audit/paths.mjs
+Parsed 27 game scripts
+Characters/C01.glb {"triangles":138208,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C02.glb {"triangles":125574,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C03.glb {"triangles":137876,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C04.glb {"triangles":126180,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C05.glb {"triangles":125346,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C06.glb {"triangles":177220,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C07_TrailExplorer.glb {"triangles":120010,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C08_QuarryMechanic.glb {"triangles":92816,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C09_HarborCaptain.glb {"triangles":123408,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C10_SolarEngineer.glb {"triangles":98824,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C11_OliveFarmer.glb {"triangles":107180,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C12_ScooterCourier.glb {"triangles":98530,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C13_StreetMusician.glb {"triangles":116644,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C14_Botanist.glb {"triangles":131436,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C15_HarborOfficer.glb {"triangles":97308,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C16_VillageElder.glb {"triangles":87696,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C17_MarketGrandmother.glb {"triangles":143500,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Characters/C18_LighthouseKeeper.glb {"triangles":112896,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B01_CommunicationsTower.glb {"triangles":2512,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B02_GardenTerraces.glb {"triangles":23120,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B03_ElevatedStation.glb {"triangles":4816,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B04_CliffRepairGarage.glb {"triangles":16880,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B05_CargoQuay.glb {"triangles":39388,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/B06_RadarOutpost.glb {"triangles":11752,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F01_DrySeedGrass.glb {"triangles":7498,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F02_GreenReeds.glb {"triangles":7522,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F03_Lavender.glb {"triangles":18816,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F04_FloweringWall.glb {"triangles":40422,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F05_MixedWildflowers.glb {"triangles":39486,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F06_Rosemary.glb {"triangles":16306,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/F08_FernBed.glb {"triangles":6776,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G01_AsphaltStraight.glb {"triangles":504,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G02_FanCobblestone.glb {"triangles":504,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G03_DesertTrack.glb {"triangles":4364,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G04_ZebraCrossing.glb {"triangles":1992,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G05_LimestoneSquare.glb {"triangles":456,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G06_CourtyardSteps.glb {"triangles":1096,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G07_PlankBoardwalk.glb {"triangles":2726,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/G08_GardenPath.glb {"triangles":5564,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H01_WaterTankCottage.glb {"triangles":21776,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H02_SolarBalconyHouse.glb {"triangles":24724,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H03_CornerCafe.glb {"triangles":29537,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H04_VineCourtyardHome.glb {"triangles":48306,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H05_StiltWorkshop.glb {"triangles":4164,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/H06_TerraceApartment.glb {"triangles":26724,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K01_PlainCottage.glb {"triangles":6688,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K02_StairHouse.glb {"triangles":8244,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K03_ArcadedCourtyard.glb {"triangles":13216,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K04_SlimSkybridgeTower.glb {"triangles":2436,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K05_SandstoneOutcrop.glb {"triangles":2259,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K06_SmallOlive.glb {"triangles":5117,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K07_RedTrussBridge.glb {"triangles":1920,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K08_SolarRack.glb {"triangles":1570,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/K10_SolarLantern.glb {"triangles":2690,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P01_ProduceStall.glb {"triangles":24516,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P02_SolarServiceBay.glb {"triangles":5746,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P03_RadioMast.glb {"triangles":7536,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P04_PowerPole.glb {"triangles":11582,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P05_HolographicKiosk.glb {"triangles":1472,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P06_SolarDirectionPost.glb {"triangles":1828,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P07_OutdoorCafeSet.glb {"triangles":11068,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P08_FlowerBench.glb {"triangles":20096,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P09_FreightStack.glb {"triangles":13720,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/P10_AmphoraPair.glb {"triangles":17264,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T01_StraightRoadVariant.glb {"triangles":12,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T02_QuarterBend.glb {"triangles":12,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T03_TJunction.glb {"triangles":572,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T04_CliffStairs.glb {"triangles":1344,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T05_SmallPier.glb {"triangles":988,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T06_ElevatedTramSpan.glb {"triangles":1040,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T07_RopewayTower.glb {"triangles":2652,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/T08_SwitchbackTrail.glb {"triangles":5124,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR01_MediterraneanOlive.glb {"triangles":2918,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR02_TuscanCypress.glb {"triangles":2600,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR03_UmbrellaPine.glb {"triangles":2501,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR04_DatePalm.glb {"triangles":1003,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR05_CitrusOrangeTree.glb {"triangles":4592,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/TR06_CliffJuniperBonsai.glb {"triangles":2017,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V01_ExpeditionVan.glb {"triangles":10868,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V02_SolarCompact.glb {"triangles":24008,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V03_CargoThreeWheeler.glb {"triangles":19641,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V04_SixWheelHauler.glb {"triangles":11228,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V05_DuneBuggy.glb {"triangles":21524,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+EnvironmentAssets/3DAssets/V06_WorkingBoat.glb {"triangles":6269,"tiny":0,"opposed":0,"missingUV":0,"nonUnit":0,"weightErrors":0}
+Totals {
+  triangles: 2848264,
+  tiny: 0,
+  opposed: 0,
+  missingUV: 0,
+  nonUnit: 0,
+  weightErrors: 0
+}
+Unique, static placements, static triangles 84 1703 11253336
+Ochre Coastal Highway buried 0 below sea 0 of 567 peak grade % 19.21 min Y 2.4
+Harbor Boulevard buried 0 below sea 0 of 163 peak grade % 14.95 min Y 1.72
+Oasis & Downtown Arterial buried 0 below sea 0 of 394 peak grade % 15.25 min Y 1.71
+Quarry Rim & Canyon Road buried 0 below sea 0 of 240 peak grade % 13.69 min Y 5.53
+Solar Basin & Observatory Switchback buried 0 below sea 0 of 506 peak grade % 16.28 min Y 28
+Terraced Olive Valley Lane buried 0 below sea 0 of 347 peak grade % 7.56 min Y 28.12
+Wind-Mesa Access Road buried 0 below sea 0 of 174 peak grade % 20.52 min Y 16
+Quarry Haul Road buried 0 below sea 0 of 327 peak grade % 11.06 min Y 8
+Solar Station Lane buried 0 below sea 0 of 80 peak grade % 10.24 min Y 28
+River center / edge above rendered terrain {
+  count: 454,
+  range: [ 1.25, 6.66 ],
+  belowMinus20cm: 0,
+  above50cm: 454
+} {
+  count: 907,
+  range: [ -0.61, 6.75 ],
+  belowMinus20cm: 879,
+  above50cm: 27
+}
+Inland water edge vs bank {
+  count: 873,
+  range: [ -0.61, -0.23 ],
+  belowMinus20cm: 873,
+  above50cm: 0
+}
+Water [ 730, 703 ] [ 0.14, 0.14 ]
+Water [ 793, 703 ] [ 0.14, 0.14 ]
+Water [ 730, 652 ] [ 0.14, 0.14 ]
+Water [ 793, 652 ] [ 0.14, 0.14 ]
+Water [ 730, 601 ] [ 0.14, 0.14 ]
+Water [ 793, 601 ] [ 0.14, 0.14 ]
+Water [ 761, 561 ] [ 0.14, 0.14 ]
+Water [ 544, 348 ] [ -0.22, 0.5 ]
+Tram center vs ground {
+  count: 287,
+  range: [ 3.36, 4.65 ],
+  belowMinus20cm: 0,
+  above50cm: 287
+}
+K07 max joint gap (m) 5.684341886080802e-14
+Landing [ 154, 106 ] deck above grade 0
+Landing [ 298, 196 ] deck above grade 0.14
+G07 max joint gap (m) 0
+T06 max joint gap (m) 0
+C01 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C02 origin vs terrain [ 0.12, 0.78 ] torso intersections {}
+C03 origin vs terrain [ 0.6, 0.6 ] torso intersections {}
+C04 origin vs terrain [ 0.57, 0.88 ] torso intersections {}
+C05 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C06 origin vs terrain [ 0.11, 0.11 ] torso intersections {}
+C07 origin vs terrain [ 0.06, 0.18 ] torso intersections {}
+C08 origin vs terrain [ -0, 0 ] torso intersections {}
+C09 origin vs terrain [ 2.65, 4.79 ] torso intersections {}
+C10 origin vs terrain [ 0, 0 ] torso intersections {}
+C11 origin vs terrain [ -0, 0 ] torso intersections {}
+C12 origin vs terrain [ 0.57, 0.88 ] torso intersections {}
+C13 origin vs terrain [ 0.07, 0.41 ] torso intersections {}
+C14 origin vs terrain [ 0.12, 0.74 ] torso intersections {}
+C15 origin vs terrain [ 0.11, 0.11 ] torso intersections {}
+C16 origin vs terrain [ -0, 0 ] torso intersections {}
+C17 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C18 origin vs terrain [ 0, 0 ] torso intersections {}
+Local1 origin vs terrain [ 0.6, 0.6 ] torso intersections {}
+Local2 origin vs terrain [ 0.07, 0.07 ] torso intersections {}
+Local3 origin vs terrain [ 0.07, 0.54 ] torso intersections {}
+Local4 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+Local5 origin vs terrain [ 0.07, 0.07 ] torso intersections {}
+Local6 origin vs terrain [ 0.08, 0.08 ] torso intersections {}
+Local7 origin vs terrain [ 0.08, 0.08 ] torso intersections {}
+V02_CoastalCruiser off ribbons 0 of 4466 below sea 0
+V03_HarborDelivery off ribbons 0 of 1240 below sea 0
+V01_ValleyExpedition off ribbons 0 of 2624 below sea 0
+V04_QuarryHauler off ribbons 0 of 2536 below sea 0
+V06_LighthouseFerry ground height [ -6.82, -5.6 ] inside breakwater 0 
+V06_CoastalFerry ground height [ -7.04, -5.6 ] inside breakwater 0 
+V06_HarborMoored1 ground height [ -5.6, -5.6 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 5234 of 5234 [ 4.18, 9.5 ]
+V06_HarborMoored2 ground height [ -5.6, -5.6 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 5234 of 5234 [ 4.18, 9.5 ]
+06:00 · Mediterranean Dawn 3d3a5c ff7b54 0.38
+08:12 · Mediterranean Dawn e9c0af ffd3ac 2.15
+10:30 · Sunlit Morning cbe0e6 fff5e0 2.5
+13:30 · High Noon cbe0e6 fff5e0 2.5
+17:48 · Golden Hour f7ac84 ffbc85 1.96
+19:36 · Lantern Twilight 494965 ff825d 0.45
+Old Town trees, forest ground plants, riverbank plants 13 81 101
+Tram centerline intersections {}
+Boardwalk socket, terrain 2.2 1.6
+Tram body obstructions []
+V02_CoastalCruiser missing pavement 0 peak lateral road-plane residual (m) 0.0034914808454001903
+V03_HarborDelivery missing pavement 0 peak lateral road-plane residual (m) 0.013696394967193664
+V01_ValleyExpedition missing pavement 0 peak lateral road-plane residual (m) 0.003509416854042871
+V04_QuarryHauler missing pavement 0 peak lateral road-plane residual (m) 0.043304877106720235
+Clearance probes {
+  C01: [],
+  C02: [],
+  C03: [],
+  C04: [],
+  C05: [],
+  C06: [],
+  C07: [],
+  C08: [],
+  C09: [],
+  C10: [],
+  C11: [],
+  C12: [],
+  C13: [],
+  C14: [],
+  C15: [],
+  C16: [],
+  C17: [],
+  C18: [],
+  Local1: [],
+  Local2: [],
+  Local3: [],
+  Local4: [],
+  Local5: [],
+  Local6: [],
+  Local7: [],
+  V02_CoastalCruiser: [],
+  V03_HarborDelivery: [],
+  V01_ValleyExpedition: [],
+  V04_QuarryHauler: [],
+  V06_LighthouseFerry: [],
+  V06_CoastalFerry: [],
+  V06_HarborMoored1: [],
+  V06_HarborMoored2: []
+} unsupported {}
+┌─────────┬────┬──────────────┬──────────────┬────────────────────────┬─────────┬─────────┐
+│ (index) │ hz │ from         │ to           │ end                    │ maxDrop │ arrived │
+├─────────┼────┼──────────────┼──────────────┼────────────────────────┼─────────┼─────────┤
+│ 0       │ 20 │ [ 424, 186 ] │ [ 424, 244 ] │ [ 424, 243.92, 7.6 ]   │ 0.07    │ true    │
+│ 1       │ 20 │ [ 424, 244 ] │ [ 424, 186 ] │ [ 424, 186.08, 1.72 ]  │ 0.19    │ true    │
+│ 2       │ 60 │ [ 424, 186 ] │ [ 424, 244 ] │ [ 424, 243.86, 7.6 ]   │ 0.03    │ true    │
+│ 3       │ 60 │ [ 424, 244 ] │ [ 424, 186 ] │ [ 424, 186.14, 1.72 ]  │ 0.07    │ true    │
+│ 4       │ 20 │ [ 520, 186 ] │ [ 520, 244 ] │ [ 520, 243.92, 7.6 ]   │ 0.07    │ true    │
+│ 5       │ 20 │ [ 520, 244 ] │ [ 520, 186 ] │ [ 520, 186.08, 1.72 ]  │ 0.19    │ true    │
+│ 6       │ 60 │ [ 520, 186 ] │ [ 520, 244 ] │ [ 520, 243.86, 7.6 ]   │ 0.03    │ true    │
+│ 7       │ 60 │ [ 520, 244 ] │ [ 520, 186 ] │ [ 520, 186.14, 1.72 ]  │ 0.07    │ true    │
+│ 8       │ 20 │ [ 531, 456 ] │ [ 531, 484 ] │ [ 531, 483.87, 26.87 ] │ 0.01    │ true    │
+│ 9       │ 20 │ [ 531, 484 ] │ [ 531, 456 ] │ [ 531, 456.13, 22.1 ]  │ 0.17    │ true    │
+│ 10      │ 60 │ [ 531, 456 ] │ [ 531, 484 ] │ [ 531, 483.85, 26.87 ] │ 0       │ true    │
+│ 11      │ 60 │ [ 531, 484 ] │ [ 531, 456 ] │ [ 531, 456.15, 22.11 ] │ 0.06    │ true    │
+│ 12      │ 20 │ [ 472, 176 ] │ [ 472, 244 ] │ [ 472, 243.91, 7.59 ]  │ 0.14    │ true    │
+│ 13      │ 20 │ [ 472, 244 ] │ [ 472, 176 ] │ [ 472, 176.09, 2.2 ]   │ 0.14    │ true    │
+│ 14      │ 60 │ [ 472, 176 ] │ [ 472, 244 ] │ [ 472, 243.85, 7.59 ]  │ 0.05    │ true    │
+│ 15      │ 60 │ [ 472, 244 ] │ [ 472, 176 ] │ [ 472, 176.15, 2.2 ]   │ 0.05    │ true    │
+│ 16      │ 20 │ [ 495, 348 ] │ [ 538, 348 ] │ [ 537.85, 348, 9.58 ]  │ 0.05    │ true    │
+│ 17      │ 20 │ [ 538, 348 ] │ [ 495, 348 ] │ [ 495.15, 348, 9.7 ]   │ 0.06    │ true    │
+│ 18      │ 60 │ [ 495, 348 ] │ [ 538, 348 ] │ [ 537.85, 348, 9.58 ]  │ 0.02    │ true    │
+│ 19      │ 60 │ [ 538, 348 ] │ [ 495, 348 ] │ [ 495.15, 348, 9.7 ]   │ 0.02    │ true    │
+│ 20      │ 20 │ [ 550, 348 ] │ [ 599, 348 ] │ [ 598.9, 348, 9.62 ]   │ 0.06    │ true    │
+│ 21      │ 20 │ [ 599, 348 ] │ [ 550, 348 ] │ [ 550.1, 348, 9.58 ]   │ 0.06    │ true    │
+│ 22      │ 60 │ [ 550, 348 ] │ [ 599, 348 ] │ [ 598.87, 348, 9.62 ]  │ 0.02    │ true    │
+│ 23      │ 60 │ [ 599, 348 ] │ [ 550, 348 ] │ [ 550.13, 348, 9.58 ]  │ 0.02    │ true    │
+│ 24      │ 20 │ [ 544, 548 ] │ [ 544, 580 ] │ [ 544, 579.91, 28.13 ] │ 0.01    │ true    │
+│ 25      │ 20 │ [ 544, 580 ] │ [ 544, 548 ] │ [ 544, 548.09, 28.11 ] │ 0       │ true    │
+│ 26      │ 60 │ [ 544, 548 ] │ [ 544, 580 ] │ [ 544, 579.85, 28.13 ] │ 0       │ true    │
+│ 27      │ 60 │ [ 544, 580 ] │ [ 544, 548 ] │ [ 544, 548.15, 28.11 ] │ 0       │ true    │
+│ 28      │ 20 │ [ 448, 175 ] │ [ 448, 159 ] │ [ 448, 159.13, 0.89 ]  │ 0.17    │ true    │
+│ 29      │ 20 │ [ 448, 159 ] │ [ 448, 175 ] │ [ 448, 174.87, 2.2 ]   │ 0.14    │ true    │
+│ 30      │ 60 │ [ 448, 175 ] │ [ 448, 159 ] │ [ 448, 159.15, 0.89 ]  │ 0.06    │ true    │
+│ 31      │ 60 │ [ 448, 159 ] │ [ 448, 175 ] │ [ 448, 174.85, 2.2 ]   │ 0.05    │ true    │
+│ 32      │ 20 │ [ 498, 175 ] │ [ 498, 159 ] │ [ 498, 159.13, 0.89 ]  │ 0.17    │ true    │
+│ 33      │ 20 │ [ 498, 159 ] │ [ 498, 175 ] │ [ 498, 174.87, 2.2 ]   │ 0.13    │ true    │
+│ 34      │ 60 │ [ 498, 175 ] │ [ 498, 159 ] │ [ 498, 159.15, 0.89 ]  │ 0.06    │ true    │
+│ 35      │ 60 │ [ 498, 159 ] │ [ 498, 175 ] │ [ 498, 174.85, 2.2 ]   │ 0.05    │ true    │
+│ 36      │ 20 │ [ 158, 87 ]  │ [ 179, 87 ]  │ [ 178.87, 87, 0.89 ]   │ 0.22    │ true    │
+│ 37      │ 20 │ [ 179, 87 ]  │ [ 158, 87 ]  │ [ 158.13, 87, 6.55 ]   │ 0.02    │ true    │
+│ 38      │ 60 │ [ 158, 87 ]  │ [ 179, 87 ]  │ [ 178.87, 87, 0.89 ]   │ 0.08    │ true    │
+│ 39      │ 60 │ [ 179, 87 ]  │ [ 158, 87 ]  │ [ 158.13, 87, 6.54 ]   │ 0.01    │ true    │
+│ 40      │ 20 │ [ 544, 486 ] │ [ 544, 516 ] │ [ 544, 515.89, 28.1 ]  │ 0.15    │ true    │
+│ 41      │ 20 │ [ 544, 516 ] │ [ 544, 486 ] │ [ 544, 486.11, 27.8 ]  │ 0.1     │ true    │
+│ 42      │ 60 │ [ 544, 486 ] │ [ 544, 516 ] │ [ 544, 515.86, 28.1 ]  │ 0.06    │ true    │
+│ 43      │ 60 │ [ 544, 516 ] │ [ 544, 486 ] │ [ 544, 486.14, 27.8 ]  │ 0.03    │ true    │
+│ 44      │ 20 │ [ 544, 516 ] │ [ 544, 522 ] │ [ 544, 521.89, 28.11 ] │ 0.06    │ true    │
+│ 45      │ 20 │ [ 544, 522 ] │ [ 544, 516 ] │ [ 544, 516.11, 28.1 ]  │ 0.07    │ true    │
+│ 46      │ 60 │ [ 544, 516 ] │ [ 544, 522 ] │ [ 544, 521.86, 28.11 ] │ 0.02    │ true    │
+│ 47      │ 60 │ [ 544, 522 ] │ [ 544, 516 ] │ [ 544, 516.14, 28.1 ]  │ 0.03    │ true    │
+│ 48      │ 20 │ [ 472, 196 ] │ [ 461, 196 ] │ [ 461.12, 196, 2.67 ]  │ 0.02    │ true    │
+│ 49      │ 20 │ [ 461, 196 ] │ [ 472, 196 ] │ [ 471.88, 196, 1.92 ]  │ 0.11    │ true    │
+│ 50      │ 60 │ [ 472, 196 ] │ [ 461, 196 ] │ [ 461.15, 196, 2.67 ]  │ 0.01    │ true    │
+│ 51      │ 60 │ [ 461, 196 ] │ [ 472, 196 ] │ [ 471.85, 196, 1.92 ]  │ 0.04    │ true    │
+│ 52      │ 20 │ [ 472, 196 ] │ [ 484, 196 ] │ [ 483.84, 196, 2.67 ]  │ 0.02    │ true    │
+│ 53      │ 20 │ [ 484, 196 ] │ [ 472, 196 ] │ [ 472.16, 196, 1.92 ]  │ 0.11    │ true    │
+│ 54      │ 60 │ [ 472, 196 ] │ [ 484, 196 ] │ [ 483.85, 196, 2.67 ]  │ 0.01    │ true    │
+│ 55      │ 60 │ [ 484, 196 ] │ [ 472, 196 ] │ [ 472.15, 196, 1.92 ]  │ 0.04    │ true    │
+│ 56      │ 20 │ [ 472, 216 ] │ [ 461, 216 ] │ [ 461.12, 216, 5.07 ]  │ 0.02    │ true    │
+│ 57      │ 20 │ [ 461, 216 ] │ [ 472, 216 ] │ [ 471.88, 216, 4.08 ]  │ 0.15    │ true    │
+│ 58      │ 60 │ [ 472, 216 ] │ [ 461, 216 ] │ [ 461.15, 216, 5.07 ]  │ 0.01    │ true    │
+│ 59      │ 60 │ [ 461, 216 ] │ [ 472, 216 ] │ [ 471.85, 216, 4.08 ]  │ 0.06    │ true    │
+│ 60      │ 20 │ [ 472, 216 ] │ [ 484, 216 ] │ [ 483.84, 216, 5.07 ]  │ 0.02    │ true    │
+│ 61      │ 20 │ [ 484, 216 ] │ [ 472, 216 ] │ [ 472.16, 216, 4.08 ]  │ 0.15    │ true    │
+│ 62      │ 60 │ [ 472, 216 ] │ [ 484, 216 ] │ [ 483.85, 216, 5.07 ]  │ 0.01    │ true    │
+│ 63      │ 60 │ [ 484, 216 ] │ [ 472, 216 ] │ [ 472.15, 216, 4.08 ]  │ 0.06    │ true    │
+│ 64      │ 20 │ [ 472, 236 ] │ [ 461, 236 ] │ [ 461.12, 236, 7.67 ]  │ 0.03    │ true    │
+│ 65      │ 20 │ [ 461, 236 ] │ [ 472, 236 ] │ [ 471.88, 236, 6.6 ]   │ 0.16    │ true    │
+│ 66      │ 60 │ [ 472, 236 ] │ [ 461, 236 ] │ [ 461.15, 236, 7.67 ]  │ 0.01    │ true    │
+│ 67      │ 60 │ [ 461, 236 ] │ [ 472, 236 ] │ [ 471.85, 236, 6.6 ]   │ 0.06    │ true    │
+│ 68      │ 20 │ [ 472, 236 ] │ [ 484, 236 ] │ [ 483.84, 236, 7.67 ]  │ 0.12    │ true    │
+│ 69      │ 20 │ [ 484, 236 ] │ [ 472, 236 ] │ [ 472.16, 236, 6.6 ]   │ 0.23    │ true    │
+│ 70      │ 60 │ [ 472, 236 ] │ [ 484, 236 ] │ [ 483.85, 236, 7.67 ]  │ 0.04    │ true    │
+│ 71      │ 60 │ [ 484, 236 ] │ [ 472, 236 ] │ [ 472.15, 236, 6.6 ]   │ 0.08    │ true    │
+│ 72      │ 20 │ [ 598, 348 ] │ [ 598, 339 ] │ [ 598, 339.13, 9.45 ]  │ 0.11    │ true    │
+│ 73      │ 20 │ [ 598, 339 ] │ [ 598, 348 ] │ [ 598, 347.87, 9.62 ]  │ 0.02    │ true    │
+│ 74      │ 60 │ [ 598, 348 ] │ [ 598, 339 ] │ [ 598, 339.13, 9.45 ]  │ 0.04    │ true    │
+│ 75      │ 60 │ [ 598, 339 ] │ [ 598, 348 ] │ [ 598, 347.87, 9.62 ]  │ 0.01    │ true    │
+└─────────┴────┴──────────────┴──────────────┴────────────────────────┴─────────┴─────────┘
+Coastal entrance to beyond the last post 701.9672147618874
+Ochre Coastal Highway false -1 24.55 24.00
+Ochre Coastal Highway false 1 24.7 24.00
+Ochre Coastal Highway true -1 24.58 24.00
+Ochre Coastal Highway true 1 24.55 24.00
+Terraced Olive Valley Lane false -1 38.54 24.00
+Terraced Olive Valley Lane false 1 38.35 24.00
+Terraced Olive Valley Lane true -1 38.35 24.00
+Terraced Olive Valley Lane true 1 38.64 23.03
+Wind-Mesa Access Road false -1 22.83 24.00
+Wind-Mesa Access Road false 1 22.85 24.00
+Wind-Mesa Access Road true -1 22.86 24.00
+Wind-Mesa Access Road true 1 22.83 24.00
+C01 80 poses, peak sole height error (mm) 0.058
+C02 80 poses, peak sole height error (mm) 0.078
+C03 80 poses, peak sole height error (mm) 0.088
+C04 80 poses, peak sole height error (mm) 0.092
+C05 80 poses, peak sole height error (mm) 0.091
+C06 80 poses, peak sole height error (mm) 0.089
+C07 80 poses, peak sole height error (mm) 0.248
+C08 80 poses, peak sole height error (mm) 0.254
+C09 80 poses, peak sole height error (mm) 0.205
+C10 80 poses, peak sole height error (mm) 0.293
+C11 80 poses, peak sole height error (mm) 0.179
+C12 80 poses, peak sole height error (mm) 0.306
+C13 80 poses, peak sole height error (mm) 0.288
+C14 80 poses, peak sole height error (mm) 0.204
+C15 80 poses, peak sole height error (mm) 0.246
+C16 80 poses, peak sole height error (mm) 0.121
+C17 80 poses, peak sole height error (mm) 0.101
+C18 80 poses, peak sole height error (mm) 0.136
+C01 [ 0, 0, 0.165 ] [ 0, 0, 0.979 ] [ 0, 0.041, 2.297 ]
+C02 [ -0, -0, 0.18 ] [ -0, -0, 1.02 ] [ -0, 0.064, 2.351 ]
+C03 [ -0, -0, 0.189 ] [ -0, -0, 1.04 ] [ -0, 0.069, 2.412 ]
+C04 [ 0, 0, 0.196 ] [ 0, 0, 1.049 ] [ 0, 0.081, 2.461 ]
+C05 [ 0, 0, 0.198 ] [ 0, 0, 1.046 ] [ 0, 0.087, 2.44 ]
+C06 [ 0, 0, 0.181 ] [ 0, 0, 1.015 ] [ 0, 0.085, 2.356 ]
+C07 [ 0, 0, 0.253 ] [ 0, 0, 1.1 ] [ 0, 0.089, 2.422 ]
+C08 [ 0, 0, 0.253 ] [ 0, 0, 1.101 ] [ 0, 0.095, 2.425 ]
+C09 [ 0, 0, 0.253 ] [ 0, 0, 1.1 ] [ 0, 0.093, 2.428 ]
+C10 [ 0, 0, 0.253 ] [ 0, 0, 1.098 ] [ 0, 0.098, 2.429 ]
+C11 [ 0, 0, 0.253 ] [ 0, 0, 1.096 ] [ 0, 0.084, 2.423 ]
+C12 [ -0, -0, 0.253 ] [ -0, -0, 1.101 ] [ -0, 0.089, 2.427 ]
+C13 [ 0, 0, 0.253 ] [ 0, 0, 1.097 ] [ 0, 0.099, 2.414 ]
+C14 [ 0, 0, 0.253 ] [ 0, 0, 1.1 ] [ 0, 0.091, 2.429 ]
+C15 [ 0, 0, 0.253 ] [ 0, 0, 1.101 ] [ 0, 0.092, 2.421 ]
+C16 [ 0, 0, 0.253 ] [ 0, 0, 1.099 ] [ 0, 0.09, 2.429 ]
+C17 [ 0, 0, 0.253 ] [ 0, 0, 1.102 ] [ 0, 0.084, 2.427 ]
+C18 [ 0, 0, 0.253 ] [ 0, 0, 1.101 ] [ 0, 0.094, 2.427 ]
+Grip contacts 1080 max error m 2.274846706538671e-13 C02 V04 Right palm 0
+Boarding poses 6696 max penetration m 1.4543533488620142e-8
+C11 garment vertices 1920 max forward/back displacement in m { running: 0.44680504500865936, seated: 0.5186188369989395 }
+C14 garment vertices 1920 max forward/back displacement in m { running: 0.4354618340730667, seated: 0.5049985647201538 }
+C17 garment vertices 9544 max forward/back displacement in m { running: 0.5993347764015198, seated: 0.514923706650734 }
+Local routing around a parked vehicle and the player passed. Rejected walls, high ledges and water.

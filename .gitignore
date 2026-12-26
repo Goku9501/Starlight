@@ -1,0 +1,20 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows / Linux
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+
+# Dependencies
+node_modules/
+
+# Temporary / Editor
+*.tmp
+*.bak
+.vscode/
+.idea/

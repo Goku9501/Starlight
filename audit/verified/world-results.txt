@@ -1,0 +1,116 @@
+Unique, static placements, static triangles 84 1310 9369184
+Ochre Coastal Highway buried 0 below sea 0 of 567 peak grade % 19.21 min Y 2.4
+Harbor Boulevard buried 0 below sea 0 of 163 peak grade % 5.39 min Y 1.72
+Oasis & Downtown Arterial buried 0 below sea 0 of 394 peak grade % 15.25 min Y 1.72
+Quarry Rim & Canyon Road buried 0 below sea 0 of 240 peak grade % 7.25 min Y 5.4
+Solar Basin & Observatory Switchback buried 0 below sea 0 of 506 peak grade % 16.28 min Y 28
+Terraced Olive Valley Lane buried 0 below sea 0 of 347 peak grade % 7.56 min Y 28.12
+Wind-Mesa Access Road buried 0 below sea 0 of 172 peak grade % 8.41 min Y 17
+Quarry Haul Road buried 0 below sea 0 of 327 peak grade % 11.06 min Y 8
+Solar Station Lane buried 0 below sea 0 of 80 peak grade % 10.24 min Y 28
+River center / edge above rendered terrain {
+  count: 454,
+  range: [ 1.25, 6.66 ],
+  belowMinus20cm: 0,
+  above50cm: 454
+} {
+  count: 907,
+  range: [ -0.61, 6.75 ],
+  belowMinus20cm: 879,
+  above50cm: 27
+}
+Inland water edge vs bank {
+  count: 873,
+  range: [ -0.61, -0.23 ],
+  belowMinus20cm: 873,
+  above50cm: 0
+}
+Water [ 730, 703 ] [ 0.14, 0.14 ]
+Water [ 793, 703 ] [ 0.14, 0.14 ]
+Water [ 730, 652 ] [ 0.14, 0.14 ]
+Water [ 793, 652 ] [ 0.14, 0.14 ]
+Water [ 730, 601 ] [ 0.14, 0.14 ]
+Water [ 793, 601 ] [ 0.14, 0.14 ]
+Water [ 761, 561 ] [ 0.14, 0.14 ]
+Water [ 544, 348 ] [ -0.22, 0.5 ]
+Tram center vs ground {
+  count: 287,
+  range: [ 3.36, 4.65 ],
+  belowMinus20cm: 0,
+  above50cm: 287
+}
+K07 max joint gap (m) 5.684341886080802e-14
+Landing [ 154, 106 ] deck above grade 0
+Landing [ 298, 196 ] deck above grade 0.14
+G07 max joint gap (m) 0
+T06 max joint gap (m) 0
+C01 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C02 origin vs terrain [ 0.12, 0.78 ] torso intersections {}
+C03 origin vs terrain [ 0.6, 0.6 ] torso intersections {}
+C04 origin vs terrain [ 0.57, 0.88 ] torso intersections {}
+C05 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C06 origin vs terrain [ 0.11, 0.11 ] torso intersections {}
+C07 origin vs terrain [ 0.06, 0.18 ] torso intersections {}
+C08 origin vs terrain [ -0, 0 ] torso intersections {}
+C09 origin vs terrain [ 2.65, 4.79 ] torso intersections {}
+C10 origin vs terrain [ 0, 0 ] torso intersections {}
+C11 origin vs terrain [ -0, 0 ] torso intersections {}
+C12 origin vs terrain [ 0.57, 0.88 ] torso intersections {}
+C13 origin vs terrain [ 0.07, 0.41 ] torso intersections {}
+C14 origin vs terrain [ 0.12, 0.74 ] torso intersections {}
+C15 origin vs terrain [ 0.11, 0.11 ] torso intersections {}
+C16 origin vs terrain [ -0, 0 ] torso intersections {}
+C17 origin vs terrain [ 0.1, 0.1 ] torso intersections {}
+C18 origin vs terrain [ 0, 0 ] torso intersections {}
+V02_CoastalCruiser off ribbons 0 of 4472 below sea 0
+V03_HarborDelivery off ribbons 0 of 1240 below sea 0
+V01_ValleyExpedition off ribbons 0 of 2624 below sea 0
+V04_QuarryHauler off ribbons 0 of 2538 below sea 0
+V06_LighthouseFerry ground height [ -6.82, -5.6 ] inside breakwater 0 
+V06_CoastalFerry ground height [ -7.04, -5.6 ] inside breakwater 0 
+V06_HarborMoored1 ground height [ -5.6, -5.6 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 5234 of 5234 [ 4.18, 9.5 ]
+V06_HarborMoored2 ground height [ -5.6, -5.6 ] inside breakwater 0 
+Moored boat vertices above ground at neutral pose 5234 of 5234 [ 4.18, 9.5 ]
+06:00 · Mediterranean Dawn 3d3a5c ff7b54 0.38
+08:12 · Mediterranean Dawn e9c0af ffd3ac 2.15
+10:30 · Sunlit Morning cbe0e6 fff5e0 2.5
+13:30 · High Noon cbe0e6 fff5e0 2.5
+17:48 · Golden Hour f7ac84 ffbc85 1.96
+19:36 · Lantern Twilight 494965 ff825d 0.45
+Old Town trees, forest ground plants, riverbank plants 12 81 101
+Tram centerline intersections {}
+Boardwalk socket, terrain 2.2 1.6
+Tram body obstructions []
+V02_CoastalCruiser missing pavement 0 peak lateral road-plane residual (m) 0.003925775814111496
+V03_HarborDelivery missing pavement 0 peak lateral road-plane residual (m) 0.00012635090145893534
+V01_ValleyExpedition missing pavement 0 peak lateral road-plane residual (m) 0.003739441142038006
+V04_QuarryHauler missing pavement 0 peak lateral road-plane residual (m) 0.0455058774817792
+Clearance probes {
+  C01: [],
+  C02: [],
+  C03: [],
+  C04: [],
+  C05: [],
+  C06: [],
+  C07: [],
+  C08: [],
+  C09: [],
+  C10: [],
+  C11: [],
+  C12: [],
+  C13: [],
+  C14: [],
+  C15: [],
+  C16: [],
+  C17: [],
+  C18: [],
+  V02_CoastalCruiser: [],
+  V03_HarborDelivery: [],
+  V01_ValleyExpedition: [],
+  V04_QuarryHauler: [],
+  V06_LighthouseFerry: [],
+  V06_CoastalFerry: [],
+  V06_HarborMoored1: [],
+  V06_HarborMoored2: []
+} unsupported {}

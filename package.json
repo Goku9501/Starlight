@@ -1,0 +1,22 @@
+{
+  "name": "aurelia-threejs-world",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aurelia — Sunlit Mediterranean 3D World built with Three.js",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node audit/syntax.mjs && node audit/check-meshes.mjs && node audit/check-world.mjs && node tools/support.mjs --check && node audit/motion.mjs && node audit/grips.mjs && node audit/fabric.mjs && node audit/paths.mjs",
+    "test:live": "node tools/live-game.cjs",
+    "test:districts": "node tools/district-check.cjs",
+    "test:browser": "node tools/browser-check.cjs",
+    "test:gameplay": "node tools/gameplay-check.cjs"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

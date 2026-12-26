@@ -1,0 +1,40 @@
+STATS "Warming renderer"
+STATS {"warm":1}
+STATS {"warm":2}
+STATS {"loading":"Preparing streets and lighting…","visible":"visible","lost":false,"frames":2}
+STATS {"warm":3}
+STATS {"warm":4}
+STATS {"warm":5}
+STATS {"warm":6}
+STATS {"warmup_ms":466,"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0","width":1060,"height":639,"buffer":1060}
+CANVAS 960 540
+RECORDING True
+STATS {"seconds":5,"fps":43.6,"p95_ms":41,"sent":68,"lost":false,"playing":true,"driving":true,"hero":"C07","triangles":3440381}
+STATS {"seconds":10,"fps":47.3,"p95_ms":37,"sent":140,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":2752152}
+STATS {"seconds":15,"fps":47.1,"p95_ms":37,"sent":209,"lost":false,"playing":true,"driving":false,"hero":"C07","triangles":3141644}
+STATS {"seconds":20,"fps":47.3,"p95_ms":37,"sent":276,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":1943809}
+STATS {"seconds":25,"fps":47.4,"p95_ms":39,"sent":344,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":3325341}
+STATS {"seconds":30,"fps":47.8,"p95_ms":36,"sent":413,"lost":false,"playing":true,"driving":true,"hero":"C08","triangles":3472300}
+STATS {"seconds":31,"fps":47.7,"p95_ms":37,"sent":428,"lost":false,"playing":true,"driving":true,"hero":"C08","triangles":3472300}
+STATS {"seconds":35,"fps":47.9,"p95_ms":35,"sent":484,"lost":false,"playing":true,"driving":true,"hero":"C08","transition":"exit","triangles":3096645}
+STATS {"seconds":36,"fps":48,"p95_ms":31,"sent":498,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":2901506}
+STATS {"seconds":40,"fps":48.3,"p95_ms":32,"sent":551,"lost":false,"playing":true,"driving":false,"hero":"C08","triangles":3363396}
+STATS {"seconds":45,"fps":48.4,"p95_ms":35,"sent":622,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3307207}
+STATS {"seconds":50,"fps":48.9,"p95_ms":33,"sent":693,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3453028}
+STATS {"seconds":55,"fps":49,"p95_ms":35,"sent":763,"lost":false,"playing":true,"driving":true,"hero":"C09","triangles":3558279}
+STATS {"seconds":57,"fps":49.1,"p95_ms":31,"sent":791,"lost":false,"playing":true,"driving":true,"hero":"C09","triangles":3388717}
+STATS {"seconds":60,"fps":49.2,"p95_ms":37,"sent":834,"lost":false,"playing":true,"driving":true,"hero":"C09","transition":"approach","triangles":2614035}
+STATS {"seconds":62,"fps":49.2,"p95_ms":31,"sent":862,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":2940511}
+STATS {"seconds":65,"fps":49.3,"p95_ms":32,"sent":903,"lost":false,"playing":true,"driving":false,"hero":"C09","triangles":3337564}
+STATS {"seconds":70,"fps":49.5,"p95_ms":33,"sent":974,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3285106}
+STATS {"seconds":75,"fps":49.8,"p95_ms":33,"sent":1047,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":3639700}
+STATS {"seconds":80,"fps":48.3,"p95_ms":55,"sent":1092,"lost":false,"playing":true,"driving":false,"hero":"C10","transition":"enter","triangles":1749625}
+STATS {"seconds":83,"fps":47.7,"p95_ms":64,"sent":1127,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":3356185}
+STATS {"seconds":85,"fps":47.2,"p95_ms":70,"sent":1146,"lost":false,"playing":true,"driving":true,"hero":"C10","triangles":1076279}
+STATS {"seconds":88,"fps":46.8,"p95_ms":53,"sent":1182,"lost":false,"playing":true,"driving":false,"hero":"C10","triangles":2942304}
+info: Output 'Test recording': stopping
+info: Output 'Test recording': Total frames output: 2120
+info: Output 'Test recording': Total drawn frames: 2120 (2121 attempted)
+info: Output 'Test recording': Number of lagged frames due to rendering lag/stalls: 1 (0.0%)
+OBS ended 0 { fresh: 1201, stale: 1596, age: 62 }
+Test browser ended null SIGTERM after test: true

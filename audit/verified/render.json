@@ -1,0 +1,149 @@
+{
+  "overview": {
+    "frame": 16,
+    "calls": 350,
+    "triangles": 2033663,
+    "points": 0,
+    "lines": 0
+  },
+  "harbor": {
+    "frame": 17,
+    "calls": 408,
+    "triangles": 2621410,
+    "points": 0,
+    "lines": 0
+  },
+  "oldtown": {
+    "frame": 18,
+    "calls": 434,
+    "triangles": 3097707,
+    "points": 0,
+    "lines": 0
+  },
+  "oasis": {
+    "frame": 19,
+    "calls": 424,
+    "triangles": 2707385,
+    "points": 0,
+    "lines": 0
+  },
+  "downtown": {
+    "frame": 20,
+    "calls": 223,
+    "triangles": 1669749,
+    "points": 0,
+    "lines": 0
+  },
+  "quarry": {
+    "frame": 21,
+    "calls": 75,
+    "triangles": 673942,
+    "points": 0,
+    "lines": 0
+  },
+  "observatory": {
+    "frame": 22,
+    "calls": 85,
+    "triangles": 539491,
+    "points": 0,
+    "lines": 0
+  },
+  "solar": {
+    "frame": 23,
+    "calls": 83,
+    "triangles": 673465,
+    "points": 0,
+    "lines": 0
+  },
+  "valleys": {
+    "frame": 24,
+    "calls": 116,
+    "triangles": 1344313,
+    "points": 0,
+    "lines": 0
+  },
+  "saltwind": {
+    "frame": 25,
+    "calls": 152,
+    "triangles": 1942304,
+    "points": 0,
+    "lines": 0
+  },
+  "lighthouse": {
+    "frame": 26,
+    "calls": 77,
+    "triangles": 533512,
+    "points": 0,
+    "lines": 0
+  },
+  "causeway": {
+    "frame": 27,
+    "calls": 48,
+    "triangles": 633322,
+    "points": 0,
+    "lines": 0
+  },
+  "tram": {
+    "frame": 28,
+    "calls": 202,
+    "triangles": 1906993,
+    "points": 0,
+    "lines": 0
+  },
+  "promenade": {
+    "frame": 29,
+    "calls": 369,
+    "triangles": 1279385,
+    "points": 0,
+    "lines": 0
+  },
+  "salt": {
+    "frame": 30,
+    "calls": 44,
+    "triangles": 510167,
+    "points": 0,
+    "lines": 0
+  },
+  "river": {
+    "frame": 31,
+    "calls": 148,
+    "triangles": 1088539,
+    "points": 0,
+    "lines": 0
+  },
+  "market-close": {
+    "frame": 32,
+    "calls": 333,
+    "triangles": 2566337,
+    "points": 0,
+    "lines": 0
+  },
+  "station": {
+    "frame": 33,
+    "calls": 156,
+    "triangles": 1257997,
+    "points": 0,
+    "lines": 0
+  },
+  "dawn": {
+    "frame": 34,
+    "calls": 399,
+    "triangles": 2380091,
+    "points": 0,
+    "lines": 0
+  },
+  "golden": {
+    "frame": 35,
+    "calls": 399,
+    "triangles": 2380091,
+    "points": 0,
+    "lines": 0
+  },
+  "dusk": {
+    "frame": 36,
+    "calls": 399,
+    "triangles": 2380091,
+    "points": 0,
+    "lines": 0
+  }
+}
