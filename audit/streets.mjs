@@ -12,7 +12,8 @@ export async function checkStreets(infra, water, flat) {
     const draws = [];
     obj.traverse((mesh) => {
       if (!mesh.isMesh) return;
-      const geometry = installedGeometry(id, mesh.geometry);
+      // check-world has already fitted B03 clocks to the new station.
+      const geometry = id === 'B03' ? mesh.geometry : installedGeometry(id, mesh.geometry);
       if (geometry) draws.push({ mesh: { geometry }, matrices: [mesh.matrixWorld] });
     });
     physics.register(id, [obj.matrixWorld], draws);

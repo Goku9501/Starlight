@@ -145,6 +145,36 @@ export function driverRig(model, id, root, pose) {
     start = vec(),
     yawQ = new T.Quaternion(),
     up = new T.Vector3(0, 1, 0);
+  // Isolate triangle ranges of the bags and hand props. Fade only the
+  // equipment during the first part of a transfer, leaving skin opaque.
+  const gear = [];
+  function showGear(amount) {
+    if (amount > 0 && !gear.length)
+      for (const p of parts) {
+        if (p.original === p.seated) continue;
+        const src = p.original.index.array;
+        const ranges = stow[id]?.[Number(p.mesh.material.name.split('_').at(-1))];
+        const subset = ranges
+          ? src.filter((_, i) => ranges.some(([a, b]) => i >= a && i < b))
+          : src.slice(p.seated.drawRange.count);
+        if (!subset.length) continue;
+        const g = new T.BufferGeometry();
+        for (const [key, attr] of Object.entries(p.original.attributes)) g.setAttribute(key, attr);
+        g.setIndex(new T.BufferAttribute(subset, 1));
+        const mat = p.mesh.material.clone();
+        mat.transparent = true;
+        mat.depthWrite = false;
+        const piece = new T.SkinnedMesh(g, mat);
+        piece.bind(p.mesh.skeleton, p.mesh.bindMatrix);
+        piece.frustumCulled = false;
+        p.mesh.add(piece);
+        gear.push(piece);
+      }
+    for (const item of gear) {
+      item.visible = amount > 0.001;
+      item.material.opacity = amount;
+    }
+  }
   let vehicle = null,
     scale = 1;
   function reset() {
@@ -164,6 +194,7 @@ export function driverRig(model, id, root, pose) {
       vehicle.cabin.turn(0);
     }
     vehicle = v;
+    showGear(0);
     for (const p of parts) p.mesh.geometry = v ? p.seated : p.original;
     if (!v) {
       for (const arm of arms) arm.grasp(null);
@@ -198,6 +229,7 @@ export function driverRig(model, id, root, pose) {
     const { cabin } = v;
     const t = transfer?.t ?? 1,
       side = transfer?.side ?? 1;
+    showGear(1 - smoothstep(t, 0.035, 0.295));
     const sit = smoothstep(t, 0.24, 0.82),
       slip = smoothstep(t, 0.35, 0.79),
       bend = Math.sin(Math.PI * smoothstep(t, 0.15, 0.84));
@@ -222,9 +254,10 @@ export function driverRig(model, id, root, pose) {
       model.quaternion.slerp(new T.Quaternion(), smoothstep(t, 0.51, 0.8));
     }
     model.position.sub(start.copy(base).multiplyScalar(size).applyQuaternion(model.quaternion));
-    torso.rotation.set(0.54 * bend + 0.042 * sit, side * -0.17 * bend, -lean + side * 0.13 * bend);
+    const brake = v.braking ? Math.min(0.081, Math.abs(v.speed) * 0.006) : 0;
+    torso.rotation.set(0.54 * bend + (0.042 + brake) * sit, side * -0.17 * bend, -lean + side * 0.13 * bend);
     head.rotation.set(
-      -0.26 * bend,
+      -0.26 * bend - brake * 0.64,
       T.MathUtils.damp(head.rotation.y, turning * 0.36 - side * 0.52 * bend, 10, dt),
       0,
     );

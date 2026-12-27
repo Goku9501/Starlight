@@ -92,6 +92,18 @@ function pavement() {
   return map;
 }
 export function buildRoads(group, roads) {
+  const junctions = [
+    [472, 186],
+    [316, 193],
+    [544, 580],
+    [496, 532],
+    [592, 532],
+    [328, 696],
+    [392, 452],
+    [825, 345],
+    [822, 907],
+  ];
+  const junction = (p, r = 6.4) => junctions.some(([x, n]) => Math.hypot(x - 500 - p.x, 500 - n - p.z) < r);
   const surface = pavement();
   const { beam, box, finish } = kit(group);
   for (const [idx, road] of roads.entries()) {
@@ -109,9 +121,9 @@ export function buildRoads(group, roads) {
         p = center[i];
       if (i > 0) length += center[i - 1].distanceTo(p);
       const across = new T.Vector3(a.z - b.z, 0, b.x - a.x).normalize();
-      const tint = new T.Color(idx === 2 ? '#817668' : road.color).multiplyScalar(
-        0.94 + 0.055 * Math.cos(i * 0.17),
-      );
+      const tint = new T.Color(idx === 2 ? '#817668' : road.color)
+        .lerp(new T.Color('#786f64'), junction(p) ? 1 : junction(p, 10) ? 0.5 : 0)
+        .multiplyScalar(0.94 + 0.055 * Math.cos(i * 0.17));
       for (let k = 0; k < 2; k++) {
         const v = p.clone().addScaledVector(across, (k - 0.5) * road.widths[i]);
         positions.push(...v.toArray());
@@ -124,6 +136,7 @@ export function buildRoads(group, roads) {
         indices.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
       }
       if (
+        !junction(p, 8) &&
         !(idx === 2 && i < 7) &&
         !(idx === 1 && Math.abs(p.x + 28) < 8) &&
         Math.hypot(p.x + 108, p.z - 48) > 6 &&
@@ -165,7 +178,7 @@ export function buildRoads(group, roads) {
         const u = edge[i - 1],
           v = edge[i];
         const offset = (h) => new T.Vector3(0, h, 0);
-        if (idx === 2 && i < 4) continue;
+        if ((idx === 2 && i < 4) || (!bridge && junction(p))) continue;
         beam(
           bridge ? stone : '#ad926f',
           u.clone().add(offset(-0.14)),
@@ -173,6 +186,20 @@ export function buildRoads(group, roads) {
           0.31,
           0.28,
         );
+        // Drainage grates and kerbs along the downtown ring. The crossing
+        // and service entrances retain dropped kerbs.
+        if (idx === 2 && p.z < -490 && !junction(p, 9) && !bridge) {
+          const out = v.clone().sub(p).normalize(),
+            prev = u.clone().sub(q).normalize();
+          const a = u.clone().addScaledVector(prev, 0.29),
+            b = v.clone().addScaledVector(out, 0.29);
+          beam(i % 4 ? '#dfc498' : '#b28b69', a, b, 0.36, 0.18);
+          if (i % 7 === 0) {
+            const g = b.clone().lerp(a, 0.33).addScaledVector(out, -0.47);
+            const yaw = Math.atan2(b.x - a.x, b.z - a.z);
+            box(iron, g.x + 500, 500 - g.z, g.y + 0.008, 0.32, 0.67, 0.017, yaw);
+          }
+        }
         if (bridge) {
           // Timber rub rail and amber reflectors make the clearance legible.
           beam('#95603b', u.clone().add(offset(0.47)), v.clone().add(offset(0.47)), 0.135, 0.22);
@@ -208,19 +235,65 @@ export function buildRoads(group, roads) {
 export function buildTram(group, design) {
   const tramCurve = new T.LineCurve3(...design.tramMapPts.map(([x, n]) => at(x, n, 32.65)));
   const tramCar = new T.Group();
+  tramCar.userData.panels = [];
   function carPart(color, x, h, z, w, t, d, r = 0.04) {
     const m = new T.Mesh(new RoundedBoxGeometry(w, t, d, 1, r), material(color));
     m.position.set(x, h, z);
     m.castShadow = true;
     tramCar.add(m);
+    return m;
   }
-  carPart(iron, 0, 0.33, 0, 2.2, 0.44, 9.8);
-  carPart('#fff0c8', 0, 1.75, 0, 2.64, 2.75, 10.6, 0.35);
-  carPart(teal, 0, 0.84, 0, 2.68, 0.62, 10.64, 0.16);
+  carPart(iron, 0, 0.18, 0, 2.2, 0.26, 9.8);
+  // Open vestibule, low threshold and separate window belt.
+  const ivory = '#fff0c8';
+  carPart(wood, 0, 0.36, 0, 2.63, 0.12, 10.52);
+  carPart(ivory, 0, 2.93, 0, 2.66, 0.4, 10.61, 0.15);
+  carPart('#dc9a3f', 0, 2.76, 0, 2.69, 0.083, 10.53);
+  carPart(teal, 1.26, 1.56, 0, 0.13, 2.38, 1.6);
+  for (const end of [-1, 1]) {
+    carPart(ivory, 0, 1.61, end * 5.11, 2.6, 2.41, 0.39, 0.14);
+    // Thin side walls keep the footwell and the aisle open through the car.
+    for (const s of [-1, 1]) {
+      carPart(ivory, s * 1.252, 0.91, end * 3, 0.136, 1.01, 4.58);
+      carPart(teal, s * 1.28, 0.723, end * 3, 0.13, 0.61, 4.58);
+      carPart('#ca7138', s * 1.321, 1.09, end * 3, 0.025, 0.047, 4.56);
+      for (let j = 0; j < 4; j++)
+        carPart(ivory, s * 1.255, 2.02, end * (0.74 + 1.325 * j), 0.132, 1.51, 0.126);
+      for (const z of [2.74, 4.07]) {
+        carPart('#b95832', s * 0.88, 0.856, end * z, 0.61, 0.128, 1.18);
+        carPart('#435665', s * 1.14, 1.19, end * z, 0.11, 0.81, 1.18);
+      }
+      carPart('#ffc261', s * 0.66, 2.48, end * 2.75, 0.052, 0.052, 4.21);
+    }
+    carPart(iron, 0, 3.24, end * 3, 0.94, 0.26, 2.49, 0.12);
+    for (let k = -2; k < 3; k++) carPart('#657377', 0, 3.373, end * 3 + k * 0.34, 0.78, 0.034, 0.12);
+    for (const s of [-1, 1]) {
+      carPart('#cd7a3c', s * 0.88, 0.86, end * 1.49, 0.63, 0.14, 1.2);
+      carPart(iron, s * 1.14, 1.25, end * 1.49, 0.116, 0.82, 1.2);
+      carPart('#ffb553', s * 0.97, 1.66, end * 0.69, 0.04, 2.36, 0.04);
+    }
+  }
+  carPart('#34434b', 0.67, 1.57, 0, 0.087, 2.34, 0.087);
   carPart(iron, 0, 3.1, 0, 2.44, 0.18, 10.1, 0.09);
   for (const side of [-1, 1]) {
     carPart('#305c64', 0, 2, side * 5.29, 2.13, 1.16, 0.08);
-    for (let k = -3; k <= 3; k++) carPart('#356c78', side * 1.32, 2.02, k * 1.34, 0.06, 1.23, 1.16);
+    if (side === -1)
+      for (const s of [-1, 1]) {
+        const panel = carPart(teal, -1.36, 1.53, s * 0.34, 0.056, 2.35, 0.675);
+        panel.userData.side = s;
+        tramCar.userData.panels.push(panel);
+        const glass = new T.Mesh(new T.BoxGeometry(0.063, 1.02, 0.51), material('#194050'));
+        glass.position.y = 0.47;
+        panel.add(glass);
+      }
+    for (let k = -3; k <= 3; k++)
+      if (k || side > 0) {
+        const pane = carPart('#356c78', side * 1.29, 2.04, k * 1.34, 0.049, 1.4, 1.26);
+        pane.material.transparent = true;
+        pane.material.opacity = 0.3;
+        pane.material.roughness = 0.18;
+        pane.material.depthWrite = false;
+      }
     for (const z of [-3.7, 3.7]) {
       carPart(iron, side * 0.69, 0.22, z, 0.25, 0.44, 1.28);
       carPart('#ffd381', side * 0.8, 1.14, Math.sign(z) * 5.32, 0.35, 0.17, 0.06);
@@ -309,9 +382,9 @@ export function buildDetails(group, design, aqGroup, lighting) {
   // Piers straddle the two arterial crossings.
   for (let x = 321; x < 586; x += 10) {
     if (Math.abs(x - 463) < 7 || Math.abs(x - 539) < 7) continue;
-    const h = land(x, 590);
+    const h = Math.min(land(x - 1, 590), land(x + 1, 590), land(x, 588), land(x, 592)) - 0.25;
     box(stone, x, 590, (h + 31.65) / 2 - 0.15, 1.82, 3.6, 31.95 - h);
-    box(cap, x, 590, 31.42, 2.72, 4.5, 0.53);
+    box(cap, x, 590, 31.5, 2.72, 4.5, 0.53);
   }
   // Continuous abutments supporting snapped 16 m truss sockets.
   for (let i = 0; i <= 10; i++) {
@@ -393,9 +466,11 @@ export function buildDetails(group, design, aqGroup, lighting) {
     }
   box(cap, 598, 348, 9.03, 14, 4, 1.18);
   walkway([586, 348, 9.61], [591, 348, 9.62], 3.25);
-  walkway([544, 548, 28.1], [544, 580, 28.13], 5);
-  walkway([544, 580, 28.13], [588, 580, 28.11], 3.4);
-  walkway([588, 580, 28.11], [596, 584, 28.1], 3.4);
+  walkway([544, 548, 28.1], [544, 576, 28.13], 5);
+  for (let i = -2; i <= 2; i++) box('#fff2bf', 544 + i * 0.88, 580, 28.138, 0.46, 7.94, 0.022);
+  walkway([544, 585.23, 28.14], [579, 585.23, 28.12], 2.24);
+  walkway([579, 585.23, 28.12], [585, 583.33, 28.1], 2.24);
+  walkway([588, 580, 28.11], [595, 581.4, 28.1], 2.4);
   // Link the adjacent platform landing and the station steps.
   box(cap, 590, 580.5, 28.025, 6, 3.5, 0.16);
   walkway([592, 581, 28.1], [592, 584.5, 28.1], 3.3);
@@ -450,6 +525,14 @@ export function buildDetails(group, design, aqGroup, lighting) {
   walkway([531, 464, 22.37], [539.5, 464, 22.37], 1.8);
   // Short flights connect the high apron to the low floating pier decks.
   for (const x of [448, 498]) {
+    // Continuous joists under the slatted surface keep feet out of the plank gaps.
+    box(wood, x, 162.45, 0.798, 8.67, 2.83, 0.134);
+    for (const dx of [2.65, -2.52]) {
+      const n = dx > 0 ? 161.02 : 160.8;
+      for (const s of [-1, 1]) post(iron, x + dx + 0.29 * s, n, 0.23, 0.038, 2.32);
+      for (let i = 0; i < 7; i++)
+        box(i > 4 ? '#fdad34' : iron, x + dx, n, -0.77 + i * 0.283, 0.6, 0.064, 0.062);
+    }
     for (let j = 0; j < 15; j++)
       box(j % 3 ? '#b27951' : '#a66b47', x, 158.14 + j * 0.237, 0.803, 2.36, 0.229, 0.17);
     flight(x, 161.45, 0.89, 2.215, 8, 0.29, 2.38);

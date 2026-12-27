@@ -161,6 +161,19 @@ export function updateVisibility(camera, sets) {
 // Shared by the renderer and the walking-route checks. Work on a copy
 // for the intersection so the GLB remains usable on straight streets.
 export function installedGeometry(id, geometry) {
+  if (id === 'B03') {
+    geometry.computeBoundingBox();
+    const b = geometry.boundingBox;
+    if (b.min.y < 7.7 || b.max.y > 9.05) return;
+    return geometry.clone().translate(0, -0.7, 0);
+  }
+  if (id === 'G05') {
+    // The standalone paving asset contains a separate clump of weeds. Keep
+    // the limestone and mortar clear in the maintained civic squares.
+    geometry.computeBoundingBox();
+    const b = geometry.boundingBox;
+    if (b.max.y > 0.18 && b.min.y > -0.1) return;
+  }
   if (id === 'G04') {
     const geo = geometry.clone(),
       pos = geo.attributes.position;
@@ -176,7 +189,7 @@ export function installedGeometry(id, geometry) {
   if (id === 'T05') {
     geometry.computeBoundingBox();
     const b = geometry.boundingBox;
-    if (b.max.y < 0.001 && b.min.y > -0.65 && b.max.x - b.min.x > 9.9) return;
+    if (b.max.y < 0.001 && b.max.x - b.min.x > 9.9) return;
   }
   // Omit the staging plinths under the elevated rail. Supports are placed separately at crossings.
   if (id === 'T06') {

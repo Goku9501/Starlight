@@ -1,4 +1,5 @@
 import { checkStreets } from './streets.mjs';
+import { installedGeometry } from '../src/lod.js';
 import assert from 'node:assert/strict';
 import { createPath, samplePath, seatVehicle } from '../src/routes.js';
 // Read-only checks for the current Aurelia scene. Run with node audit/check-world.mjs.
@@ -47,10 +48,11 @@ function ground(x, z) {
 }
 
 // Do not let a building pad bury a stair, even at the back of a tread.
-for (let i=0; i<22; i++) for(const offset of [-1,0,1]) {
-  const y=ground(158 + i*0.57 - 0.28 - 500,413+offset);
-  assert.ok(y < 6.55 - i*0.2, 'buried island tread '+i);
-}
+for (let i = 0; i < 22; i++)
+  for (const offset of [-1, 0, 1]) {
+    const y = ground(158 + i * 0.57 - 0.28 - 500, 413 + offset);
+    assert.ok(y < 6.55 - i * 0.2, 'buried island tread ' + i);
+  }
 
 const sky = createSkyDome(),
   sea = createMediterraneanSea();
@@ -99,6 +101,21 @@ for (const a of [...manifest.environment, ...manifest.characters]) {
   gltf.materials = gltf.materials.map(() => ({ doubleSided: true }));
   gltf.buffers[0].uri = 'data:application/octet-stream;base64,' + bytes.subarray(28 + len).toString('base64');
   const { scene } = await new GLTFLoader().parseAsync(JSON.stringify(gltf), '');
+  if (file.includes('B03_ElevatedStation')) {
+    const parts = [];
+    scene.traverse((o) => {
+      if (o.isMesh) parts.push(o);
+    });
+    for (const o of parts) {
+      const installed = installedGeometry('B03', o.geometry);
+      if (installed) o.geometry = installed;
+      else o.removeFromParent();
+    }
+    assert.ok(
+      parts.some((m) => m.parent),
+      'station clocks',
+    );
+  }
   objects.set(file, scene);
 }
 console.log('Unique, static placements, static triangles', files.size, flat.length, count);
@@ -119,7 +136,9 @@ for (const [i, road] of ROAD_NETWORK.entries()) {
   const pos = infra.group.children[i].geometry.attributes.position;
   const points = Array.from({ length: pos.count }, (_, k) => new THREE.Vector3().fromBufferAttribute(pos, k));
   const mid = points.filter((p, k) => k % 2 === 0).map((p, k) => p.clone().lerp(points[k * 2 + 1], 0.5));
-  const grades = mid.slice(1).map((p, k) => Math.abs(p.y - mid[k].y) / Math.hypot(p.x - mid[k].x, p.z - mid[k].z));
+  const grades = mid
+    .slice(1)
+    .map((p, k) => Math.abs(p.y - mid[k].y) / Math.hypot(p.x - mid[k].x, p.z - mid[k].z));
   assert.ok(Math.max(...grades) < 0.21, road.name + ' grade');
   const buried = mid.filter((p) => p.y < ground(p.x, p.z) - 0.01).length;
   assert.equal(buried, 0, road.name);
@@ -231,7 +250,9 @@ const ray = new THREE.Raycaster();
 const down = new THREE.Vector3(0, -1, 0);
 for (const route of routes) {
   const pts = route.mapPts;
-  const points = (route.shuttle ? pts.slice(0, -1) : pts).flatMap((a, i) => samples(a, pts[(i + 1) % pts.length]));
+  const points = (route.shuttle ? pts.slice(0, -1) : pts).flatMap((a, i) =>
+    samples(a, pts[(i + 1) % pts.length]),
+  );
   if (design.boatRoutes.includes(route)) {
     const rocks = infra.group.children.filter(
       (o) => o.geometry?.parameters?.width === 8 && o.geometry.parameters.depth === 5.5,
@@ -320,7 +341,13 @@ for (const route of routes) {
       ray.far = Infinity;
     }
     assert.equal(contacts.size, 0, route.id);
-    console.log(route.id, 'origin vs terrain', range(gaps), 'torso intersections', Object.fromEntries(contacts));
+    console.log(
+      route.id,
+      'origin vs terrain',
+      range(gaps),
+      'torso intersections',
+      Object.fromEntries(contacts),
+    );
   }
 }
 for (const hour of [6, 8.2, 10.5, 13.5, 17.8, 19.6]) {
@@ -405,7 +432,8 @@ for (let x = start.x - 5.33; x <= end.x + 5.33; x += 0.2)
     ray.set(new THREE.Vector3(x, start.y + 3.2, z), down);
     ray.far = 3.09;
     for (const { obj, box, name } of cells.get(Math.floor(x / 10) + 1024 * Math.floor(z / 10)) || []) {
-      if (box.max.y <= start.y + 0.1 || x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z) continue;
+      if (box.max.y <= start.y + 0.1 || x < box.min.x || x > box.max.x || z < box.min.z || z > box.max.z)
+        continue;
       if (ray.intersectObject(obj, true).length) tramObstacles.add(name);
     }
   }

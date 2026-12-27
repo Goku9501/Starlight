@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { getTerrainHeight, mapToWorld, worldToMap } from './terrain.js';
+import { ladders } from './harbor.js';
 import { driverRig } from './driver.js';
 import { createLocomotion } from './locomotion.js';
 
@@ -73,6 +74,63 @@ export function createPlayerController({ scene, camera, controls, physics, chara
   let coyoteTimer = 0;
   let jumpQueued = 0;
 
+  let swimming = false,
+    climb = null,
+    landing = 0,
+    waterTime = 0,
+    seated = null;
+  const nearbyLadder = () =>
+    ladders.find(
+      (l) =>
+        l.y > root.position.y + 0.34 &&
+        Math.hypot(l.x - root.position.x, l.z - root.position.z) < (l.y < 1 ? 1.55 : 2.5) &&
+        (!swimming || l.y < 1),
+    );
+  function climbOut() {
+    const l = nearbyLadder();
+    if (!l || climb) return false;
+    const dest = physics.safe(
+      l.x + Math.sin(l.yaw) * 0.89,
+      l.z + Math.cos(l.yaw) * (l.y > 1 ? 1.41 : 1.12),
+      l.y + 0.08,
+      null,
+      0.26,
+    );
+    if (!dest || Math.abs(l.y - dest.y) > 0.25) return false;
+    climb = { start: root.position.clone(), l, dest, time: 0 };
+    grounded = false;
+    swimming = false;
+    velocity.set(0, 0, 0);
+    velY = jumpQueued = speed = 0;
+    return true;
+  }
+  const benches = [306, 596].flatMap((x) => [-6, 6].map((u) => ({ x: x + u - 500, z: -85.49, y: 33.04 })));
+  const benchNear = () =>
+    benches.find(
+      (b) =>
+        Math.hypot(b.x - root.position.x, b.z - root.position.z) < 1.83 &&
+        Math.abs(b.y - root.position.y) < 0.25,
+    );
+  function bench() {
+    if (seated) {
+      const s = seated;
+      seated = null;
+      setWorldPose(s.origin.x, s.origin.y, s.origin.z, Math.PI);
+      return true;
+    }
+    const b = benchNear();
+    if (!grounded || !b) return false;
+    seated = { b, origin: root.position.clone(), t: 0 };
+    return true;
+  }
+  function hint() {
+    if (seated) return 'E  ·  Stand';
+    if (benchNear()) return 'E  ·  Sit';
+    if (climb) return 'Climbing';
+    if (nearbyLadder()) return 'E  ·  Climb ladder';
+    if (swimming) return 'Swim toward a beach or pier ladder';
+    return '';
+  }
   let driver;
   function enableShadows(obj) {
     obj.traverse((o) => {
@@ -190,6 +248,9 @@ export function createPlayerController({ scene, camera, controls, physics, chara
   }
 
   function setWorldPose(x, y, z, newYaw = yaw) {
+    swimming = false;
+    climb = seated = null;
+    landing = 0;
     jumpQueued = 0;
     coyoteTimer = 0;
     root.position.set(x, y, z);
@@ -234,6 +295,53 @@ export function createPlayerController({ scene, camera, controls, physics, chara
     if (!active || dt <= 0) return;
     prevPos.copy(root.position);
 
+    if (seated) {
+      if (['a', 's', 'w', 'd', 'arrowup', 'arrowdown', 'arrowright', 'arrowleft'].some((k) => keys.has(k))) {
+        bench();
+        return;
+      }
+      const { b, origin } = seated;
+      seated.t += dt;
+      const t = THREE.MathUtils.smoothstep(seated.t, 0, 0.64);
+
+      root.position.lerpVectors(
+        origin,
+        new THREE.Vector3(b.x, b.y + 0.5 - (pose.hipHeight ?? 0.9), b.z - 0.06),
+        t,
+      );
+      root.rotation.y = yaw += shortestAngleDiff(yaw, Math.PI) * Math.min(1, dt * 10);
+      pose(dt, 0, true, 0, 0, 0, null, 0, { sit: t });
+      footShadow.visible = false;
+      carryCamera(dt);
+      return;
+    }
+    waterTime += dt;
+    landing = Math.max(0, landing - dt);
+    if (climb) {
+      const { l, dest, start } = climb;
+      climb.time += dt;
+      const u = climb.time / (1.16 + 0.36 * l.y),
+        smooth = THREE.MathUtils.smoothstep;
+      const a = smooth(u, 0, 0.29),
+        b = smooth(u, 0.76, 1);
+      const x = l.x - Math.sin(l.yaw) * 0.39,
+        z = l.z - Math.cos(l.yaw) * 0.39;
+      root.position.set(
+        THREE.MathUtils.lerp(THREE.MathUtils.lerp(start.x, x, a), dest.x, b),
+        THREE.MathUtils.lerp(start.y, dest.y, smooth(u, 0.18, 0.84)) + 0.1 * Math.sin(Math.PI * b),
+        THREE.MathUtils.lerp(THREE.MathUtils.lerp(start.z, z, a), dest.z, b),
+      );
+      root.rotation.y = yaw += shortestAngleDiff(yaw, l.yaw) * Math.min(1, dt * 12);
+      pose(dt, 0, false, 0, 0, 0, null, 0, { climb: u });
+      footShadow.visible = false;
+      carryCamera(dt);
+      if (u >= 1) {
+        grounded = true;
+        climb = null;
+        pose.reset?.();
+      }
+      return;
+    }
     // 1. Camera-relative directional input (WASD + Arrow keys)
     const forwardIn =
       (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
@@ -255,16 +363,26 @@ export function createPlayerController({ scene, camera, controls, physics, chara
 
     // Lead a reversal with the eyes and shoulders, plant, then push
     // off the other leg. Turning at rest must not depend on linear speed.
-    const heading = hasInput ? Math.atan2(wish.x, wish.z) : yaw;
+    const strafe = keys.has('q') && !swimming;
+    const heading = strafe ? Math.atan2(fwd.x, fwd.z) : hasInput ? Math.atan2(wish.x, wish.z) : yaw;
     const angle = shortestAngleDiff(yaw, heading);
     turnRate = hasInput ? THREE.MathUtils.clamp(angle * 14, -11.6, 11.6) : 0;
     const rotation = turnRate * dt;
     yaw += rotation;
     root.rotation.y = yaw;
     const alignment = grounded ? THREE.MathUtils.smoothstep(Math.cos(angle), -0.8, 0.8) : 1;
-    const targetSpeed = hasInput ? (sprinting ? SPRINT_SPEED : WALK_SPEED) * alignment : 0;
+    const effort = swimming
+      ? sprinting
+        ? 2.65
+        : 1.45
+      : strafe
+        ? 1.62
+        : sprinting
+          ? SPRINT_SPEED
+          : WALK_SPEED;
+    const targetSpeed = hasInput ? effort * (strafe ? 1 : alignment) * (1 - landing * 2.2) : 0;
     // Carry momentum through turns and brake before reversing direction.
-    const response = grounded ? (hasInput && alignment > 0.5 ? 9.5 : 16) : 2.4;
+    const response = swimming ? 4.7 : grounded ? (hasInput && alignment > 0.5 ? 9.5 : 16) : 2.4;
     velocity.lerp(wish.multiplyScalar(targetSpeed), 1 - Math.exp(-response * dt));
     speed = velocity.length();
     // 2. Horizontal movement with wall sliding & shoreline guard
@@ -277,7 +395,11 @@ export function createPlayerController({ scene, camera, controls, physics, chara
         const nz = THREE.MathUtils.clamp(root.position.z + mz, -WORLD_LIMIT, WORLD_LIMIT);
         const nextGround = sampleGroundY(nx, nz, root.position.y);
         // Prevent walking into deep sea or up near-vertical cliff faces
-        if (physics.wet(nx, nz, nextGround)) return false;
+        if (nextGround >= -0.06 && physics.wet(nx, nz, nextGround)) return false;
+        if (swimming && nextGround > -0.06 && nextGround > root.position.y + STEP_UP_MAX) return false;
+        // Swimmers must surface at the edge, never below a pier or a quay.
+        if ((swimming || root.position.y < 0.3) && nextGround < 0 && sampleGroundY(nx, nz, 2.35) > 0)
+          return false;
         if (nextGround - root.position.y > STEP_UP_MAX) return false;
         if (collidesAt(nx, root.position.y, nz, nx - root.position.x, nz - root.position.z)) return false;
         root.position.x = nx;
@@ -296,7 +418,7 @@ export function createPlayerController({ scene, camera, controls, physics, chara
     if (grounded) coyoteTimer = 0.12;
     else coyoteTimer = Math.max(0, coyoteTimer - dt);
 
-    if (jumpQueued && coyoteTimer > 0) {
+    if (jumpQueued && !swimming && coyoteTimer > 0) {
       velY = JUMP_VELOCITY;
       grounded = false;
       coyoteTimer = 0;
@@ -305,10 +427,19 @@ export function createPlayerController({ scene, camera, controls, physics, chara
 
     jumpQueued = Math.max(0, jumpQueued - dt);
     const groundY = sampleGroundY(root.position.x, root.position.z, root.position.y);
-    if (!grounded) {
+    const floatY =
+      (currentId === 'C01' ? -0.68 : currentId === 'C02' ? -0.91 : -1.18) + Math.sin(waterTime * 3.6) * 0.042;
+    swimming = groundY < floatY && root.position.y <= floatY + 0.1;
+    if (swimming) {
+      grounded = false;
+      velY = 0;
+      root.position.y = floatY;
+      jumpQueued = coyoteTimer = 0;
+    } else if (!grounded) {
       velY += GRAVITY * dt;
       root.position.y += velY * dt;
       if (root.position.y <= groundY) {
+        if (velY < -8) landing = Math.min(0.33, (-velY - 8) * 0.032);
         root.position.y = groundY;
         velY = 0;
         grounded = true;
@@ -330,11 +461,25 @@ export function createPlayerController({ scene, camera, controls, physics, chara
       const { x, y, z } = root.position;
       return sampleGroundY(x + c * side + s * along, z - s * side + c * along, y, 0.24) - y;
     }
-    pose(dt, actualSpeed, grounded, velY, turnRate, THREE.MathUtils.clamp(angle * 0.51, -0.8, 0.8), surface);
+    pose(
+      dt,
+      actualSpeed,
+      grounded,
+      velY,
+      turnRate,
+      THREE.MathUtils.clamp(angle * 0.51, -0.8, 0.8),
+      surface,
+      0,
+      { swimming, strafe: strafe ? strafeIn : 0, back: strafe && forwardIn < 0 },
+    );
+
     footShadow.visible = grounded;
     footShadow.position.y = groundY - root.position.y + 0.018;
     if (grounded && actualSpeed < 0.01) velocity.set(0, 0, 0);
 
+    carryCamera(dt);
+  }
+  function carryCamera(dt) {
     // 5. Carry OrbitControls camera & target smoothly along with player displacement!
     // This lets the player freely drag-orbit 360° and zoom around their character while running!
     deltaMove.subVectors(root.position, prevPos);
@@ -361,9 +506,16 @@ export function createPlayerController({ scene, camera, controls, physics, chara
         yaw,
         speed,
         grounded,
+        sitting: !!seated,
+        swimming,
+        climbing: !!climb,
+        landing,
       };
     },
     stepTo,
+    climbOut,
+    hint,
+    bench,
     seatDriver,
     updateDriver,
     setCharacterByIndex,

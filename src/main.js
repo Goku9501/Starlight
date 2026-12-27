@@ -1,3 +1,6 @@
+import { soundscape } from './soundscape.js';
+import { berthHelp } from './harbor.js';
+import { tramService } from './transit.js';
 import { coastalBirds, landings, ferryStop } from './littoral.js';
 import { individualize } from './locals.js';
 import { driverRig } from './driver.js';
@@ -39,9 +42,21 @@ import { SECTOR_PRESETS, generatePlanned1kmWorld, buildRegionalInfrastructure } 
 // ---------------------------------------------------------------------------
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const sound = soundscape();
+const captureMode = document.querySelector('#capture-mode'),
+  meter = document.querySelector('#meter'),
+  meterToggle = document.querySelector('#meter-mode');
+let sampleStart = performance.now(),
+  fpsFrames = 0;
+captureMode.onchange = resizeBuffer;
+meterToggle.onchange = () => (meter.hidden = !meterToggle.checked);
 function resizeBuffer() {
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio, 1.5, Math.sqrt(2200000 / (innerWidth * innerHeight))),
+    Math.min(
+      window.devicePixelRatio,
+      1.5,
+      Math.sqrt((captureMode.checked ? 921600 : 2200000) / (innerWidth * innerHeight)),
+    ),
   );
   renderer.setSize(innerWidth, innerHeight);
 }
@@ -389,7 +404,21 @@ async function populate1kmWorld() {
   }
   for (const b of boatControllers) physics.track(b.obj, 1.25, 3.85);
   await vehicleSystem.spawnFleet(parked);
-  citizens = createCitizens(pathWalkers, physics, player, vehicleSystem);
+  citizens = createCitizens(pathWalkers, physics, player, vehicleSystem, () => Number(todSlider.value));
+  // Two seated local riders use the same skeletons as the pedestrian cast.
+  for (const [i, side] of [-1, 1].entries()) {
+    const source = design.characterRoutes[i ? 5 : 7];
+    const data = await gltfCache.get(source.file)?.catch(() => null);
+    if (!data) continue;
+    const passenger = cloneRig(data.scene);
+    passenger.name = 'Tram rider';
+    passenger.rotation.y = -Math.PI * 0.5;
+    passenger.position.set(0.86, 1.017 - passenger.getObjectByName('Pelvis').position.y, side * 2.74);
+    infra.tramCar.add(passenger);
+    const pose = createLocomotion(passenger, source.id);
+    pose(0, 0, true, 0, 0, 0, null, 0, { sit: 1 });
+    visibility.push(residentDetail(passenger, infra.tramCar));
+  }
   const playerReady = await player.setCharacterByIndex(6);
   if (playerReady) {
     player.spawnDefault();
@@ -433,7 +462,17 @@ function notify(message, duration = 3200) {
   notice.classList.remove('hidden');
   if (duration) noticeTimer = setTimeout(() => notice.classList.add('hidden'), duration);
 }
-const checkpoint = createCheckpoint(player, vehicleSystem, notify, () => !!boarding.current);
+const transit = tramService(infra, physics, player, pathWalkers, camera, controls, notify);
+const contextHint = document.querySelector('#context-hint');
+const checkpoint = createCheckpoint(
+  player,
+  vehicleSystem,
+  notify,
+  () =>
+    !!boarding.current ||
+    transit.riding ||
+    (!vehicleSystem.isDriving() && (!player.getInfo().grounded || player.getInfo().sitting)),
+);
 const boarding = createBoarding({
   scene,
   player,
@@ -518,13 +557,13 @@ function updatePlayUI() {
 
   if (driving && drv) {
     playHeroName.textContent = drv.name;
-    speedoEl.textContent = `${drv.kmh} km/h`;
+    speedoEl.textContent = `${drv.speed < -0.1 ? 'R · ' : ''}${drv.kmh} km/h`;
     vehicleActionBtn.textContent = 'Exit Vehicle (F)';
     vehicleActionBtn.classList.remove('nearby');
     playKeysHint.textContent =
       drv.kind === 'water'
-        ? 'Arrows or WASD · Shift boost · Space brake · M map · R rescue'
-        : 'Arrows or WASD · Shift boost · Space brake · M map · R rescue';
+        ? 'Arrows or WASD · Shift full thrust · Space slow · B moor'
+        : 'Arrows or WASD · Shift full power · Space brake · X handbrake';
   } else {
     playHeroName.textContent = info.name;
     if (nearbyVehicle) {
@@ -545,11 +584,20 @@ function updatePlayUI() {
   }
 }
 
+function drivingHint(car) {
+  if (car?.state === 'overturned') return 'Overturned · V to right vehicle';
+  if (car?.state === 'airborne') return 'Airborne · ' + Math.max(0,car.clearance).toFixed(1) + ' m clearance';
+  if (car?.state === 'settling') return 'Waiting for tire contact';
+  if (car?.damage > 0.005) return 'Damage ' + Math.round(car.damage * 100) + '% · ' + (car.kmh ? 'Stop to repair' : 'K to repair');
+  return '';
+}
+
 function toggleDriveVehicle() {
-  if (!mapOpen) boarding.request();
+  if (!mapOpen && !transit.riding && !player.getInfo().sitting) boarding.request();
 }
 
 function setPlayMode(enable) {
+  transit.cancel();
   boarding.cancel();
   if (enable) {
     cameraTween = null;
@@ -605,6 +653,7 @@ function flyToWorld(posVec, tgtVec, presetId = null) {
 
 function flyToMapCoord(mx, my, altitudeOffset = 38, preset = null) {
   if (player.isActive()) {
+    transit.cancel();
     boarding.cancel();
     releaseInput();
     // Camera targets can sit inside towers, fountains or salt ponds. Use
@@ -706,6 +755,12 @@ function bindMapTeleport(wrapEl, closeModal = false) {
     const u = THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
     const v = THREE.MathUtils.clamp((e.clientY - rect.top) / rect.height, 0, 1);
     const [mx, my] = closeModal ? [u * WORLD_SIZE, (1 - v) * WORLD_SIZE] : radar.point(u, v);
+    if (e.shiftKey && player.isActive()) {
+      radar.mark(mx, my);
+      if (closeModal) setMap(false);
+      notify('Destination marked on the radar');
+      return;
+    }
     flyToMapCoord(mx, my, 42);
     if (closeModal) setMap(false);
   });
@@ -791,6 +846,7 @@ function playInput() {
   cruiseKeys.clear();
   for (const k of keys) cruiseKeys.add(k);
   cruiseKeys.add('arrowup');
+  if (vehicleSystem.isDriving()) cruiseKeys.add('cruise');
   return cruiseKeys;
 }
 cruiseButton.addEventListener('click', toggleCruise);
@@ -800,8 +856,7 @@ function releaseInput() {
   setCruise(false);
   keys.clear();
   player.cancelJump();
-  const v = vehicleSystem.getActiveVehicle();
-  if (v) v.speed = 0;
+  vehicleSystem.stopVehicle();
   checkpoint.save();
 }
 function setMap(open) {
@@ -846,22 +901,55 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat || contextLost) return;
   if (k === 'm' || (mapOpen && k === 'escape')) return setMap(!mapOpen);
   if (mapOpen) return;
-  if (boarding.current && !['r', 'p', 'escape'].includes(k)) return;
+  if (k === 'h') return document.body.classList.toggle('photo');
+  if (k === 'j' && vehicleSystem.isDriving()) return sound.horn();
+  if ((transit.riding || boarding.current) && !['r', 'p', 'escape'].includes(k)) return;
   if (e.target.type === 'range' && !player.isActive() && k.startsWith('arrow')) return;
+  if (player.isActive() && vehicleSystem.getDrivingInfo()?.kind === 'water' && k === 'b') {
+    setCruise(false);
+    return notify(vehicleSystem.moor());
+  }
+  if (player.isActive() && !vehicleSystem.isDriving() && k === 'e' && player.climbOut()) {
+    releaseInput();
+    return;
+  }
+  if (player.getInfo().climbing && !['r', 'p', 'escape'].includes(k)) return;
+  if (player.isActive() && !vehicleSystem.isDriving() && k === 'b') {
+    if (lifePaused) return notify('Resume Life to run the tram.');
+    if (transit.request()) {
+      releaseInput();
+      checkpoint.sync();
+    } else notify('Board at a Teal Line platform.');
+    return;
+  }
+  if (player.isActive() && !vehicleSystem.isDriving() && k === 'e' && player.bench()) {
+    releaseInput();
+    return;
+  }
+  if (player.getInfo().sitting && ['f', ' ', '[', ']', 'c'].includes(k)) {
+    player.bench();
+    return;
+  }
   if (player.isActive() && k === 't') return useFerry();
   if (player.isActive() && !vehicleSystem.isDriving() && k === 'g') {
     const resident = citizens.greet();
+    if (resident) sound.greet();
     notify(resident ? resident + ' greets you.' : 'Stand near someone on the sidewalk to say hello.', 1900);
     return;
   }
+  if ((k === 'v' || k === 'k') && vehicleSystem.getActiveVehicle()?.runningGear) {
+    setCruise(false);
+    return notify(vehicleSystem.service(k));
+  }
   if (player.isActive() && k === 'c') return toggleCruise();
-  if (cruise && ['s', 'w', 'arrowdown', 'arrowup', ' ', 'r', 'f', 'e', '[', ']'].includes(k))
+  if (cruise && ['s', 'w', 'arrowdown', 'arrowup', ' ', 'x', 'r', 'f', 'e', '[', ']'].includes(k))
     setCruise(false);
   keys.add(k);
   if (k === ' ' && player.isActive() && !vehicleSystem.isDriving()) player.triggerJump();
   else if ((k === 'f' || k === 'e') && player.isActive()) toggleDriveVehicle();
   else if (k === 'p' && !togglePlayBtn.disabled) setPlayMode(!player.isActive());
   else if (k === 'r' && player.isActive()) {
+    transit.cancel();
     boarding.cancel();
     vehicleSystem.exitVehicle(true);
     player.spawnDefault();
@@ -995,7 +1083,8 @@ function armLength(origin, dir, d) {
   }
   return Math.max(0.12, clearance);
 }
-function constrainFollowCamera() {
+let previousClearance = Infinity;
+function constrainFollowCamera(dt = 1 / 60) {
   const origin = controls.target;
   lookDir.subVectors(camera.position, origin);
   const d = lookDir.length();
@@ -1036,9 +1125,37 @@ function constrainFollowCamera() {
         alternateArm.normalize();
       }
     }
+    if (clearance < Math.min(d, vehicleSystem.isDriving() ? 4 : 2.1)) {
+      // A wall at the foot of a slope may block every steep rear angle.
+      // Sweep to either side, keeping the horizontal heading in the same hemisphere.
+      const seed = lookDir.clone();
+      for (const yaw of [0.68, -0.68, 1.26, -1.26]) {
+        alternateArm.copy(seed).applyAxisAngle(up, yaw);
+        alternateArm.y = 0;
+        alternateArm.normalize();
+        alternateArm.y = 0.78;
+        alternateArm.normalize();
+        const len = armLength(origin, alternateArm, d);
+        if (len > clearance + 0.25) {
+          clearance = len;
+          lookDir.copy(alternateArm);
+        }
+        if (clearance > d - 0.05) break;
+      }
+    }
+    if (
+      Number.isFinite(previousClearance) &&
+      clearance > previousClearance &&
+      clearance - previousClearance < 9
+    ) {
+      const eased = THREE.MathUtils.damp(previousClearance, clearance, 9, dt);
+      if (clearance - eased > 0.015) clearance = eased;
+    }
+    previousClearance = clearance;
     restoreBoom =
       boomBeforeCollision.distanceToSquared(alternateArm.copy(lookDir).multiplyScalar(clearance)) > 1e-8;
   }
+  if (!player.isActive()) previousClearance = Infinity;
   camera.position.copy(origin).addScaledVector(lookDir, clearance);
   camera.position.y = Math.max(
     camera.position.y,
@@ -1077,7 +1194,31 @@ function updateStreetLife(dt) {
   citizens?.update(dt);
   for (const w of pathWalkers) {
     if (w.isCharacter) continue;
-    let speed = w.speed;
+    // Vary free-flow pace by route distance and limit speed on approaches.
+    let speed = w.speed * (0.954 + 0.046 * Math.cos(w.dist * 0.049 + w.halfL));
+    const loc = w.obj.position;
+    for (const [x, n] of [
+      [316, 193],
+      [472, 186],
+      [825, 345],
+      [822, 907],
+      [392, 452],
+      [544, 580],
+    ]) {
+      const r = Math.hypot(x - 500 - loc.x, 500 - n - loc.z);
+      if (r > 20) continue;
+      speed = Math.min(speed, 4.9 + 0.44 * r);
+      const minor = w.obj.userData.assetMeta.district;
+      if (r > 5 && r < 13 && (minor === 'Terraced Olive Valley Lane' || minor === 'Quarry Haul Road')) {
+        for (const other of pathWalkers)
+          if (
+            other !== w &&
+            other.road &&
+            Math.hypot(x - 500 - other.obj.position.x, 500 - n - other.obj.position.z) < 14
+          )
+            speed = Math.min(speed, Math.max(0, (r - 7) * 1.3));
+      }
+    }
     if (w.path.bends) {
       const d = w.dist % w.path.total;
       for (const [start, end] of w.path.bends) {
@@ -1094,6 +1235,21 @@ function updateStreetLife(dt) {
     const lookahead = 0.5 + (w.pace * w.pace) / 12;
     samplePath(w.path, w.dist + lookahead, tmpPos, tmpDir);
     if (mustYield(w, w.obj.position, length + lookahead, width)) speed = 0;
+    // Give a crossing resident time to clear the lane even if the next
+    // arrival at the crossing is outside the current collision footprint.
+    const ahead = length + Math.max(lookahead, w.pace * 1.35);
+    for (const a of pathWalkers) {
+      if (!a.isCharacter || a.pace < 0.2) continue;
+      const dx = a.obj.position.x - loc.x,
+        dz = a.obj.position.z - loc.z;
+      const along = dx * tmpDir.x + dz * tmpDir.z;
+      if (along < 0 || along > ahead || Math.abs(a.obj.position.y - loc.y) > 1.75) continue;
+      const lateral = dx * tmpDir.z - dz * tmpDir.x;
+      const closing =
+        a.pace * (Math.sin(a.obj.rotation.y) * tmpDir.z - Math.cos(a.obj.rotation.y) * tmpDir.x);
+      if (Math.abs(lateral + closing * Math.min(1.4, along / Math.max(1, w.pace))) < width + 0.48)
+        speed = Math.min(speed, Math.sqrt(Math.max(0, 10 * (along - length - 1.2))));
+    }
     // A pedestrian waiting at the zebra crossing gets priority before
     // they step into the traffic lane.
     if (w.obj.userData.assetMeta.district === 'Harbor Boulevard') {
@@ -1117,7 +1273,11 @@ function updateStreetLife(dt) {
         }
       }
     }
-    w.pace = THREE.MathUtils.damp(w.pace, speed, 3.3, dt);
+    w.pace = THREE.MathUtils.clamp(
+      THREE.MathUtils.damp(w.pace, speed, 3.3, dt),
+      w.pace - 7 * dt,
+      w.pace + 3.5 * dt,
+    );
     if (w.pace < 0.015) w.pace = 0;
     samplePath(w.path, w.dist + w.pace * dt, tmpPos, tmpDir);
     const bumper = length - width * 0.3;
@@ -1184,14 +1344,14 @@ function animate() {
       infra.lighthouseBeam.rotation.y += dt * 0.55;
     }
 
-    const tramU = 0.5 - 0.5 * Math.cos(lifeTime * 0.18);
-    const tramPos = infra.tramCurve.getPoint(tramU);
-    const tramTang = infra.tramCurve.getTangent(tramU);
-    infra.tramCar.position.copy(tramPos);
-    infra.tramCar.rotation.y = Math.atan2(tramTang.x, tramTang.z);
+    transit.step(dt);
   }
 
-  if (boarding.current) {
+  infra.tramCar.userData.aboard = transit.riding;
+  if (transit.riding) {
+    transit.follow();
+    player.root.visible = true;
+  } else if (boarding.current) {
     if (!mapOpen) boarding.tick(dt);
   } else {
     const isDriving = vehicleSystem.isDriving();
@@ -1215,9 +1375,11 @@ function animate() {
     if (isDriving) {
       const drv = vehicleSystem.getDrivingInfo();
       if (drv) {
-        player.updateDriver(vehicleSystem.getActiveVehicle(), dt);
+        const vehicle = vehicleSystem.getActiveVehicle();
+        if (cruise && (vehicle.motion.free || vehicle.motion.blockedSign || vehicle.impact > 3)) setCruise(false);
+        player.updateDriver(vehicle, dt);
         player.root.position.set(drv.x, drv.y, drv.z);
-        speedoEl.textContent = `${drv.kmh} km/h`;
+        speedoEl.textContent = `${drv.speed < -0.1 ? 'R · ' : ''}${drv.kmh} km/h`;
       }
     }
   }
@@ -1277,10 +1439,16 @@ function animate() {
     950,
   );
   if (player.isActive() || (activeFollowId && characterEntries.has(activeFollowId))) {
-    constrainFollowCamera();
+    constrainFollowCamera(dt);
   }
-  if (player.isActive() && !isDriving && camera.position.distanceTo(controls.target) < 0.72)
-    player.root.visible = false;
+  // At roofed landings shorten the near plane instead of hiding the avatar.
+  const near = player.isActive()
+    ? Math.min(0.21, Math.max(0.045, camera.position.distanceTo(controls.target) * 0.05))
+    : 0.25;
+  if (Math.abs(camera.near - near) > 0.002) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
   camera.lookAt(controls.target);
   lighting.updateShadowFocus(controls.target);
 
@@ -1288,6 +1456,14 @@ function animate() {
   if (hudTick > 0.1) {
     hudTick = 0;
     const hero = player.isActive() ? vehicleSystem.getDrivingInfo() || player.getInfo() : null;
+    contextHint.textContent =
+      hero && !isDriving && !boarding.current
+        ? player.hint() || transit.hint()
+        : hero?.kind === 'water' && !boarding.current
+          ? berthHelp(vehicleSystem.getActiveVehicle())
+          : isDriving && !boarding.current ? drivingHint(hero) : '';
+    for (const button of [vehicleActionBtn, prevHeroBtn, nextHeroBtn, cruiseButton])
+      button.disabled = transit.riding || !!boarding.current;
     const pier = hero && !isDriving && !boarding.current ? ferryStop(hero) : -1;
     ferryButton.classList.toggle('hidden', pier < 0);
     if (pier >= 0) ferryButton.textContent = 'Ferry to ' + landings[1 - pier].name + ' (T)';
@@ -1301,12 +1477,48 @@ function animate() {
     const biome =
       Math.hypot(mx - 176, my - 87) < 10
         ? 'island pier'
-        : sampleTerrain(controls.target.x, controls.target.z).biome.replaceAll('_', ' ');
-    liveCoords.textContent = `Biome: ${biome} · ${Math.round(mx)}m E, ${Math.round(my)}m N · Alt ${Math.round(camera.position.y)}m`;
+        : (Math.abs(mx - 448) < 6 || Math.abs(mx - 498) < 6) && my > 157 && my < 173
+          ? 'Harbor piers'
+          : sampleTerrain(controls.target.x, controls.target.z).biome.replaceAll('_', ' ');
+    const label = Math.abs(my - 590) < 9 && mx > 291 && mx < 608 && hero?.y > 31 ? 'Teal Line' : biome;
+    liveCoords.textContent = `${label} · ${Math.round(mx)}m E, ${Math.round(my)}m N · Alt ${Math.round(hero?.y ?? camera.position.y)}m`;
   }
 
+  if (isDriving && !boarding.current) {
+    const drv = vehicleSystem.getActiveVehicle();
+    const target = 58 + 6 * THREE.MathUtils.smoothstep(Math.abs(drv.speed), 6, drv.spec.maxSpeed);
+    const fov = THREE.MathUtils.damp(camera.fov, target, 4.3, dt);
+    if (Math.abs(fov - camera.fov) > 0.001) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+  }
+  sound.update(
+    dt,
+    player,
+    vehicleSystem.getActiveVehicle(),
+    boarding.current,
+    transit,
+    infra.tramCar,
+    pathWalkers,
+    mapOpen,
+  );
   updateVisibility(camera, visibility);
   renderer.render(scene, camera);
+  const now = performance.now();
+  fpsFrames++;
+  if (now - sampleStart > 1000) {
+    if (!meter.hidden)
+      meter.value =
+        Math.round((1000 * fpsFrames) / (now - sampleStart)) +
+        ' fps · ' +
+        renderer.info.render.calls +
+        ' draws · ' +
+        (renderer.info.render.triangles / 1e6).toFixed(2) +
+        ' M triangles';
+    fpsFrames = 0;
+    sampleStart = now;
+  }
 }
 
 window.addEventListener('resize', () => {

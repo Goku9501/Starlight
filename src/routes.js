@@ -177,11 +177,15 @@ for (const [x, n, y, a, b] of [
   [392, 452, 19, 3, 7],
   [316, 193, 5.53, 1, 3],
   [825, 345, 16, 0, 6],
+  [544, 580, 28.12, 2, 5],
+  [496, 532, 28.12, 2, 4],
+  [592, 532, 28.12, 2, 6],
+  [328, 696, 37, 4, 8],
 ]) {
   for (const i of [a, b])
     for (const p of ROAD_NETWORK[i].pts) {
       const d = Math.hypot(p[0] - x, p[1] - n);
-      const radius = a === 1 ? 15 : 24;
+      const radius = a === 1 ? 15 : b === 8 ? 39 : 24;
       if (d < radius) p[2] = THREE.MathUtils.lerp(y, p[2], THREE.MathUtils.smoothstep(d, 7, radius));
     }
 }

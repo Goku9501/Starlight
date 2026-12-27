@@ -3,7 +3,7 @@ const { chromium } = require('playwright'),
   { spawn } = require('node:child_process');
 const fs = require('node:fs'),
   assert = require('node:assert/strict');
-const dir = 'audit/gameplay',
+const dir = process.env.CAPTURE_DIR || 'audit/gameplay',
   port = 19737;
 fs.mkdirSync(dir, { recursive: true });
 const server = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT: String(port) } });
@@ -13,7 +13,12 @@ let browser;
     server.stdout.once('data', ok);
     server.once('exit', () => fail(Error('server unavailable')));
   });
-  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({
+    args:
+      process.platform === 'darwin'
+        ? ['--use-gl=angle', '--use-angle=metal']
+        : ['--enable-unsafe-swiftshader'],
+  });
   const page = await browser.newPage({ viewport: { width: 1120, height: 700 } });
   const errors = [];
   page.on('pageerror', (e) => {
@@ -273,7 +278,8 @@ let browser;
       const exit = f.exitVehicle();
       const near = exit && f.findNearestVehicle(exit)?.id;
       f.enterVehicle(v);
-      const end = qa.drive(16, 'w');
+      // The loaded hauler now needs longer than 0.8 s to clear a metre.
+      qa.drive(32, 'w');
       const travel = v.root.position.distanceTo(start);
       f.exitVehicle(true);
       v.root.position.copy(start);
@@ -287,6 +293,61 @@ let browser;
   }
   console.log(fleetChecks.length, 'vehicle exits, reboarding and motion passed');
   assert.ok(fleetChecks.some(([id]) => id === 'parked_V05_268_436'));
+
+  // Start just outside an occupied pier. Use assisted mooring, the actual
+  // gangway and the normal proximity check to get back aboard the same boat.
+  for (const [id, x, n, yaw] of [
+    ['drive_harbor_boat1', 494.6, 152.5, 0],
+    ['drive_harbor_boat2', 444.6, 152.5, 0],
+    ['drive_harbor_boat1', 186, 90.4, Math.PI / 2],
+  ]) {
+    const home = await page.evaluate(
+      ([id, x, n, yaw]) => {
+        const fleet = qa.fleet,
+          boat = fleet.vehicles.find((v) => v.id === id);
+        const home = { id, ...boat.root.position, yaw: boat.yaw };
+        if (
+          !fleet.restore({
+            id,
+            x: x - 500 + 5 * Math.sin(yaw),
+            z: 500 - n + 5 * Math.cos(yaw),
+            yaw,
+            y: -0.28,
+          })
+        )
+          throw Error('Cannot stage visitor at ' + x);
+        qa.updatePlayUI();
+        return home;
+      },
+      [id, x, n, yaw],
+    );
+    await press('b');
+    const docked = await page.evaluate(() => qa.drive(85));
+    assert.ok(
+      Math.hypot(docked.mx - x, docked.my - n) < 0.1,
+      'Visitor slip ' + x + ' ' + JSON.stringify(docked),
+    );
+    await press('f');
+    const ashore = await page.evaluate(() => {
+      qa.settle();
+      const h = qa.player.getInfo();
+      return (
+        !qa.fleet.isDriving() &&
+        h.grounded &&
+        h.y > 0.45 &&
+        qa.fleet.findNearestVehicle(qa.player.root.position)?.id
+      );
+    });
+    assert.equal(ashore, id, 'Exit beside a second hull at ' + x);
+    await press('f');
+    await page.evaluate((home) => {
+      qa.settle();
+      if (qa.fleet.getDrivingInfo()?.id !== home.id || !qa.fleet.restore(home))
+        throw Error('Could not board or return visitor ' + home.id);
+    }, home);
+    await press('r');
+  }
+  console.log('Visitor mooring, gangway and reboarding at three occupied piers passed');
   await page.evaluate(() => {
     const h = qa.player;
     document.querySelector('#play-notice').classList.add('hidden');

@@ -61,7 +61,7 @@ export function createCollisionWorld(infra, water) {
   const pools = water.children
     .filter((o) => o.material.transparent)
     .map((o) => collider(o.geometry, o.matrixWorld, false));
-  function test(list, mode) {
+  function test(list, mode, hitNormal) {
     if (!list) return;
     for (const obj of list) {
       if (obj.seen === serial || (mode === 'floor' && !obj.floor)) continue;
@@ -78,10 +78,13 @@ export function createCollisionWorld(infra, water) {
           if (mode === 'floor' ? slope < 0.64 : slope > 0.64) continue;
         }
         ray.far = hit.distance;
+        if (hitNormal) hitNormal.copy(normal);
       }
     }
   }
-  function distance(origin, dir, limit, mode = 'all') {
+  const trainBox = new T.Box3(),
+    trainHit = new T.Vector3();
+  function distance(origin, dir, limit, mode = 'all', hitNormal) {
     serial++;
     ray.set(origin, dir);
     ray.far = limit;
@@ -89,15 +92,26 @@ export function createCollisionWorld(infra, water) {
       z = origin.z + dir.z * limit;
     for (let i = cell(Math.min(x, origin.x)); i <= cell(Math.max(x, origin.x)); i++)
       for (let j = cell(Math.min(z, origin.z)); j <= cell(Math.max(z, origin.z)); j++)
-        test(grid.get(key(i, j)), mode);
-    test(large, mode);
+        test(grid.get(key(i, j)), mode, hitNormal);
+    test(large, mode, hitNormal);
+    if (mode === 'all' && infra.tramCar && !infra.tramCar.userData?.aboard) {
+      const p = infra.tramCar.position;
+      trainBox.min.set(p.x - 5.4, p.y + 0.08, p.z - 1.43);
+      trainBox.max.set(p.x + 5.4, p.y + 3.23, p.z + 1.43);
+      if (ray.ray.intersectBox(trainBox, trainHit)) ray.far = Math.min(ray.far, trainHit.distanceTo(origin));
+    }
     return ray.far;
   }
-  function ground(x, z, refY, step = 0.46) {
+  function ground(x, z, refY, step = 0.46, out) {
     const base = getTerrainHeight(x, z),
       top = refY + step;
-    if (base >= top) return base;
-    return top - distance(source.set(x, top, z), down, top - base, 'floor');
+    const result = base >= top ? base : top - distance(source.set(x, top, z), down, top - base, 'floor', out);
+    if (out && result <= base + 1e-6) {
+      const e = 0.12;
+      out.set(getTerrainHeight(x-e,z) - getTerrainHeight(x+e,z), 2*e,
+        getTerrainHeight(x,z-e) - getTerrainHeight(x,z+e)).normalize();
+    }
+    return result;
   }
   function wet(x, z, y) {
     if (y < -0.06) return true;
@@ -108,17 +122,65 @@ export function createCollisionWorld(infra, water) {
     test(pools, 'water');
     return ray.far < limit;
   }
-  function track(root, width, length) {
-    const actor = { root, width, length };
+  function track(root, width, length, height = 2.3) {
+    const actor = { root, width, length, height };
     actors.push(actor);
     return () => {
       const index = actors.indexOf(actor);
       if (index >= 0) actors.splice(index, 1);
     };
   }
+  // Separating axes of the two oriented rectangles. Test the complete
+  // footprint, including rear corner swing, even when a rider or bollard
+  // would fit between the three terrain probes.
+  function actorContact(x, y, z, yaw, width, length, ignore, out) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    let found = null,
+      deepest = 0;
+    for (const a of actors) {
+      const root = a.root,
+        p = root.position;
+      if (root === ignore || y > p.y + a.height || y + 1.92 < p.y) continue;
+      const dx = x - p.x,
+        dz = z - p.z,
+        reach = length + width + a.width + a.length;
+      if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
+      const ca = Math.cos(root.rotation.y),
+        sa = Math.sin(root.rotation.y);
+      let depth = Infinity,
+        nx = 0,
+        nz = 0;
+      for (let k = 0; k < 4; k++) {
+        const u = k === 0 ? c : k === 1 ? s : k === 2 ? ca : sa;
+        const v = k === 0 ? -s : k === 1 ? c : k === 2 ? -sa : ca;
+        const d = dx * u + dz * v;
+        const extent =
+          width * Math.abs(c * u - s * v) +
+          length * Math.abs(s * u + c * v) +
+          a.width * Math.abs(ca * u - sa * v) +
+          a.length * Math.abs(sa * u + ca * v);
+        const overlap = extent - Math.abs(d);
+        if (overlap < depth) {
+          depth = overlap;
+          nx = d < 0 ? -u : u;
+          nz = d < 0 ? -v : v;
+        }
+        if (depth <= 0) break;
+      }
+      if (depth <= deepest) continue;
+      // A moving obstacle can already be overlapping the previous pose.
+      // Permit escape along the outward normal instead of trapping the car.
+      if ((x - ignore.position.x) * nx + (z - ignore.position.z) * nz > 1e-7) continue;
+      deepest = depth;
+      out.set(nx, 0, nz);
+      found = root;
+    }
+    return found;
+  }
   function occupied(x, y, z, radius, ignore) {
-    for (const { root, width, length } of actors) {
-      if (root === ignore || Math.abs(root.position.y - y) > 2.3) continue;
+    for (const { root, width, length, height } of actors) {
+      if (root === ignore || y > root.position.y + height || y + 1.92 < root.position.y) continue;
       const dx = x - root.position.x,
         dz = z - root.position.z;
       if (Math.abs(dx) > length + width + radius || Math.abs(dz) > length + width + radius) continue;
@@ -149,5 +211,5 @@ export function createCollisionWorld(infra, water) {
     if (distance(source.set(x, y + 1.9, z), down, 1.55) < 1.55) return null;
     return { x, y, z };
   }
-  return { register, distance, ground, wet, track, occupied, safe };
+  return { register, distance, ground, wet, track, occupied, actorContact, safe };
 }

@@ -9,7 +9,7 @@ const point = ([x, n, y]) => new T.Vector3(x - 500, y, 500 - n);
 
 // The public foot network connects local circuits to crossings, paths and
 // services. The road shoulder follows the surveyed grade at every bend.
-function network(people, physics) {
+function network(people, physics, hour) {
   const nodes = [],
     stops = [];
   function node(p, label) {
@@ -37,11 +37,11 @@ function network(people, physics) {
   // The three stair streets and crosswalk. Their ends meet at the café.
   chain([
     [448, 159, 0.89, 'West pier'],
-    [448, 166, 2.2],
+    [448, 166, 2.2, 'West pier entrance'],
     [448, 173, 2.2, 'Ferry quay'],
     [472, 173, 2.2, 'Promenade'],
     [498, 173, 2.2, 'East quay'],
-    [498, 166, 2.2],
+    [498, 166, 2.2, 'Marina entrance'],
     [498, 159, 0.89, 'Marina'],
   ]);
   chain([
@@ -104,8 +104,14 @@ function network(people, physics) {
     [544, 543, 28.1],
     [544, 548, 28.08, 'Fountain'],
     [544, 580, 28.1, 'Transit hub'],
-    [563, 580, 28.1],
-    [577, 580, 28.1, 'Station'],
+    [544, 585.23, 28.14],
+    [563, 585.23, 28.1],
+    [577, 585.23, 28.1, 'Station'],
+    [584.83, 583.33, 28.1],
+    [590.13, 583.33, 30.56],
+    [591.12, 583.33, 30.56],
+    [596.85, 583.33, 33.04],
+    [596.85, 586.2, 33.04, 'East platform'],
   ]);
   chain([
     [713.8, 219, 9.65, 'Panorama'],
@@ -200,7 +206,20 @@ function network(people, physics) {
       dist = new Map([[from, 0]]),
       prev = new Map(),
       open = [from];
-    const range = w.trips % 5 === 3 ? 330 : 62;
+    const now = hour();
+    const preferred =
+      now > 17
+        ? /garden|pergola|promenade|coffee|pier|Home/i
+        : now < 9
+          ? /bakery|station|market|counter|avenue|platform/i
+          : w.person === 15
+            ? /platform|station|transit/i
+            : [2, 5, 11, 14, 17].includes(w.person)
+              ? /orchard|bakery|market|botanical|grocer/i
+              : [3, 9, 12, 18].includes(w.person)
+                ? /pier|marina|quay|landing|ferry|station/i
+                : /fountain|arcade|observatory|terrace/i;
+    const range = w.trips === 0 ? 35 : w.trips % 5 === 3 ? 330 : 62;
     let best = -1,
       goal;
     while (open.length) {
@@ -210,8 +229,11 @@ function network(people, physics) {
         cost = dist.get(a);
       if (a.label && cost > 2.8) {
         const score =
-          ((0.28 + Math.sin(a.id * 31.71 + w.person * 6.37 + w.trips * 4.1 + time * 0.025) ** 2) *
+          ((((0.28 + Math.sin(a.id * 31.71 + w.person * 6.37 + w.trips * 4.1 + time * 0.025) ** 2) *
             (a.label !== from.label ? 2 : 1) *
+            (preferred.test(a.label) ? 2.35 : 1) *
+            (now >= 19 && a === w.home ? 6 : 1)) /
+            (1 + people.filter((o) => o !== w && o.goal === a).length)) *
             Math.min(cost / 12, 1)) /
           (1 + 0.2 * a.visits + (a === w.previous ? 4 : 0));
         if (score > best) {
@@ -229,6 +251,9 @@ function network(people, physics) {
       }
     }
     if (!goal) return;
+    // Stop at the quay before descending to the pier. Only one passenger
+    // should approach each narrow landing at a time.
+    if (/^(West pier|Marina)$/.test(goal.label) && from !== prev.get(goal)) goal = prev.get(goal);
     goal.visits++;
     w.goal = goal;
     w.previous = from;
@@ -237,10 +262,10 @@ function network(people, physics) {
   return { nodes, stops, plan };
 }
 
-export function createCitizens(actors, physics, player, fleet) {
+export function createCitizens(actors, physics, player, fleet, hour = () => 10.5) {
   const people = actors.filter((w) => w.isCharacter),
     traffic = actors.filter((w) => w.road);
-  const graph = network(people, physics);
+  const graph = network(people, physics, hour);
   const dir = vec(),
     next = vec(),
     offset = vec(),
@@ -328,7 +353,7 @@ export function createCitizens(actors, physics, player, fleet) {
     )
       split(w);
     const crossing = Math.abs(pos.x + 28) < 2.1 && Math.abs(pos.z - 314) < 5.5;
-    if (crossing) {
+    if (crossing || (Math.abs(pos.z + 80) < 3.5 && Math.abs(pos.x - 44) < 2)) {
       w.rest = 0;
       split(w);
     }
@@ -432,7 +457,11 @@ export function createCitizens(actors, physics, player, fleet) {
       speed = 2.35;
     } else if (w.rest > 0) {
       speed = 0;
-      w.action = 'looking';
+      w.action =
+        /bakery|workshop|market|counter|botanical|quarry|solar|station/i.test(w.at?.label || '') &&
+        hour() < 18
+          ? 'working'
+          : 'looking';
       if (!watch) gaze = Math.sin(w.rest * 1.6 + w.person) * 0.5;
       const friend = w.partner?.obj || (time < w.greetUntil && !car ? hero : null);
       if (friend && pos.distanceToSquared(friend.position) < 20) {
@@ -542,6 +571,7 @@ export function createCitizens(actors, physics, player, fleet) {
         : w.action === 'chatting'
           ? 0.6 + 0.4 * Math.sin(time * 3.2 + w.person)
           : 0,
+      { work: w.action === 'working' },
     );
   }
   return {

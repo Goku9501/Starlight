@@ -63,6 +63,25 @@ function landing(v, physics, from) {
         const shore = from ? approach(v, physics, from, dock, 1) : [dock];
         if (!shore) continue;
         const deck = toWorld(v, -0.18, 0.51, -3.23);
+        // Never swing the boarding ramp through a neighbouring hull.
+        let clear = true;
+        const samples = Math.ceil(dock.distanceTo(deck) / 0.35);
+        for (let i = 1; i < samples; i++) {
+          const t = i / samples;
+          if (
+            physics.occupied(
+              lerp(deck.x, dock.x, t),
+              lerp(deck.y, dock.y, t),
+              lerp(deck.z, dock.z, t),
+              0.36,
+              v.root,
+            )
+          ) {
+            clear = false;
+            break;
+          }
+        }
+        if (!clear) continue;
         return { side: 1, walk: [...shore, deck, toWorld(v, -0.18, 0.51, -0.53)], dock, deck };
       }
     }
@@ -77,6 +96,18 @@ function landing(v, physics, from) {
     const spot = physics.safe(p.x, p.z, p.y + 0.05, null, 0.34);
     if (!spot || Math.abs(p.y - spot.y) > 0.58) continue;
     p.y = spot.y;
+    if (
+      [
+        [0.3, 0],
+        [-0.3, 0],
+        [0, 0.3],
+        [0, -0.3],
+      ].some(([dx, dz]) => {
+        const h = physics.ground(p.x + dx, p.z + dz, p.y);
+        return Math.abs(h - p.y) > 0.245 || physics.wet(p.x + dx, p.z + dz, h);
+      })
+    )
+      continue;
     // Test both the door sweep and the space between the sill and the curb.
     let blocked = false;
     for (const dz of [0, 0.31, 0.56]) {
@@ -131,23 +162,26 @@ export function createBoarding({
       fleet.getActiveVehicle() ||
       fleet.findNearestVehicle(player.root.position) ||
       fleet.summonNearPlayer(player.root.position, player.root.rotation.y, false);
+    if (v?.motion.free) return notify(v.motion.free.asleep ? 'Press V to right the vehicle first.' : 'Wait for the vehicle to settle.');
     if (!v) return notify('No space for a buggy. Move to a clear road.');
     player.cancelJump();
     checkpoint.save();
     state = { v, leaving, phase: 'brake' };
-    if (Math.abs(v.speed) < 0.1) plan();
+    if (Math.hypot(v.speed, v.motion.lateral) < 0.1) plan();
     else onChange();
   }
   function plan() {
     const { v, leaving } = state;
-    v.speed = 0;
+    fleet.stopVehicle(v);
     const route = landing(v, physics, leaving ? null : player.root.position.clone());
     if (!route) {
       state = null;
       onChange();
       return notify(
         leaving
-          ? 'No safe exit. Move closer to clear ground or press R for the harbor.'
+          ? v.cabin.spec.boat
+            ? 'Slow within 12 m of a free pier and press B to moor.'
+            : 'No safe exit. Move closer to clear ground or press R for the harbor.'
           : 'Move closer to a clear door or dock.',
       );
     }
@@ -217,7 +251,8 @@ export function createBoarding({
     if (s.phase === 'brake') {
       fleet.update(dt, brake, player.root.position, false);
       player.updateDriver(v, dt);
-      if (Math.abs(v.speed) < 0.1) plan();
+      if (v.motion.free) return cancel();
+      if (Math.hypot(v.speed, v.motion.lateral) < 0.1) plan();
       return;
     }
     const { walk, seconds, duration, arm, side, door, deck } = s;

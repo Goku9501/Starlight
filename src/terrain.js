@@ -508,10 +508,27 @@ export function buildRiverAndCanals() {
     opacity: 0.8,
   });
   const dikeMat = new THREE.MeshStandardMaterial({ color: '#ddd2c4', roughness: 0.9 });
-  for (const [pmx, pmy, w, d, rot] of SALT_PANS) {
+  for (const [j, [pmx, pmy, w, d, rot]] of SALT_PANS.entries()) {
     const wp = mapToWorld(pmx, pmy);
     const py = Math.max(1.6, getTerrainHeight(wp.x, wp.z));
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, d), saltMat);
+    const brine = saltMat.clone();
+    brine.color.set(['#6db9bd', '#8dc4b5', '#d88885', '#ca8789', '#ecad96', '#e09a81', '#7cb5aa'][j]);
+    brine.opacity = 0.89;
+    brine.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `
+        #include <normal_fragment_maps>
+        vec2 saltP = (vec4(-vViewPosition, 1.) * viewMatrix).xz;
+        float waves = sin(40. * saltP.x + 7. * sin(saltP.y * 6.5)) * sin(saltP.y*12.);
+        float grazing = pow(1. - clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+        normal = normalize(normal+vec3(.019*waves,.027*waves,0.));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.46,.75,.85),grazing*.58);
+        diffuseColor.rgb *= 1.+.085*waves;
+      `,
+      );
+    };
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(w, d), brine);
     pool.rotation.x = -Math.PI / 2;
     pool.rotation.z = rot;
     pool.position.set(wp.x, py + 0.14, wp.z);

@@ -1,0 +1,8 @@
+npm notice run aurelia-threejs-world@1.0.0 test:live
+npm notice run node tools/live-game.cjs
+Walking, sprint, jump, map and cruise passed
+Approach, enter, drive, steer, brake and exit passed
+Ascended and descended lighthouse steps
+On foot to West Pier and round trip to Lighthouse Isle passed
+Rendered frames 2712 pedestrians walking 14 context lost false
+Live gameplay passed

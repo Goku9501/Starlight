@@ -34,7 +34,11 @@ export function patch(cx, cy, w, d, fn) {
     j <= Math.min(N, Math.ceil((1000 - cy + d) / step));
     j++
   ) {
-    for (let i = Math.max(0, Math.floor((cx - w) / step)); i <= Math.min(N, Math.ceil((cx + w) / step)); i++) {
+    for (
+      let i = Math.max(0, Math.floor((cx - w) / step));
+      i <= Math.min(N, Math.ceil((cx + w) / step));
+      i++
+    ) {
       const k = j * stride + i;
       heights[k] = fn(i * step - cx, 1000 - j * step - cy, heights[k], k);
     }
@@ -80,6 +84,7 @@ export function prepareTerrain(sample) {
   level(535, 467, 11, 10, 22.22, 7);
   level(544, 348, 43, 43, 9.5, 16);
   level(596, 345, 10, 10, 9.5, 4);
+  level(142, 506, 9.6, 4.8, 10.4, 4);
   level(762, 637, 69, 94, 1.6, 36);
   level(152, 913, 17, 17, 121, 20);
   level(188, 928, 13, 13, 124, 14);
@@ -96,6 +101,8 @@ export function prepareTerrain(sample) {
   level(394, 146, 14, 6, -4.2, 5);
   level(472, 137, 51, 14, -5.6, 10);
   for (const x of [448, 498]) level(x, 159, 5.6, 4.5, -0.52, 4);
+  // Below the low piers the hull and swimmers need clear water up to the quay wall.
+  for (const x of [448, 498]) level(x, 159, 5.6, 5.5, -2.32, 2.1);
   level(536, 170, 5.1, 5.1, 1.57, 2);
   level(411, 168, 3, 3, 0.8, 2);
   patch(544, 348, 44, 44, (x, y, h) => blend(h, 8.65, fade(Math.abs(Math.hypot(x, y) - 36.5), 2, 1.65)));

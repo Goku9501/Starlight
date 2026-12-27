@@ -79,6 +79,16 @@
         <div class="btn-grid cols-3 char-scroll" id="char-buttons"></div>
       </section>
 
+      <details class="sound-panel">
+        <summary>Sound &amp; recording</summary>
+        <label>Effects<input data-bus="effects" type="range" value="65" /></label>
+        <label>Vehicles<input data-bus="vehicles" type="range" value="58" /></label>
+        <label>Ambience<input data-bus="ambience" type="range" value="55" /></label>
+        <label>Greetings<input data-bus="voices" type="range" value="42" /></label>
+        <label>Recording mode · 720p budget<input type="checkbox" id="capture-mode"></label>
+        <label>Performance meter<input type="checkbox" id="meter-mode"></label>
+        <p>H hides the interface. Hold Q to strafe. B boards a tram or moors a boat. E climbs a ladder. J sounds the horn.</p>
+      </details>
       <section class="control-group actions-row">
         <button id="toggle-play" class="action-btn play-btn" title="Walk & explore on foot (P)">Play (P)</button>
         <button id="toggle-anim" class="action-btn">Pause Life</button>
@@ -104,6 +114,8 @@
   </div>
 
   <!-- Bottom-Center Playable Character & Driving HUD Bar (visible only in Play Mode) -->
+  <output id="meter" hidden></output>
+  <div id="context-hint"></div>
   <div id="play-notice" role="status" class="hidden"></div>
   <div id="play-bar" class="play-bar hidden">
     <div class="play-hero-row">
@@ -132,7 +144,7 @@
   <div id="map-modal" class="map-modal hidden">
     <div class="map-card">
       <div class="map-header">
-        <span>Aurelia · 1 km × 1 km · Select a pin or choose open ground</span>
+        <span>Aurelia · 1 km × 1 km · Click to travel · Shift-click to mark a destination</span>
         <button id="close-map" class="icon-btn">×</button>
       </div>
       <div class="map-modal-img-wrap" id="modal-map-wrap">

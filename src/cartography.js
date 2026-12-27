@@ -171,6 +171,7 @@ export function drawMaps(design, presets) {
   let extent = 1000,
     left = 0,
     top = 0;
+  let marker;
   function update(hero, driving, vehicles, actors) {
     if (!hero && extent === 1000) return;
     extent = !hero ? 1000 : driving ? 240 : 126;
@@ -194,7 +195,24 @@ export function drawMaps(design, presets) {
       draw.stroke();
     };
     for (const v of vehicles) if (v.id !== hero.id) dot(v.root, '#ffab42', 22);
+    if (marker) {
+      const dx = marker[0] - hero.mx,
+        dz = hero.my - marker[1];
+      const d = Math.hypot(dx, dz);
+      if (d < 3) marker = null;
+      else {
+        const f = Math.min(1, (0.44 * extent) / d);
+        dot({ position: { x: hero.mx - 500 + dx * f, z: 500 - hero.my + dz * f } }, '#ffec65', 39);
+        header.textContent = 'N ↑  ·  ◆ ' + Math.round(d) + ' m';
+      }
+    }
     for (const w of actors) dot(w.obj, w.isCharacter ? '#fff7e5' : '#1a5e68', w.isCharacter ? 11 : 18);
   }
-  return { update, point: (u, v) => [left + u * extent, 1000 - top - v * extent] };
+  return {
+    update,
+    mark(x, n) {
+      marker = [x, n];
+    },
+    point: (u, v) => [left + u * extent, 1000 - top - v * extent],
+  };
 }

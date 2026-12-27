@@ -6,7 +6,7 @@ const fs = require('node:fs'),
 const { spawn } = require('node:child_process'),
   { once } = require('node:events');
 const server = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT: '19748' } });
-const dir = 'audit/live';
+const dir = process.env.CAPTURE_DIR || 'audit/live';
 fs.mkdirSync(dir, { recursive: true });
 let browser;
 (async () => {
@@ -89,9 +89,16 @@ window.readSession=()=>({
   await wait(() => !!readSession().drive && !readSession().transition);
   await press('c');
   await wait(() => readSession().drive.speed > 6);
+  // Pull right from the west curb, then unwind the steering in the lane.
+  const yaw = (await read()).drive.yaw;
+  await page.keyboard.down('ArrowRight');
+  await page.waitForFunction((start) => readSession().drive.yaw < start - 0.075, yaw);
+  await page.keyboard.up('ArrowRight');
+  await wait(() => readSession().drive.mx > 470);
   await page.keyboard.down('ArrowLeft');
-  await wait(() => readSession().drive.speed > 10);
+  await page.waitForFunction((start) => readSession().drive.yaw > start - 0.09, yaw);
   await page.keyboard.up('ArrowLeft');
+  await wait(() => readSession().drive.speed > 10);
   await shot('drive');
   await press('c');
   await wait(() => !readSession().cruise && Math.abs(readSession().drive.speed) < 0.08);

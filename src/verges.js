@@ -67,6 +67,7 @@ export function addVerges(scene, design) {
       (x > 679 && x < 839 && n > 535 && n < 740) ||
       (x < 350 && n > 708 && n < 802) ||
       (x > 709 && x < 739 && n > 208 && n < 228) ||
+      (x > 150 && x < 303 && Math.abs(n - 106 - (x - 154) * 0.625) < 7.6) ||
       (x < 192 && n < 118)
     )
       continue;
@@ -96,7 +97,14 @@ export function addVerges(scene, design) {
           r * (stone ? 0.39 : 0.67),
           stone ? ['#c4aa81', '#aa8b64', '#ccb08c'][i] : colors[green + i],
         );
-      put(u + 0.29, v - 0.17, 1, 0.22 + rand() * 0.19, 0.16 + rand() * 0.24, colors[3 + Math.floor(rand() * 4)]);
+      put(
+        u + 0.29,
+        v - 0.17,
+        1,
+        0.22 + rand() * 0.19,
+        0.16 + rand() * 0.24,
+        colors[3 + Math.floor(rand() * 4)],
+      );
     }
   }
   const mat = new T.MeshLambertMaterial({ side: T.DoubleSide });

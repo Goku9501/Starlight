@@ -633,3 +633,14 @@ button:disabled { cursor:default; opacity:.45; }
 
 #cruise[aria-pressed="true"] {color:#102d35;background:#ffcd78;border-color:#ffdb9a}
 #cruise:disabled {opacity:.55}
+#context-hint { position:fixed; bottom:115px; left:50%;transform:translateX(-50%);background:#103938eb;color:#fff3da;border:1px solid #cfa254;border-radius:14px; padding:9px 16px; pointer-events:none; font:600 14px system-ui; }
+#context-hint:empty{display:none}
+.photo :is(.brand-badge,.hud-panel,.minimap,#play-bar,#context-hint,#play-notice,#meter,#inspector){display:none!important}
+.sound-panel{padding:9px 0;margin:4px 0 12px;color:#faeacb;font-size:12px}
+.sound-panel summary{cursor:pointer}
+.sound-panel label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+.sound-panel input[type=range]{width:55%}
+.sound-panel p{color:#ccdada;line-height:1.5}
+#meter{position:fixed;bottom:15px;left:12px;font:12px monospace;padding:7px 9px;background:#102932da;color:white;border-radius:8px;pointer-events:none}
+#context-hint{max-width:94vw;text-align:center}
+@media(min-width:760px){#context-hint{bottom:6vh}}

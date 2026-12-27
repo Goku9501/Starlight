@@ -62,10 +62,24 @@ export function createLocomotion(model, id) {
     pivot = 0,
     previousSpeed = 0,
     effort = 0,
-    glance = 0;
+    glance = 0,
+    impact = 0,
+    sideStep = 0,
+    reverse = 0,
+    grade = 0;
   let wasGrounded = true;
 
-  function pose(dt, speed, grounded = true, vertical = 0, turn = 0, look = 0, surface = null, talking = 0) {
+  function pose(
+    dt,
+    speed,
+    grounded = true,
+    vertical = 0,
+    turn = 0,
+    look = 0,
+    surface = null,
+    talking = 0,
+    state = {},
+  ) {
     time += dt;
     const pivotSpeed = grounded
       ? Math.min(10, Math.abs(turn)) * 0.127 * (1 - M.smoothstep(speed, 0.35, 1.6))
@@ -81,7 +95,19 @@ export function createLocomotion(model, id) {
     lean = damp(lean, M.clamp(turn * speed * 0.012, -0.19, 0.19), 9, dt);
     glance = damp(glance, look, 6, dt);
     gesture = damp(gesture, talking, 9, dt);
-    if (grounded && !wasGrounded) compress = 0.135;
+    if (!grounded) impact = Math.max(impact, -vertical);
+    if (grounded && !wasGrounded) {
+      compress = M.clamp(0.055 + impact * 0.013, 0.072, 0.24);
+      impact = 0;
+    }
+    sideStep = damp(sideStep, state.strafe || 0, 14, dt);
+    reverse = damp(reverse, state.back ? 1 : 0, 15, dt);
+    grade = damp(
+      grade,
+      surface && grounded ? M.clamp(surface(0, 0.32) - surface(0, -0.32), -0.29, 0.34) : 0,
+      10,
+      dt,
+    );
     wasGrounded = grounded;
     compress = damp(compress, 0, 12, dt);
 
@@ -104,9 +130,13 @@ export function createLocomotion(model, id) {
       const z = (contact / 2 - t + recovery) * stride;
       const lift = len * arc * arc * (0.14 + run * (0.39 + 0.18 * sin(tau * u)));
       const kneeUp = leg.sign < 0 ? 1 : -1;
-      leg.z = M.lerp(move * z, kneeUp * len * 0.29, air);
+      leg.z = M.lerp(
+        move * z * (1 - 2 * reverse) * (1 - 0.82 * Math.abs(sideStep)),
+        kneeUp * len * 0.29,
+        air,
+      );
       leg.lift = M.lerp(
-        move * lift,
+        move * (lift + Math.abs(grade) * 0.24 * arc),
         len * (0.28 + kneeUp * 0.07 + M.clamp(vertical * 0.014, -0.11, 0.1)),
         air,
       );
@@ -124,7 +154,8 @@ export function createLocomotion(model, id) {
     const twist = swing * move * (0.095 + run * 0.085);
     const breath = sin(time * 2.48);
     chest.rotation.set(
-      0.094 * effort +
+      0.36 * grade * move +
+        0.094 * effort +
         0.018 +
         (elderly ? 0.045 : 0) +
         0.19 * run +
@@ -146,9 +177,11 @@ export function createLocomotion(model, id) {
       const d = M.clamp(hypot(down, leg.z), Math.abs(a - b) + 0.001, a + b);
       const thigh = -atan2(leg.z, down) - angle((a * a + d * d - b * b) / (2 * a * d));
       const shin = thigh + angle((d * d - a * a - b * b) / (2 * a * b));
+      hip.rotation.z = -sideStep * 0.29 * move * sign * swing;
+      ankle.rotation.z = -hip.rotation.z;
       hip.rotation.x = thigh - leg.thighBind;
       knee.rotation.x = shin - leg.shinBind - hip.rotation.x;
-      ankle.rotation.x = leg.toe - knee.rotation.x - hip.rotation.x;
+      ankle.rotation.x = -0.72 * grade + leg.toe - knee.rotation.x - hip.rotation.x;
       const arm = -sign * (swing * move + pivot * 0.18 * cos(beat));
       if (free) {
         leg.wrist.rotation.set(-0.06 * run + 0.075 * arm, sign * 0.14 * run, -sign * 0.035 * move);
@@ -166,10 +199,49 @@ export function createLocomotion(model, id) {
         shoulder.rotation.z -= gesture * (0.16 + 0.09 * sin(time * 3));
       }
     }
-    if (model.visible) drape(dt);
+    if (state.sit) {
+      const w = state.sit;
+      for (const { hip, knee, ankle, shoulder, elbow, sign } of legs) {
+        hip.rotation.x = M.lerp(hip.rotation.x, -1.63, w);
+        knee.rotation.x = M.lerp(knee.rotation.x, 1.65, w);
+        ankle.rotation.x *= 1 - w;
+        shoulder.rotation.set(-0.39 * w, 0, sign * 0.12 * w);
+        elbow.rotation.x = -1.04 * w;
+      }
+      chest.rotation.x += 0.094 * w;
+    }
+    if (state.work) {
+      const v = 0.5 + 0.5 * sin(time * 2.34);
+      chest.rotation.x += 0.22 * v;
+      head.rotation.x += 0.29;
+      for (const leg of legs)
+        if (leg.free) {
+          leg.shoulder.rotation.x -= 0.57 + leg.sign * 0.18 * v;
+          leg.elbow.rotation.x -= 0.81 - 0.32 * v;
+        }
+    }
+    if (state.swimming || state.climb != null) {
+      const water = state.swimming;
+      const t = water ? time * (3 + speed * 1.14) : state.climb * 9 * PI;
+      chest.rotation.x = water ? 0.25 + speed * 0.165 : 0.18;
+      head.rotation.x = -chest.rotation.x * 0.82;
+      chest.rotation.y = sin(t) * 0.12;
+      for (const { sign, hip, knee, ankle, shoulder, elbow } of legs) {
+        const swing = cos(t) * sign;
+        hip.rotation.x = (water ? 0.33 : -0.59) + swing * 0.43;
+        knee.rotation.x = 0.64 - 0.42 * swing;
+        ankle.rotation.x = water ? 0.42 : -knee.rotation.x - hip.rotation.x;
+        shoulder.rotation.x = water ? -1.15 + 0.78 * swing : -1.72 - 0.62 * swing;
+        shoulder.rotation.z = sign * (water ? 0.88 + 0.6 * sin(t) * sign : 0.18);
+        elbow.rotation.x = -0.74 + 0.35 * swing;
+      }
+    }
+    if (model.visible) drape(dt, state.sit || 0);
   }
+  pose.hipHeight = base.y;
   pose.reset = () => {
     gesture = pivot = previousSpeed = effort = phase = move = run = air = compress = lean = glance = 0;
+    impact = sideStep = reverse = grade = 0;
     wasGrounded = true;
     for (const leg of legs) leg.ground = 0;
     pose(0, 0);

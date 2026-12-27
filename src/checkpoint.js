@@ -37,6 +37,7 @@ export function createCheckpoint(player, fleet, notify, transferring = () => fal
     last = performance.now();
     const hero = player.getInfo(),
       vehicle = fleet.getDrivingInfo();
+    if (vehicle && vehicle.state !== 'road' && vehicle.state !== 'water') return;
     const { x, y, z, yaw } = vehicle || hero;
     saved = { hero: hero.index, id: vehicle?.id, x, y, z, yaw };
     try {

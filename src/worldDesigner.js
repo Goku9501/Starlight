@@ -1739,8 +1739,8 @@ export function generatePlanned1kmWorld() {
 
   // Teal Tram Viaduct Path leading flush into B03_ElevatedStation (Y = 28.0 + 4.65 track height!)
   const tramMapPts = [
-    [322, 590],
-    [580, 590],
+    [306, 590],
+    [596, 590],
   ];
   for (let i = 0; i < 27; i++)
     placePlanned(ENV + 'T06_ElevatedTramSpan.glb', 321 + i * 10, 590, {
@@ -1848,10 +1848,21 @@ export function generatePlanned1kmWorld() {
     const weight = 1 - THREE.MathUtils.smoothstep(Math.abs(n), 3.7, 6);
     return y + weight * (Math.min(y, cut) - y);
   });
+  // Grade the abutments across the full width of the angled deck.
+  patch(226, 151, 79, 53, (u, v, h) => {
+    const t = (u * 144 + v * 90) / 28836;
+    const d = Math.abs(u * 90 - v * 144) / Math.sqrt(28836);
+    if (Math.abs(t) > 0.52 || d > 6.4) return h;
+    return Math.min(h, 6.398 + 0.014 * d);
+  });
   // Re-seat small scatter after adjacent structural footprints have been graded.
   for (const [file, items] of instancesByFile)
     if (/\/(TR|F0|K06|P04)/.test(file)) {
-      for (const p of items) p.y = getTerrainHeight(p.x, p.z);
+      for (let i = items.length - 1; i >= 0; i--) {
+        const p = items[i];
+        if (p.mx > 151 && p.mx < 301 && Math.abs(p.my - 106 - (p.mx - 154) * 0.625) < 6.3) items.splice(i, 1);
+        else p.y = getTerrainHeight(p.x, p.z);
+      }
     }
   return {
     instancesByFile,
@@ -1906,7 +1917,13 @@ export function buildRegionalInfrastructure(design, lighting) {
   for (let i = 0; i < pierCount; i++) {
     const zOff = -aqLen / 2 + 8 + (i / (pierCount - 1)) * (aqLen - 16);
     const pier = new THREE.Mesh(pierGeo, stoneMat);
-    pier.position.set(0, aqTopY - 19, zOff);
+    const x = aqGroup.position.x + Math.sin(aqYaw) * zOff,
+      z = aqGroup.position.z + Math.cos(aqYaw) * zOff;
+    let foot = 4;
+    for (const dx of [-3.8, 0, 3.8])
+      for (const dz of [-3.8, 0, 3.8]) foot = Math.min(foot, getTerrainHeight(x + dx, z + dz) - 0.55);
+    pier.scale.y = (aqTopY - foot) / 38;
+    pier.position.set(0, (aqTopY + foot) / 2, zOff);
     pier.castShadow = true;
     pier.receiveShadow = true;
     aqGroup.add(pier);
@@ -2029,6 +2046,9 @@ export function buildRegionalInfrastructure(design, lighting) {
     tGrp.position.set(st.x, st.y, st.z);
     tGrp.rotation.y = st.rotY;
 
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.87, 2.44, 4.2, 12), stoneMat);
+    base.position.y = -1.93;
+    tGrp.add(base);
     const pole = new THREE.Mesh(poleGeo, poleMat);
     pole.position.y = 13;
     pole.castShadow = true;

@@ -1,0 +1,47 @@
+npm notice run aurelia-threejs-world@1.0.0 test:gameplay
+npm notice run node tools/gameplay-check.cjs
+Wheel assemblies 56
+Spawn {
+  active: true,
+  id: 'C07',
+  name: 'C07 · Trail Explorer',
+  index: 6,
+  x: -28,
+  y: 1.7299999991059303,
+  z: 314,
+  mx: 472,
+  my: 186,
+  yaw: 3.141592653589793,
+  speed: 0,
+  grounded: true,
+  sitting: false,
+  swimming: false,
+  climbing: false,
+  landing: 0
+}
+Walk, jump, 18 player rigs, market collision outside view, water {
+  walk: 187.76212076852596,
+  stall: 3.348221838926179,
+  bridge: 9.609999537467957,
+  canal: 9.044246101379406,
+  fleet: 16
+}
+Driving arrivals [
+  [ 'harbor', true ],
+  [ 'oldtown', true ],
+  [ 'oasis', true ],
+  [ 'downtown', true ],
+  [ 'quarry', true ],
+  [ 'observatory', true ],
+  [ 'solar', true ],
+  [ 'valleys', true ],
+  [ 'saltwind', true ]
+]
+page.evaluate: Error: drove into canal {"id":"drive_harbor_buggy","type":"V05","name":"Coastal Dune Buggy","kind":"land","kmh":2,"state":"settling","damage":0,"vertical":-0.0052182418433261565,"clearance":-0.0036332141728721012,"lateral":-0.6221253594279811,"yawRate":-0.4729712335849775,"roadAngle":0,"surface":"earth","cruiseTarget":0,"yaw":1.5623979629631528,"speed":0.09969311084757194,"x":6.58569153877635,"y":9.461607622361711,"z":137.98622244243276,"mx":506.58569153877636,"my":362.0137775575672}
+    at check (eval at evaluate (:311:30), <anonymous>:5:21)
+    at eval (eval at evaluate (:311:30), <anonymous>:15:5)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /Users/sagarkhatri/newGame /tools/gameplay-check.cjs:218:28 {
+  log: []
+}

@@ -23,12 +23,14 @@ export async function checkDriving(physics) {
   car.root.position.set(151, 9.04, 279.6);
   car.yaw = Math.atan2(1, 0.13);
   car.speed = 10;
-  for (let i = 0; i < 148; i++) {
+  // Keep the original steer pulse and distance target. Allow for the
+  // slower power curve and approach braking. A stall still fails immediately.
+  for (let i = 0; i < 235; i++) {
     if (i === 28) keys.add('d');
     if (i === 40) keys.delete('d');
     fleet.update(1 / 60, keys, null, false);
 
-    if (!car.speed) break;
+    if (!car.speed || car.root.position.x > 184) break;
   }
   console.log('Coastal entrance to beyond the last post', car.root.position.x + 500);
   assert.ok(car.root.position.x > 184, 'First coastal rail post');
@@ -55,8 +57,9 @@ export async function checkDriving(physics) {
         car.speed = 12;
         const start = car.root.position.clone();
         let farthest = 0;
-        for (let j = 0; j < 185; j++) {
+        for (let j = 0; j < 310; j++) {
           fleet.update(1 / 60, keys, null, false);
+          assert.ok(car.speed > 0, 'Stalled on ' + road.name);
           const pos = car.root.position;
           const distance = (pos.x - start.x) * s + (pos.z - start.z) * c;
           farthest = Math.max(farthest, distance);

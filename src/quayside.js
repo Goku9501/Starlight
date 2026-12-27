@@ -1,3 +1,5 @@
+import { districtDetails } from './districts.js';
+import { terminals } from './transit.js';
 import { publicSpaces } from './littoral.js';
 import * as T from 'three';
 
@@ -52,6 +54,8 @@ export function quayside(group, { box, post, beam, add }, lighting) {
     mesh.rotation.y = yaw;
     group.add(mesh);
   }
+  districtDetails(group, { box, post, add, beam }, sign, lighting);
+  terminals({ box, post, beam }, sign);
   function parasol(x, n, h, r, col) {
     post(teak, x, n, h + 1.38, 0.038, 2.76);
     post(navy, x, n, h + 0.078, 0.22, 0.155);

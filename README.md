@@ -17,14 +17,22 @@ Open [the local viewer](http://127.0.0.1:5173). Drag to orbit, scroll to zoom, u
 
 Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move, **Shift** to sprint, **Space** to jump and **[ / ]** to switch heroes.
 
-- Press **F** near a vehicle to walk to a clear door and board. In clear space away from vehicles, **F** summons the buggy. Use **Shift** to boost and **Space** to brake. Press **F** once to brake and get out. If both sides are blocked, drive to a clear spot and try again. Boats require a nearby dry landing for the gangway.
-- **C** toggles cruise on foot or at the wheel. Steer with the arrows. Tap **C** again to stop. The map, a shortcut modifier or focus loss also releases cruise.
+- Press **F** near a vehicle to walk to a clear door and board. In clear space away from vehicles, **F** summons the buggy. Press **F** once to brake and get out. If both sides are blocked, drive to a clear spot and try again. Boats require a nearby dry landing for the gangway.
+- **W** accelerates and **A / D** steer. Hold **Shift** with the throttle for full power. Release the throttle to coast. **Space** brakes and holds the vehicle. **S** brakes before selecting reverse. The arrows work too. Use **X** for the rear handbrake on land. Ease off X and countersteer to recover a slide.
+- **B** boards the Teal Line at the center doors of a stopped tram. Use the west (306 E, 586 N) or east (596 E, 586 N) platform. You step off automatically at the other end. Use **E** at a station bench to sit or stand.
+- At the helm, approach within 12 m of a pier, slow below 7 km/h and press **B** to moor. Steer or brake to cancel. **F** puts out the gangway when a dry landing is available. When swimming, face a ladder and use **E** for each climb.
+- Hold **Q** while moving to face forward and strafe or back up. **J** sounds the horn. **H** hides or restores the interface. Shift-click the map during play to mark a destination. Expand **Sound & recording** to mix levels, show the performance meter or limit the render buffer to a 720p pixel budget.
+- **C** toggles cruise on foot or at the wheel. Driving cruise holds the current forward speed up to the normal speed limit, or targets 45 km/h from rest. Tap **C** again to brake to a stop. An impact can disengage cruise. The map, a shortcut modifier or focus loss also releases cruise.
 - **G** greets a nearby pedestrian in view. **T** at West Pier (448 E, 170 N) or Lighthouse Isle (174 E, 87 N) takes the passenger ferry. This transfers you immediately.
 - Press **M** to pause for the map. Select a destination or press **Esc** to close it. **R** returns you on foot to Harbor Boulevard.
 - The last hero, position, heading and active vehicle are saved locally during play. Reopen the same URL in the same browser profile and choose **Resume** at the top of the panel. A new play session can replace the checkpoint. The game needs browser storage to retain it across visits.
 - Press **P** or **Esc** to return to the viewer before closing the tab. When recording on macOS, pin the game tab, keep Firefox visible and use the arrow keys or cruise. Release W before pressing Command. [Firefox assigns ⌘W to Close Tab](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly).
 
-Watch the [keyboard playthrough](audit/live/play.webm) and see the [gameplay, world and recording checks](audit/LIVE.md).
+See the [driving measurements](audit/HANDLING.md) and [driving test replay](audit/handling/road/driving.webm).
+
+Read the [17-phase review and recording notes](audit/ROUTE.md) or watch the latest [harbor and lighthouse](audit/route/live/play.webm) and [tram, water and district](audit/route/journey/route.webm) gameplay tests.
+
+Earlier tests include the [keyboard playthrough](audit/live/play.webm) and the [gameplay, world and recording checks](audit/LIVE.md).
 
 Watch the [boarding and steering preview](audit/upgrade/boarding.webm) or read the [vehicle, pedestrian and district review](audit/UPGRADE.md). Earlier work includes the [movement preview](audit/motion/movement.webm), [movement and driving review](audit/MOTION.md), [street design audit](audit/STREETS.md) and [original recording review](audit/GAMEPLAY.md).
 
@@ -37,11 +45,15 @@ npm run test:browser
 npm run test:gameplay
 npm run test:districts
 npm run test:live
+npm run test:journey
+npm run test:driving
 ```
 
 The first command checks script syntax, geometry, placement, navigation, bridge approaches, walk clips, grip and garment motion. The browser installation is needed once per Playwright version. The browser test starts its own server on 127.0.0.1 port 19736 and writes views and render counters to `audit/verified/`. Supply a different directory with `npm run test:browser -- /path/to/captures` to preserve the reference captures. See the [verification report](audit/VERIFICATION.md) and [original audit](audit/README.md).
 
 The live test uses Playwright keyboard and pointer input with the normal render loop on port 19748. Set `RECORD=1` to save the silent gameplay recording to `audit/live/play.webm`. Allow about one minute on a machine with hardware graphics acceleration.
+
+The journey test runs on port 19753. It stages each starting point, then uses gameplay controls at normal speed to test the tram, emergency braking, boarding, mooring, ladders and service road. Use `RECORD=1` to save a silent WebM. Set `CAPTURE_DIR` to preserve the existing journey evidence.
 
 The district suite checks all 16 vehicles, interrupted transfers, alternate doors, braking and two simulated minutes of pedestrian behavior. Use `SHOTS=1 npm run test:districts` to refresh the district images in `audit/live/` or set `CAPTURE_DIR` to change that directory. To regenerate the silent preview, run `node tools/district-preview.cjs` with FFmpeg on PATH or set `FFMPEG` to an executable with MJPEG input and libvpx encoding.
 

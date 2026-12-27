@@ -39,7 +39,8 @@ export function installWheels(model, type) {
       body = [];
     const width = { V01: 0.2, V02: 0.165, V03: 0.09, V04: 0.2, V05: 0.128 }[type];
     const inside = (j, p) =>
-      Math.abs(pos.getX(j) - p.x) <= width && Math.hypot(pos.getY(j) - p.y, pos.getZ(j) - p.z) <= radius * 1.04;
+      Math.abs(pos.getX(j) - p.x) <= width &&
+      Math.hypot(pos.getY(j) - p.y, pos.getZ(j) - p.z) <= radius * 1.04;
     for (let i = 0; i < ix.length; i += 3) {
       const a = ix[i],
         b = ix[i + 1],
@@ -63,13 +64,25 @@ export function installWheels(model, type) {
       wheels[i].add(piece);
     });
   }
+  const front = axles[0];
+  const rear = -axles.slice(1).reduce((sum, z) => sum + z, 0) / (axles.length - 1);
+  const wheelbase = front + rear;
   return {
     wheels,
     radius,
-    advance(distance, steer) {
+    front,
+    rear,
+    wheelbase,
+    advance(distance, steer, yawDelta = 0, lateral = 0, rearLocked = false) {
+      // Ackermann geometry and a separate rolling distance for each wheel.
+      const curvature = Math.tan(steer) / wheelbase;
       for (const wheel of wheels) {
-        wheel.rotation.x = (wheel.rotation.x + distance / radius) % (2 * Math.PI);
-        if (wheel.position.z > 0) wheel.rotation.y = steer;
+        const { x, z } = wheel.position;
+        const angle = z > 0 ? Math.atan2(wheelbase * curvature, 1 - x * curvature) : 0;
+        wheel.rotation.y = angle;
+        const travel =
+          (distance - x * yawDelta) * Math.cos(angle) + (lateral + z * yawDelta) * Math.sin(angle);
+        if (!rearLocked || z > 0) wheel.rotation.x = (wheel.rotation.x + travel / radius) % (2 * Math.PI);
       }
     },
   };

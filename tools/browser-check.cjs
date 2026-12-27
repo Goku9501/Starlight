@@ -14,7 +14,12 @@ const started = new Promise((ok, fail) => {
 let browser;
 (async () => {
   await started;
-  browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({
+    args:
+      process.platform === 'darwin'
+        ? ['--use-gl=angle', '--use-angle=metal']
+        : ['--enable-unsafe-swiftshader'],
+  });
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
   page.on('console', (m) => {

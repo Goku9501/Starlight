@@ -42,7 +42,7 @@ export const cabins = {
     roof: 1.94,
     control: [0, 1.22, 1.38, 0.224],
     rim: [3],
-    door: [-0.41, 0.4, 1.92, -0.035, 0.207, 0.12, 1.12],
+    door: [-0.41, 0.4, 2.57, -0.035, 0.207, 0.12, 1.12],
     panels: [7, 8, 9],
     boat: true,
   },
@@ -142,6 +142,44 @@ export function installCabin(model, type) {
   model.traverse((o) => {
     if (o.isMesh) meshes.push(o);
   });
+  // Lift the aft awning, wheelhouse and connected stays together. Leave
+  // the hull, wheel and sill fixed, extending the uprights above the wheel.
+  if (spec.boat)
+    for (const mesh of meshes) {
+      const g = mesh.geometry.clone(),
+        p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        p.setY(i, y + 0.71 * T.MathUtils.smoothstep(y, 1.47, 1.8));
+      }
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+      mesh.geometry = g;
+    }
+  if (spec.boat) {
+    // The original vessel is open below the canopy. Fit a continuous
+    // non-slip sole and cut the central passage through the transom rails.
+    for (let j = 0; j < 19; j++) part(model, cube, wood, 0, 0.456, -3.59 + j * 0.189, 1.74, 0.101, 0.185);
+    for (const i of [3, 14]) {
+      const mesh = meshes[i];
+      if (!mesh) continue;
+      const g = mesh.geometry,
+        p = g.attributes.position,
+        idx = g.index.array,
+        keep = [];
+      for (let k = 0; k < idx.length; k += 3) {
+        const tri = [idx[k], idx[k + 1], idx[k + 2]];
+        if (
+          tri.every((j) => p.getZ(j) < -3.18 && p.getY(j) > 0.55) &&
+          Math.min(...tri.map((j) => p.getX(j))) < 0.45 &&
+          Math.max(...tri.map((j) => p.getX(j))) > -0.6
+        )
+          continue;
+        keep.push(...tri);
+      }
+      g.setIndex(keep);
+    }
+  }
   const [cx, cy, cz, r] = spec.control;
   const steering = new T.Group(),
     column = new T.Group();
@@ -249,6 +287,10 @@ export function installCabin(model, type) {
       );
     }
     const door = {
+      dispose() {
+        for (const p of parts) p.fixed.dispose();
+        for (const o of hinge.children) if (o.geometry !== cube) o.geometry.dispose();
+      },
       hinge,
       handle,
       open(f, reaching = false) {
@@ -266,5 +308,14 @@ export function installCabin(model, type) {
     doors.set(sign, door);
     return door;
   }
-  return { spec, doorFor, fit, turn, grips, column };
+  // The cut door caches both halves of the closed panel. Regenerate
+  // them after a crash or repair so opening the door cannot undo either.
+  function invalidateDoors() {
+    for (const door of doors.values()) {
+      door.open(0);
+      door.dispose();
+    }
+    doors.clear();
+  }
+  return { spec, doorFor, fit, turn, grips, column, panels: meshes, invalidateDoors };
 }
