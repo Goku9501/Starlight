@@ -53,6 +53,7 @@ export function quayside(group, { box, post, beam, add }, lighting) {
     mesh.position.copy(point(x, n, y));
     mesh.rotation.y = yaw;
     group.add(mesh);
+    (group.userData.signs ??= []).push(mesh);
   }
   districtDetails(group, { box, post, add, beam }, sign, lighting);
   terminals({ box, post, beam }, sign);

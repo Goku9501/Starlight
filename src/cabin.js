@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Measured in the local axes of the original vehicle meshes (+Z forward).
 // Door bounds: inset, sill, lintel, rear, hinge, outside skin, handle height.
@@ -159,7 +160,16 @@ export function installCabin(model, type) {
   if (spec.boat) {
     // The original vessel is open below the canopy. Fit a continuous
     // non-slip sole and cut the central passage through the transom rails.
-    for (let j = 0; j < 19; j++) part(model, cube, wood, 0, 0.456, -3.59 + j * 0.189, 1.74, 0.101, 0.185);
+    const planks = [];
+    for (let j = 0; j < 19; j++) {
+      const p = new T.BoxGeometry(1.74, 0.101, 0.185);
+      p.translate(0, 0.456, -3.59 + j * 0.189);
+      planks.push(p);
+    }
+    const sole = new T.Mesh(mergeGeometries(planks), wood);
+    sole.castShadow = sole.receiveShadow = true;
+    model.add(sole);
+    for (const p of planks) p.dispose();
     for (const i of [3, 14]) {
       const mesh = meshes[i];
       if (!mesh) continue;
@@ -211,23 +221,25 @@ export function installCabin(model, type) {
   }
   if (spec.bar) {
     part(steering, cube, chrome, 0, 0, 0, r * 2, 0.025, 0.025);
-    for (const s of [-1, 1]) part(steering, cube, leather, s * r, 0, 0, 0.103, 0.037, 0.043);
+    const gripsGeo = mergeGeometries(
+      [-1, 1].map((s) => new T.BoxGeometry(0.103, 0.037, 0.043).translate(s * r, 0, 0)),
+    );
+    part(steering, gripsGeo, leather, 0, 0, 0);
   } else {
-    part(steering, new T.TorusGeometry(r, 0.014, 8, 40), spec.boat ? wood : leather, 0, 0, 0);
-    for (const a of [0, Math.PI, -Math.PI / 2])
-      part(
-        steering,
-        cube,
-        chrome,
-        r * 0.5 * Math.cos(a),
-        r * 0.5 * Math.sin(a),
-        0,
-        r,
-        0.018,
-        0.018,
-      ).rotation.z = a;
-    part(steering, new T.CylinderGeometry(0.044, 0.043, 0.047, 12), leather, 0, 0, 0).rotation.x =
-      Math.PI / 2;
+    const rimGeo = new T.TorusGeometry(r, 0.014, 8, 40);
+    const hubGeo = new T.CylinderGeometry(0.044, 0.043, 0.047, 12).rotateX(Math.PI / 2);
+    const wheelGeo = mergeGeometries([rimGeo, hubGeo]);
+    rimGeo.dispose();
+    hubGeo.dispose();
+    part(steering, wheelGeo, spec.boat ? wood : leather, 0, 0, 0);
+    const spokes = [0, Math.PI, -Math.PI / 2].map((a) => {
+      const g = new T.BoxGeometry(r, 0.018, 0.018);
+      g.rotateZ(a);
+      g.translate(r * 0.5 * Math.cos(a), r * 0.5 * Math.sin(a), 0);
+      return g;
+    });
+    part(steering, mergeGeometries(spokes), chrome, 0, 0, 0);
+    for (const g of spokes) g.dispose();
   }
   const shaft = part(model, cube, leather, cx, cy, cz, 0.043, 0.043, 0.2);
   const anchor = new T.Vector3(cx, cy - 0.066, cz + 0.15);

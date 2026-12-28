@@ -3,6 +3,7 @@ import { level, patch, restoreTerrain } from './earthworks.js';
 import { buildDetails, buildRoads, buildTram } from './architecture.js';
 export { ROAD_NETWORK };
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mapToWorld, getTerrainHeight, getTerrainSlope, sampleTerrain } from './terrain.js';
 
 const ENV = './EnvironmentAssets/3DAssets/';
@@ -1914,20 +1915,25 @@ export function buildRegionalInfrastructure(design, lighting) {
 
   const pierCount = 16;
   const pierGeo = new THREE.BoxGeometry(5.2, 38, 5.5);
+  const pierInst = new THREE.InstancedMesh(pierGeo, stoneMat, pierCount);
+  const instDummy = new THREE.Object3D();
   for (let i = 0; i < pierCount; i++) {
     const zOff = -aqLen / 2 + 8 + (i / (pierCount - 1)) * (aqLen - 16);
-    const pier = new THREE.Mesh(pierGeo, stoneMat);
     const x = aqGroup.position.x + Math.sin(aqYaw) * zOff,
       z = aqGroup.position.z + Math.cos(aqYaw) * zOff;
     let foot = 4;
     for (const dx of [-3.8, 0, 3.8])
       for (const dz of [-3.8, 0, 3.8]) foot = Math.min(foot, getTerrainHeight(x + dx, z + dz) - 0.55);
-    pier.scale.y = (aqTopY - foot) / 38;
-    pier.position.set(0, (aqTopY + foot) / 2, zOff);
-    pier.castShadow = true;
-    pier.receiveShadow = true;
-    aqGroup.add(pier);
+    instDummy.position.set(0, (aqTopY + foot) / 2, zOff);
+    instDummy.rotation.set(0, 0, 0);
+    instDummy.scale.set(1, (aqTopY - foot) / 38, 1);
+    instDummy.updateMatrix();
+    pierInst.setMatrixAt(i, instDummy.matrix);
   }
+  pierInst.castShadow = true;
+  pierInst.receiveShadow = true;
+  pierInst.computeBoundingSphere();
+  aqGroup.add(pierInst);
   group.add(aqGroup);
 
   // 3. Turquoise Harbor Twin Stone Breakwater Moles & Entrance Beacons
@@ -1935,60 +1941,90 @@ export function buildRegionalInfrastructure(design, lighting) {
   const beaconMat = new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 0.7 });
   const roofRedMat = new THREE.MeshStandardMaterial({ color: '#c85a3a', roughness: 0.75 });
   const harborC = mapToWorld(468, 132);
-  for (const [startA, endA] of [
+  const moleArcs = [
     [Math.PI * 0.18, Math.PI * 0.44],
     [Math.PI * 0.56, Math.PI * 0.84],
-  ]) {
-    const segs = 12;
-    for (let i = 0; i < segs; i++) {
-      const a0 = startA + (i / segs) * (endA - startA);
-      const a1 = startA + ((i + 1) / segs) * (endA - startA);
+  ];
+  const moleSegs = 12;
+  const moleInst = new THREE.InstancedMesh(new THREE.BoxGeometry(8.0, 3.2, 5.5), moleMat, moleArcs.length * moleSegs);
+  const beaconTowerInst = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1.4, 2.0, 7.0, 12),
+    beaconMat,
+    moleArcs.length,
+  );
+  const beaconCapInst = new THREE.InstancedMesh(
+    new THREE.ConeGeometry(1.8, 2.2, 12),
+    roofRedMat,
+    moleArcs.length,
+  );
+  let moleIdx = 0;
+  for (const [arcIdx, [startA, endA]] of moleArcs.entries()) {
+    for (let i = 0; i < moleSegs; i++) {
+      const a0 = startA + (i / moleSegs) * (endA - startA);
+      const a1 = startA + ((i + 1) / moleSegs) * (endA - startA);
       const am = (a0 + a1) * 0.5;
       const x = harborC.x + Math.cos(am) * 71;
       const z = harborC.z + Math.sin(am) * 39;
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(8.0, 3.2, 5.5), moleMat);
-      blk.position.set(x, 0.2, z);
-      blk.rotation.y = -am + HPI;
-      blk.castShadow = true;
-      blk.receiveShadow = true;
-      group.add(blk);
+      instDummy.position.set(x, 0.2, z);
+      instDummy.rotation.set(0, -am + HPI, 0);
+      instDummy.scale.set(1, 1, 1);
+      instDummy.updateMatrix();
+      moleInst.setMatrixAt(moleIdx++, instDummy.matrix);
     }
     const tipA = startA < HPI ? endA : startA;
     const tx = harborC.x + Math.cos(tipA) * 71;
     const tz = harborC.z + Math.sin(tipA) * 39;
-    const bTower = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.0, 7.0, 12), beaconMat);
-    bTower.position.set(tx, 4.2, tz);
-    bTower.castShadow = true;
-    group.add(bTower);
-    const bCap = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 12), roofRedMat);
-    bCap.position.set(tx, 8.6, tz);
-    group.add(bCap);
+    instDummy.position.set(tx, 4.2, tz);
+    instDummy.rotation.set(0, 0, 0);
+    instDummy.scale.set(1, 1, 1);
+    instDummy.updateMatrix();
+    beaconTowerInst.setMatrixAt(arcIdx, instDummy.matrix);
+    instDummy.position.set(tx, 8.6, tz);
+    instDummy.updateMatrix();
+    beaconCapInst.setMatrixAt(arcIdx, instDummy.matrix);
     const bLight = new THREE.PointLight('#ffd180', 0, 45, 1.5);
     bLight.position.set(tx, 7.8, tz);
     group.add(bLight);
     lighting.registerNightLight(bLight, 8);
   }
+  moleInst.castShadow = moleInst.receiveShadow = true;
+  beaconTowerInst.castShadow = true;
+  moleInst.computeBoundingSphere();
+  beaconTowerInst.computeBoundingSphere();
+  beaconCapInst.computeBoundingSphere();
+  group.add(moleInst, beaconTowerInst, beaconCapInst);
 
   // 4. Mediterranean Lighthouse on Lighthouse Island (mx=138, my=94)
+  function colorPart(geo, hex, tx = 0, ty = 0, tz = 0) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.translate(tx, ty, tz);
+    if (g.attributes.uv) g.deleteAttribute('uv');
+    const c = new THREE.Color(hex);
+    const count = g.attributes.position.count;
+    const rgb = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) c.toArray(rgb, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    return g;
+  }
   const lhPos = mapToWorld(138, 94);
   const lhY = getTerrainHeight(lhPos.x, lhPos.z);
   const lhGroup = new THREE.Group();
   lhGroup.position.set(lhPos.x, lhY, lhPos.z);
 
-  const lhBase = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 5.2, 5.0, 14), stoneMat);
-  lhBase.position.y = 2.5;
-  lhBase.castShadow = true;
-  lhBase.receiveShadow = true;
-  lhGroup.add(lhBase);
-
-  const lhShaft = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.6, 16.5, 16), beaconMat);
-  lhShaft.position.y = 12.8;
-  lhShaft.castShadow = true;
-  lhGroup.add(lhShaft);
-
-  const lhStripe = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 3.05, 2.8, 16), roofRedMat);
-  lhStripe.position.y = 14.8;
-  lhGroup.add(lhStripe);
+  const lhStaticParts = [
+    colorPart(new THREE.CylinderGeometry(4.0, 5.2, 5.0, 14), '#d7bd96', 0, 2.5, 0),
+    colorPart(new THREE.CylinderGeometry(2.4, 3.6, 16.5, 16), '#f4ece0', 0, 12.8, 0),
+    colorPart(new THREE.CylinderGeometry(2.85, 3.05, 2.8, 16), '#c85a3a', 0, 14.8, 0),
+    colorPart(new THREE.ConeGeometry(2.7, 3.8, 14), '#c85a3a', 0, 25.5, 0),
+  ];
+  const lhBody = new THREE.Mesh(
+    mergeGeometries(lhStaticParts),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }),
+  );
+  lhBody.castShadow = true;
+  lhBody.receiveShadow = true;
+  lhGroup.add(lhBody);
+  for (const g of lhStaticParts) g.dispose();
 
   const lhGlass = new THREE.Mesh(
     new THREE.CylinderGeometry(2.0, 2.0, 3.2, 14),
@@ -2001,10 +2037,6 @@ export function buildRegionalInfrastructure(design, lighting) {
   );
   lhGlass.position.y = 22.4;
   lhGroup.add(lhGlass);
-
-  const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(2.7, 3.8, 14), roofRedMat);
-  lhRoof.position.y = 25.5;
-  lhGroup.add(lhRoof);
 
   const beamPivot = new THREE.Group();
   beamPivot.position.y = 22.4;
@@ -2032,46 +2064,73 @@ export function buildRegionalInfrastructure(design, lighting) {
   group.add(lhGroup);
 
   // 5. Animated White Coastal Wind Turbines (26m tall, 13m blades!)
-  const poleMat = new THREE.MeshStandardMaterial({ color: '#f3f1ec', roughness: 0.45, metalness: 0.15 });
-  const bladeMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, metalness: 0.1 });
-  const poleGeo = new THREE.CylinderGeometry(0.65, 1.4, 26, 10);
-  const nacGeo = new THREE.BoxGeometry(2.0, 2.0, 4.6);
-  const hubGeo = new THREE.SphereGeometry(1.25, 10, 8);
-  const bladeGeo = new THREE.BoxGeometry(0.85, 13, 0.28);
-  bladeGeo.translate(0, 6.5, 0);
+  // Instanced static towers + instanced spinning rotors: 2 draw calls total for all 22 turbines.
+  const turbineCount = design.windTurbineSites.length;
+  const towerParts = [
+    colorPart(new THREE.CylinderGeometry(1.87, 2.44, 4.2, 12), '#d7bd96', 0, -1.93, 0),
+    colorPart(new THREE.CylinderGeometry(0.65, 1.4, 26, 10), '#f3f1ec', 0, 13, 0),
+    colorPart(new THREE.BoxGeometry(2.0, 2.0, 4.6), '#f3f1ec', 0, 26, 0),
+  ];
+  const towerMesh = new THREE.InstancedMesh(
+    mergeGeometries(towerParts),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.12 }),
+    turbineCount,
+  );
+  for (const g of towerParts) g.dispose();
+  towerMesh.name = 'Wind turbine towers';
+  towerMesh.castShadow = true;
+  towerMesh.receiveShadow = true;
 
-  for (let i = 0; i < design.windTurbineSites.length; i++) {
-    const st = design.windTurbineSites[i];
-    const tGrp = new THREE.Group();
-    tGrp.position.set(st.x, st.y, st.z);
-    tGrp.rotation.y = st.rotY;
-
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.87, 2.44, 4.2, 12), stoneMat);
-    base.position.y = -1.93;
-    tGrp.add(base);
-    const pole = new THREE.Mesh(poleGeo, poleMat);
-    pole.position.y = 13;
-    pole.castShadow = true;
-    tGrp.add(pole);
-
-    const nac = new THREE.Mesh(nacGeo, poleMat);
-    nac.position.set(0, 26, 0);
-    tGrp.add(nac);
-
-    const rotor = new THREE.Group();
-    rotor.position.set(0, 26, 2.4);
-    rotor.add(new THREE.Mesh(hubGeo, poleMat));
-    for (let b = 0; b < 3; b++) {
-      const bl = new THREE.Mesh(bladeGeo, bladeMat);
-      bl.rotation.z = (b / 3) * Math.PI * 2;
-      bl.castShadow = true;
-      rotor.add(bl);
-    }
-    rotor.rotation.z = i * 0.7;
-    tGrp.add(rotor);
-    turbineRotors.push(rotor);
-    group.add(tGrp);
+  const rotorParts = [colorPart(new THREE.SphereGeometry(1.25, 10, 8), '#f3f1ec', 0, 0, 0)];
+  for (let b = 0; b < 3; b++) {
+    const bl = colorPart(new THREE.BoxGeometry(0.85, 13, 0.28), '#ffffff', 0, 6.5, 0);
+    bl.rotateZ((b / 3) * Math.PI * 2);
+    rotorParts.push(bl);
   }
+  const rotorMesh = new THREE.InstancedMesh(
+    mergeGeometries(rotorParts),
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.1 }),
+    turbineCount,
+  );
+  for (const g of rotorParts) g.dispose();
+  rotorMesh.name = 'Wind turbine rotors';
+  rotorMesh.castShadow = true;
+  rotorMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+  const rotorStates = design.windTurbineSites.map((st, i) => {
+    instDummy.position.set(st.x, st.y, st.z);
+    instDummy.rotation.set(0, st.rotY, 0);
+    instDummy.scale.set(1, 1, 1);
+    instDummy.updateMatrix();
+    towerMesh.setMatrixAt(i, instDummy.matrix);
+    return {
+      x: st.x + Math.sin(st.rotY) * 2.4,
+      y: st.y + 26,
+      z: st.z + Math.cos(st.rotY) * 2.4,
+      rotY: st.rotY,
+      angle: i * 0.7,
+      speed: 1.3 + (i % 3) * 0.14,
+    };
+  });
+  towerMesh.computeBoundingSphere();
+
+  const rotorDummy = new THREE.Object3D();
+  rotorDummy.rotation.order = 'YXZ';
+  function updateTurbines(dt = 0) {
+    for (let i = 0; i < rotorStates.length; i++) {
+      const r = rotorStates[i];
+      r.angle -= dt * r.speed;
+      rotorDummy.position.set(r.x, r.y, r.z);
+      rotorDummy.rotation.set(0, r.rotY, r.angle);
+      rotorDummy.updateMatrix();
+      rotorMesh.setMatrixAt(i, rotorDummy.matrix);
+    }
+    rotorMesh.instanceMatrix.needsUpdate = true;
+  }
+  updateTurbines(0);
+  rotorMesh.computeBoundingSphere();
+  group.add(towerMesh, rotorMesh);
+  turbineRotors.push(rotorMesh);
 
   const { tramCurve, tramCar } = buildTram(group, design);
   buildDetails(group, design, aqGroup, lighting);
@@ -2084,5 +2143,5 @@ export function buildRegionalInfrastructure(design, lighting) {
     lighting.registerNightLight(pl, 5.5);
   }
 
-  return { group, turbineRotors, lighthouseBeam, tramCurve, tramCar };
+  return { group, turbineRotors, updateTurbines, lighthouseBeam, tramCurve, tramCar };
 }

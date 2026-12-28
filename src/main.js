@@ -22,7 +22,7 @@ import { createCollisionWorld } from './collision.js';
 import { createLocomotion } from './locomotion.js';
 import { installWheels } from './wheels.js';
 import { createPath, samplePath, seatVehicle } from './routes.js';
-import { batch, residentDetail, updateVisibility } from './lod.js';
+import { batch, residentDetail, vehicleDetail, updateVisibility } from './lod.js';
 import { drawMaps } from './cartography.js';
 import { createPlayerController } from './player.js';
 import { createVehicleSystem, VEHICLE_SPECS } from './vehicles.js';
@@ -199,6 +199,17 @@ const visibility = [
     grassland(scene, terrainSource, design, nature, sky.uniforms.uMood),
   ],
   failed = new Set();
+if (infra.group.userData.signs?.length) {
+  const signs = infra.group.userData.signs;
+  const signSphere = new THREE.Sphere(new THREE.Vector3(), 3);
+  visibility.push((cam, frustum) => {
+    const limit = 135 * graphics.range;
+    for (const s of signs) {
+      signSphere.center.copy(s.position);
+      s.visible = cam.position.distanceTo(signSphere.center) < limit && frustum.intersectsSphere(signSphere);
+    }
+  });
+}
 let loadedCount = 0;
 const totalUnique = uniqueFiles.size;
 const progressFill = document.getElementById('progress-fill');
@@ -342,9 +353,31 @@ async function populate1kmWorld() {
     totalPlaced += placements.length;
   }
 
+  const registeredFleet = new Set();
+  async function attachFleetLOD() {
+    for (const v of vehicleSystem.vehicles) {
+      if (registeredFleet.has(v)) continue;
+      registeredFleet.add(v);
+      const gltf = await gltfCache.get(v.spec.file)?.catch(() => null);
+      if (!gltf) continue;
+      const detailRoot = v.root.children.find((c) => c !== v.marker);
+      visibility.push(
+        vehicleDetail(v.root, gltf.scene, {
+          detailRoot,
+          isActive: () => vehicleSystem.getActiveVehicle() === v,
+          radius: Math.max(v.spec.halfW, v.spec.halfL) + 1.2,
+          switchDist: v.spec.kind === 'water' ? 68 : 48,
+          maxRange: v.spec.kind === 'water' ? 480 : 320,
+          lighting,
+        }),
+      );
+    }
+  }
+
   for (const [file, placements] of design.instancesByFile)
     if (near.has(file)) await install(file, placements);
   await vehicleSystem.spawnFleet(parked, harbor);
+  await attachFleetLOD();
   const playerReady = await player.setCharacterByIndex(6);
   if (playerReady) {
     player.spawnDefault();
@@ -373,6 +406,7 @@ async function populate1kmWorld() {
     statsEl.textContent = loadedCount + ' / ' + totalUnique + ' GLBs · Streaming districts…';
   }
   await vehicleSystem.spawnFleet(parked, (sp) => !harbor(sp));
+  await attachFleetLOD();
   for (const vspec of design.vehicleRoutes) {
     await yieldFrame();
     const gltf = await gltfCache.get(vspec.file).catch(() => null);
@@ -426,6 +460,14 @@ async function populate1kmWorld() {
       pace: 0,
     });
     trafficLamps(obj, type, lighting);
+    visibility.push(
+      vehicleDetail(obj, gltf.scene, {
+        radius: Math.max(halfW, halfL) + 1.2,
+        switchDist: 48,
+        maxRange: 340,
+        lighting,
+      }),
+    );
     obj.userData.assetMeta = {
       name: vspec.id,
       district: vspec.district,
@@ -450,6 +492,14 @@ async function populate1kmWorld() {
     obj.position.copy(p);
     obj.rotation.y = bspec.rotY ?? Math.atan2(d.x, d.z);
     boatControllers.push({ obj, path, speed: bspec.speed, dist: i * 45, phase: i * 1.7 });
+    visibility.push(
+      vehicleDetail(obj, gltf.scene, {
+        radius: 4.5,
+        switchDist: 65,
+        maxRange: 520,
+        lighting,
+      }),
+    );
     obj.userData.assetMeta = {
       name: bspec.id,
       district: bspec.district,
@@ -1461,8 +1511,11 @@ function animate() {
       b.obj.rotation.x = Math.cos(lifeTime * 1.35 + b.phase) * 0.022;
     }
 
-    for (let i = 0; i < infra.turbineRotors.length; i++) {
-      infra.turbineRotors[i].rotation.z -= dt * (1.3 + (i % 3) * 0.14);
+    if (infra.updateTurbines) infra.updateTurbines(dt);
+    else {
+      for (let i = 0; i < infra.turbineRotors.length; i++) {
+        infra.turbineRotors[i].rotation.z -= dt * (1.3 + (i % 3) * 0.14);
+      }
     }
 
     if (infra.lighthouseBeam) {

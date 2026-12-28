@@ -241,12 +241,21 @@ export function buildTram(group, design) {
   const tramCurve = new T.LineCurve3(...design.tramMapPts.map(([x, n]) => at(x, n, 32.65)));
   const tramCar = new T.Group();
   tramCar.userData.panels = [];
+  const staticParts = [];
+  const paneParts = [];
+  function coloredGeo(geo, color, x = 0, h = 0, z = 0) {
+    const g = geo.index ? geo : geo;
+    g.translate(x, h, z);
+    const count = g.attributes.position.count;
+    const c = new T.Color(color);
+    const rgb = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) c.toArray(rgb, i * 3);
+    g.setAttribute('color', new T.BufferAttribute(rgb, 3));
+    if (g.attributes.uv) g.deleteAttribute('uv');
+    return g;
+  }
   function carPart(color, x, h, z, w, t, d, r = 0.04) {
-    const m = new T.Mesh(new RoundedBoxGeometry(w, t, d, 1, r), material(color));
-    m.position.set(x, h, z);
-    m.castShadow = true;
-    tramCar.add(m);
-    return m;
+    staticParts.push(coloredGeo(new RoundedBoxGeometry(w, t, d, 1, r), color, x, h, z));
   }
   carPart(iron, 0, 0.18, 0, 2.2, 0.26, 9.8);
   // Open vestibule, low threshold and separate window belt.
@@ -280,30 +289,51 @@ export function buildTram(group, design) {
   }
   carPart('#34434b', 0.67, 1.57, 0, 0.087, 2.34, 0.087);
   carPart(iron, 0, 3.1, 0, 2.44, 0.18, 10.1, 0.09);
+  const doorMat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79 });
   for (const side of [-1, 1]) {
     carPart('#305c64', 0, 2, side * 5.29, 2.13, 1.16, 0.08);
     if (side === -1)
       for (const s of [-1, 1]) {
-        const panel = carPart(teal, -1.36, 1.53, s * 0.34, 0.056, 2.35, 0.675);
+        const doorGeo = mergeGeometries([
+          coloredGeo(new RoundedBoxGeometry(0.056, 2.35, 0.675, 1, 0.04), teal),
+          coloredGeo(new T.BoxGeometry(0.063, 1.02, 0.51).toNonIndexed(), '#194050', 0, 0.47, 0),
+        ]);
+        const panel = new T.Mesh(doorGeo, doorMat);
+        panel.position.set(-1.36, 1.53, s * 0.34);
+        panel.castShadow = true;
         panel.userData.side = s;
+        tramCar.add(panel);
         tramCar.userData.panels.push(panel);
-        const glass = new T.Mesh(new T.BoxGeometry(0.063, 1.02, 0.51), material('#194050'));
-        glass.position.y = 0.47;
-        panel.add(glass);
       }
     for (let k = -3; k <= 3; k++)
       if (k || side > 0) {
-        const pane = carPart('#356c78', side * 1.29, 2.04, k * 1.34, 0.049, 1.4, 1.26);
-        pane.material.transparent = true;
-        pane.material.opacity = 0.3;
-        pane.material.roughness = 0.18;
-        pane.material.depthWrite = false;
+        const g = new RoundedBoxGeometry(0.049, 1.4, 1.26, 1, 0.04);
+        g.translate(side * 1.29, 2.04, k * 1.34);
+        paneParts.push(g);
       }
     for (const z of [-3.7, 3.7]) {
       carPart(iron, side * 0.69, 0.22, z, 0.25, 0.44, 1.28);
       carPart('#ffd381', side * 0.8, 1.14, Math.sign(z) * 5.32, 0.35, 0.17, 0.06);
     }
   }
+  const bodyMesh = new T.Mesh(mergeGeometries(staticParts), doorMat);
+  bodyMesh.name = 'Tram body';
+  bodyMesh.castShadow = bodyMesh.receiveShadow = true;
+  tramCar.add(bodyMesh);
+  for (const g of staticParts) g.dispose();
+
+  const paneMat = new T.MeshStandardMaterial({
+    color: '#356c78',
+    roughness: 0.18,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  const glassMesh = new T.Mesh(mergeGeometries(paneParts), paneMat);
+  glassMesh.name = 'Tram windows';
+  tramCar.add(glassMesh);
+  for (const g of paneParts) g.dispose();
+
   group.add(tramCar);
   return { tramCurve, tramCar };
 }

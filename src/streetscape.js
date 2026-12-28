@@ -274,5 +274,6 @@ export function streetscape(group, { box, beam, add, post }, lighting) {
     panel.position.copy(point(x + Math.sin(angle) * 0.081, n - 0.081 * Math.cos(angle), y));
     panel.rotation.y = angle;
     group.add(panel);
+    (group.userData.signs ??= []).push(panel);
   }
 }

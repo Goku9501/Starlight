@@ -260,6 +260,195 @@ function litWindows(source, mood) {
   return mat;
 }
 
+function normalizeForColorMerge(geometry, localMat, material) {
+  const g = new T.BufferGeometry();
+  const srcPos = geometry.attributes.position;
+  const count = srcPos.count;
+  const posArr = new Float32Array(count * 3);
+  const v = new T.Vector3();
+  for (let i = 0; i < count; i++) {
+    v.fromBufferAttribute(srcPos, i).applyMatrix4(localMat);
+    posArr[i * 3] = v.x;
+    posArr[i * 3 + 1] = v.y;
+    posArr[i * 3 + 2] = v.z;
+  }
+  g.setAttribute('position', new T.BufferAttribute(posArr, 3));
+  if (geometry.index) {
+    g.setIndex(Array.from(geometry.index.array));
+  } else {
+    const seq = new Uint32Array(count);
+    for (let i = 0; i < count; i++) seq[i] = i;
+    g.setIndex(new T.BufferAttribute(seq, 1));
+  }
+  if (geometry.attributes.normal) {
+    const srcNorm = geometry.attributes.normal;
+    const normArr = new Float32Array(count * 3);
+    const nm = new T.Matrix3().getNormalMatrix(localMat);
+    for (let i = 0; i < count; i++) {
+      v.fromBufferAttribute(srcNorm, i).applyMatrix3(nm).normalize();
+      normArr[i * 3] = v.x;
+      normArr[i * 3 + 1] = v.y;
+      normArr[i * 3 + 2] = v.z;
+    }
+    g.setAttribute('normal', new T.BufferAttribute(normArr, 3));
+  } else {
+    g.computeVertexNormals();
+  }
+  const rgb = new Float32Array(count * 3);
+  const base = material.color;
+  const srcCol = material.vertexColors ? geometry.attributes.color : null;
+  const c = new T.Color(),
+    tint = new T.Color();
+  for (let i = 0; i < count; i++) {
+    c.copy(base);
+    if (srcCol) c.multiply(tint.fromBufferAttribute(srcCol, i));
+    c.toArray(rgb, i * 3);
+  }
+  g.setAttribute('color', new T.BufferAttribute(rgb, 3));
+  return g;
+}
+
+function mergeUntexturedParts(meshes) {
+  const out = [];
+  const buckets = new Map();
+  for (const item of meshes) {
+    const m = item.material;
+    const hasTex = !!(
+      m.map ||
+      m.normalMap ||
+      m.roughnessMap ||
+      m.metalnessMap ||
+      m.aoMap ||
+      m.emissiveMap ||
+      m.alphaMap
+    );
+    const hasEmissive = !!(m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0.01);
+    const keepSeparate =
+      hasTex ||
+      hasEmissive ||
+      m.transparent ||
+      m.alphaTest > 0 ||
+      m.name === 'Mat_Window_Glass' ||
+      /_(bark|trunk)$/.test(m.name || '') ||
+      !m.isMeshStandardMaterial;
+    if (keepSeparate) {
+      out.push(item);
+      continue;
+    }
+    const r = m.roughness ?? 0.8;
+    const mt = m.metalness ?? 0;
+    const rBin = r < 0.35 ? 0 : r < 0.68 ? 1 : 2;
+    const mBin = mt < 0.35 ? 0 : 1;
+    const key = `${m.side}|${rBin}|${mBin}`;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+  }
+  for (const list of buckets.values()) {
+    if (list.length === 1) {
+      out.push(list[0]);
+      continue;
+    }
+    const geos = list.map(({ geometry, localMat, material }) =>
+      normalizeForColorMerge(geometry, localMat, material),
+    );
+    const merged = mergeGeometries(geos, false);
+    for (const g of geos) g.dispose();
+    if (!merged) {
+      for (const item of list) out.push(item);
+      continue;
+    }
+    const avgRough = list.reduce((s, x) => s + (x.material.roughness ?? 0.8), 0) / list.length;
+    const avgMetal = list.reduce((s, x) => s + (x.material.metalness ?? 0), 0) / list.length;
+    const mat = new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: avgRough,
+      metalness: avgMetal,
+      side: list[0].material.side,
+    });
+    out.push({ geometry: merged, material: mat, localMat: new T.Matrix4() });
+  }
+  return out;
+}
+
+const vehicleProxyCache = new WeakMap();
+export function vehicleDetail(root, sourceScene, options = {}) {
+  const {
+    isActive = null,
+    radius = 3.2,
+    switchDist = 52,
+    maxRange = 360,
+    lighting = null,
+    detailRoot = null,
+  } = options;
+  let proxyGeo = vehicleProxyCache.get(sourceScene);
+  if (proxyGeo === undefined) {
+    const meshes = [];
+    sourceScene.updateMatrixWorld(true);
+    sourceScene.traverse((obj) => {
+      if (!obj.isMesh || !obj.geometry?.index) return;
+      meshes.push({ geometry: obj.geometry, material: obj.material, localMat: obj.matrixWorld.clone() });
+    });
+    proxyGeo = meshes.length ? proxy(meshes, 0.055) : null;
+    if (proxyGeo) proxyGeo.computeBoundingSphere();
+    vehicleProxyCache.set(sourceScene, proxyGeo);
+  }
+  const detailChildren = detailRoot
+    ? [detailRoot]
+    : root.children.filter((c) => c.name !== 'Traffic running lights');
+  const steeringColumns = [];
+  for (const c of detailChildren) {
+    c.traverse((o) => {
+      if (o.name === 'Articulated steering' && o.parent) steeringColumns.push(o.parent);
+    });
+  }
+  let proxyMesh = null;
+  if (proxyGeo) {
+    proxyMesh = new T.Mesh(proxyGeo, farMaterial);
+    proxyMesh.name = 'Vehicle LOD proxy';
+    proxyMesh.castShadow = true;
+    proxyMesh.receiveShadow = true;
+    proxyMesh.visible = false;
+    root.add(proxyMesh);
+  }
+  const center = new T.Vector3();
+  const bounds = new T.Sphere(center, radius);
+  let lod = 0;
+  return (camera, frustum) => {
+    if (isActive && isActive()) {
+      lod = 0;
+      for (const c of detailChildren) c.visible = true;
+      for (const col of steeringColumns) col.visible = true;
+      if (proxyMesh) proxyMesh.visible = false;
+      return;
+    }
+    center.copy(root.position);
+    center.y += radius * 0.35;
+    const distance = camera.position.distanceTo(center);
+    const limit = maxRange * Math.max(graphics.range, Math.min(1, camera.position.y / 300));
+    const inView =
+      distance <= limit &&
+      (frustum.intersectsSphere(bounds) ||
+        (lighting && distance < 65 && castsIntoView(bounds, lighting.sunDir)));
+    if (!inView) {
+      for (const c of detailChildren) c.visible = false;
+      if (proxyMesh) proxyMesh.visible = false;
+      return;
+    }
+    const cutoff = switchDist * graphics.detail;
+    const useProxy = !!proxyMesh && distance > cutoff * (lod === 0 ? 1.12 : 0.94);
+    lod = useProxy ? 1 : 0;
+    for (const c of detailChildren) c.visible = !useProxy;
+    if (proxyMesh) {
+      proxyMesh.visible = useProxy;
+      proxyMesh.castShadow = distance < 85 * graphics.detail;
+    }
+    if (!useProxy) {
+      const showSteering = distance < 26 * graphics.detail;
+      for (const col of steeringColumns) col.visible = showSteering;
+    }
+  };
+}
+
 export function batch(file, gltf, placements, parent, manifest, inspectable, physics, nature, lighting) {
   const name = file.split('/').pop().slice(0, -4),
     id = name.split('_')[0];
@@ -288,6 +477,8 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
     return pivot.matrix.clone();
   });
   const plant = /^F0[123568]/.test(id);
+  const flatGround = /^G0[1-7]/.test(id);
+  const nearParts = mergeUntexturedParts(meshes);
   function make(parts, near) {
     const visible = [];
     const draws = parts.map(({ geometry, material, localMat }) => {
@@ -297,7 +488,7 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
       const mesh = new T.InstancedMesh(geometry, surface, placements.length);
       mesh.frustumCulled = false;
       mesh.receiveShadow = near;
-      mesh.castShadow = near;
+      mesh.castShadow = near && !flatGround && !plant;
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       mesh.userData.instancedMeta = { name, placements: visible, manifest };
       parent.add(mesh);
@@ -306,7 +497,7 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
     });
     return { visible, draws, count: 0, dirty: false };
   }
-  const near = make(meshes, true);
+  const near = make(nearParts, true);
   physics?.register(id, transforms, near.draws);
   const far = reduced
     ? make([{ geometry: reduced, material: farMaterial, localMat: new T.Matrix4() }], false)
