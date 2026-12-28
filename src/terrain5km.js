@@ -409,7 +409,7 @@ export function build5kmSeaDepthTexture(res = 512) {
 export const PRESETS_5KM = [
   { id: 'overview-5km', label: '5km Overview', E: 2500, N: -750, y: 1750, tE: 2500, tN: 2450, ty: 40 },
   { id: 'topdown-5km', label: '5km Top-Down', E: 2500, N: 2420, y: 6100, tE: 2500, tN: 2500, ty: 0 },
-  { id: 'D01_harbor', label: '1. Harbor', E: 2300, N: 120, y: 210, tE: 2300, tN: 860, ty: 8 },
+  { id: 'D01_harbor', label: '1. Harbor', E: 2300, N: 340, y: 185, tE: 2310, tN: 870, ty: 12 },
   { id: 'D02_old_town', label: '2. Old Town', E: 3050, N: 520, y: 180, tE: 2900, tN: 1200, ty: 15 },
   { id: 'D03_oasis_market', label: '3. Oasis Market', E: 2950, N: 1120, y: 210, tE: 2800, tN: 1700, ty: 16 },
   { id: 'D04_downtown', label: '4. Downtown', E: 3250, N: 1880, y: 260, tE: 2700, tN: 2500, ty: 45 },

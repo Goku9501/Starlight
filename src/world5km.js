@@ -26,6 +26,11 @@ import {
   get5kmRoadStats,
 } from './roads5km.js';
 import { build5kmConnections, draw5kmConnectionsOnCanvas } from './connections5km.js';
+import {
+  build5kmHarborDistrict,
+  draw5kmHarborOnCanvas,
+  createHarbor5kmAudio,
+} from './harbor5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -114,6 +119,12 @@ export function boot5kmWorld() {
   const connStats = connections.stats();
   scene.add(connections.group);
 
+  // Stage D1: District 1 — Turquoise Harbor & Docks (data-driven, LOD proxy, soundscape & NPCs)
+  const harbor = build5kmHarborDistrict();
+  const harborStats = harbor.stats();
+  scene.add(harbor.group);
+  const harborAudio = createHarbor5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -174,8 +185,9 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
-  // Draw 5 km river, canal, tram, ferry routes & spline roads onto map canvas
+  // Draw 5 km river, canal, tram, ferry routes, spline roads & D01 Harbor onto map canvas
   draw5kmConnectionsOnCanvas(mctx, 500);
+  draw5kmHarborOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -200,13 +212,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons
-  document.title = 'Aurelia — 5 km × 5 km World (Stage T3 Connections)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01 Harbor Quay hero view)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D1 Harbor)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T3 CONNECTIONS)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D1 HARBOR)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `${roadStats.totalLengthKm} km Roads · ${connStats.tramLengthKm} km Teal Tram · ${connStats.bridgeCount} Bridges · ${connStats.ferryRoutes} Ferries`;
+    statsEl.textContent = `D1 Harbor (${harborStats.piers} Piers · ${harborStats.warehouses} Warehouses · ${harborStats.boats} Boats · ${harborStats.npcs} NPCs) · ${roadStats.totalLengthKm} km Roads`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -218,6 +230,12 @@ export function boot5kmWorld() {
     };
   }
 
+  const allPresets = [
+    ...PRESETS_5KM.slice(0, 3),
+    { id: 'D01_harbor_quay', label: '1b. Harbor Quay', E: 2155, N: 755, y: 38, tE: 2355, tN: 955, ty: 10 },
+    ...PRESETS_5KM.slice(3),
+  ];
+
   function jumpToPreset(p) {
     const pos = map5kmToWorld(p.E, p.N);
     const tgt = map5kmToWorld(p.tE, p.tN);
@@ -227,12 +245,13 @@ export function boot5kmWorld() {
     controls.target.set(tgt.x, p.ty, tgt.z);
     controls.update();
     terrain.update(controls.target.x, controls.target.z);
+    harbor.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
   if (presetsEl) {
     presetsEl.innerHTML = '';
-    for (const p of PRESETS_5KM) {
+    for (const p of allPresets) {
       const btn = document.createElement('button');
       btn.className = 'chip';
       btn.textContent = p.label;
@@ -256,6 +275,8 @@ export function boot5kmWorld() {
     const dt = Math.min(clock.getDelta(), 0.05);
     sea.uniforms.uTime.value = clock.elapsedTime;
     connections.update(clock.elapsedTime);
+    harbor.update(clock.elapsedTime, camera.position);
+    harborAudio.update(dt, camera.position, clock.elapsedTime);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -300,7 +321,7 @@ export function boot5kmWorld() {
 
   window.__world5km = {
     jumpToPreset,
-    presets: PRESETS_5KM,
+    presets: allPresets,
     setPhotoMode: (on) => document.body.classList.toggle('photo', !!on),
     setOverlayVisible: (on) => (overlayGroup.visible = !!on),
     stats: () => ({
@@ -310,6 +331,7 @@ export function boot5kmWorld() {
       bounds,
       roadStats,
       connStats,
+      harborStats,
       modalZoom: modalView.state().zoom,
     }),
   };

@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "districtId": "D01_harbor",
+  "name": "Turquoise Harbor & Docks",
+  "anchorKm": [2.3, 0.8],
+  "centerEN": [2310, 820],
+  "boundsEN": { "minE": 1920, "maxE": 2700, "minN": 540, "maxN": 1060 },
+  "quayDeckY": 2.6,
+  "pierDeckY": 2.15,
+  "palette": {
+    "limestone": "#e3d6be",
+    "warmPlaster": "#eadbc2",
+    "ochreWall": "#d8b47c",
+    "terracotta": "#b85636",
+    "portTeal": "#188a92",
+    "cobalt": "#265c8c",
+    "saffron": "#d99b38",
+    "timber": "#9d734b",
+    "darkTimber": "#58402b",
+    "breakwaterStone": "#9a8f7c",
+    "quayStone": "#cbc0ab"
+  },
+  "seawall": {
+    "deckY": 2.6,
+    "minE": 2000,
+    "maxE": 2620,
+    "southN": 878,
+    "northN": 1002
+  },
+  "breakwaters": [
+    {
+      "id": "west_breakwater",
+      "widthM": 16,
+      "topY": 3.4,
+      "beaconColor": "#e0483a",
+      "beaconName": "West Harbor Beacon",
+      "points": [
+        [2000, 878],
+        [1970, 785],
+        [1985, 705],
+        [2045, 635],
+        [2130, 600],
+        [2210, 595]
+      ]
+    },
+    {
+      "id": "east_breakwater",
+      "widthM": 16,
+      "topY": 3.4,
+      "beaconColor": "#2bb673",
+      "beaconName": "East Harbor Beacon",
+      "points": [
+        [2620, 878],
+        [2645, 785],
+        [2625, 705],
+        [2570, 635],
+        [2490, 600],
+        [2425, 595]
+      ]
+    }
+  ],
+  "piers": [
+    {
+      "id": "pier_west_marina",
+      "E": 2085,
+      "startN": 878,
+      "endN": 740,
+      "width": 9,
+      "material": "timber",
+      "fingers": [
+        { "N": 805, "side": 1, "len": 22, "width": 3.6 },
+        { "N": 765, "side": 1, "len": 22, "width": 3.6 },
+        { "N": 780, "side": -1, "len": 20, "width": 3.6 }
+      ]
+    },
+    {
+      "id": "pier_fishermen",
+      "E": 2195,
+      "startN": 878,
+      "endN": 730,
+      "width": 10,
+      "material": "timber",
+      "fingers": [
+        { "N": 815, "side": -1, "len": 20, "width": 3.8 },
+        { "N": 775, "side": 1, "len": 22, "width": 3.8 }
+      ]
+    },
+    {
+      "id": "pier_central_promenade",
+      "E": 2315,
+      "startN": 878,
+      "endN": 715,
+      "width": 16,
+      "material": "stone",
+      "pavilion": true,
+      "fingers": []
+    },
+    {
+      "id": "pier_cargo_west",
+      "E": 2445,
+      "startN": 878,
+      "endN": 735,
+      "width": 14,
+      "material": "stone",
+      "fingers": []
+    },
+    {
+      "id": "pier_cargo_east",
+      "E": 2555,
+      "startN": 878,
+      "endN": 750,
+      "width": 14,
+      "material": "stone",
+      "fingers": []
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "harbor_clock_tower",
+      "name": "Aurelia Port Master Clock Tower",
+      "E": 2315,
+      "N": 958,
+      "width": 14,
+      "depth": 14,
+      "height": 29,
+      "roofColor": "portTeal"
+    }
+  ],
+  "warehouses": [
+    { "id": "wh_west_boatyard", "E": 2035, "N": 962, "w": 42, "d": 22, "h": 10.5, "yaw": 0, "wall": "warmPlaster", "roof": "terracotta", "style": "warehouse" },
+    { "id": "wh_marina_club", "E": 2102, "N": 964, "w": 30, "d": 18, "h": 8.5, "yaw": 0, "wall": "limestone", "roof": "terracotta", "style": "arcade" },
+    { "id": "wh_fish_market", "E": 2168, "N": 962, "w": 36, "d": 20, "h": 9.0, "yaw": 0, "wall": "ochreWall", "roof": "terracotta", "style": "arcade" },
+    { "id": "wh_customs_west", "E": 2246, "N": 962, "w": 34, "d": 20, "h": 11.5, "yaw": 0, "wall": "limestone", "roof": "terracotta", "style": "customs" },
+    { "id": "wh_customs_east", "E": 2382, "N": 962, "w": 34, "d": 20, "h": 11.5, "yaw": 0, "wall": "warmPlaster", "roof": "terracotta", "style": "customs" },
+    { "id": "wh_cargo_hall_1", "E": 2462, "N": 964, "w": 46, "d": 24, "h": 12.5, "yaw": 0, "wall": "limestone", "roof": "portTeal", "style": "warehouse" },
+    { "id": "wh_cargo_hall_2", "E": 2540, "N": 964, "w": 44, "d": 24, "h": 12.0, "yaw": 0, "wall": "ochreWall", "roof": "terracotta", "style": "warehouse" },
+    { "id": "wh_chandlery_east", "E": 2598, "N": 962, "w": 26, "d": 18, "h": 9.5, "yaw": 0, "wall": "warmPlaster", "roof": "terracotta", "style": "arcade" }
+  ],
+  "cranes": [
+    { "id": "crane_cargo_1", "E": 2445, "N": 815, "yaw": 0, "height": 23, "boomLen": 28 },
+    { "id": "crane_cargo_2", "E": 2500, "N": 890, "yaw": 0, "height": 21, "boomLen": 26 },
+    { "id": "crane_cargo_3", "E": 2555, "N": 825, "yaw": 0, "height": 23, "boomLen": 28 }
+  ],
+  "containers": [
+    { "E": 2425, "N": 918, "stack": 2, "yaw": 0, "colors": ["portTeal", "terracotta"] },
+    { "E": 2439, "N": 918, "stack": 2, "yaw": 0, "colors": ["saffron", "cobalt"] },
+    { "E": 2453, "N": 918, "stack": 1, "yaw": 0, "colors": ["terracotta"] },
+    { "E": 2480, "N": 918, "stack": 2, "yaw": 0, "colors": ["cobalt", "warmPlaster"] },
+    { "E": 2494, "N": 918, "stack": 2, "yaw": 0, "colors": ["portTeal", "saffron"] },
+    { "E": 2536, "N": 918, "stack": 2, "yaw": 0, "colors": ["terracotta", "portTeal"] },
+    { "E": 2550, "N": 918, "stack": 2, "yaw": 0, "colors": ["cobalt", "saffron"] },
+    { "E": 2582, "N": 918, "stack": 2, "yaw": 0, "colors": ["portTeal", "terracotta"] },
+    { "E": 2445, "N": 775, "stack": 1, "yaw": 1.57, "colors": ["saffron"] },
+    { "E": 2555, "N": 790, "stack": 1, "yaw": 1.57, "colors": ["cobalt"] }
+  ],
+  "boats": [
+    { "id": "sail_01", "kind": "sailboat", "E": 2050, "N": 775, "yaw": 1.55, "len": 13.5, "hull": "warmPlaster", "trim": "cobalt" },
+    { "id": "sail_02", "kind": "sailboat", "E": 2050, "N": 735, "yaw": 1.62, "len": 12.0, "hull": "warmPlaster", "trim": "portTeal" },
+    { "id": "sail_03", "kind": "sailboat", "E": 2120, "N": 815, "yaw": -1.52, "len": 14.0, "hull": "warmPlaster", "trim": "terracotta" },
+    { "id": "sail_04", "kind": "sailboat", "E": 2120, "N": 782, "yaw": -1.58, "len": 12.5, "hull": "warmPlaster", "trim": "saffron" },
+    { "id": "sail_05", "kind": "sailboat", "E": 2120, "N": 748, "yaw": -1.55, "len": 13.0, "hull": "cobalt", "trim": "warmPlaster" },
+    { "id": "sail_06", "kind": "sailboat", "E": 2160, "N": 830, "yaw": 1.54, "len": 12.0, "hull": "warmPlaster", "trim": "portTeal" },
+    { "id": "sail_07", "kind": "sailboat", "E": 2160, "N": 790, "yaw": 1.58, "len": 13.5, "hull": "warmPlaster", "trim": "terracotta" },
+    { "id": "sail_08", "kind": "sailboat", "E": 2232, "N": 835, "yaw": -1.55, "len": 14.5, "hull": "warmPlaster", "trim": "cobalt" },
+    { "id": "sail_09", "kind": "sailboat", "E": 2232, "N": 792, "yaw": -1.52, "len": 12.5, "hull": "warmPlaster", "trim": "saffron" },
+    { "id": "sail_10", "kind": "sailboat", "E": 2278, "N": 765, "yaw": 0.15, "len": 15.0, "hull": "portTeal", "trim": "warmPlaster" },
+    { "id": "trawler_01", "kind": "trawler", "E": 2160, "N": 745, "yaw": 1.5, "len": 16.0, "hull": "cobalt", "trim": "terracotta" },
+    { "id": "trawler_02", "kind": "trawler", "E": 2232, "N": 745, "yaw": -1.55, "len": 16.5, "hull": "terracotta", "trim": "warmPlaster" },
+    { "id": "trawler_03", "kind": "trawler", "E": 2362, "N": 815, "yaw": 0.08, "len": 17.0, "hull": "portTeal", "trim": "saffron" },
+    { "id": "trawler_04", "kind": "trawler", "E": 2398, "N": 775, "yaw": 0.02, "len": 18.0, "hull": "cobalt", "trim": "warmPlaster" },
+    { "id": "cargo_barge_01", "kind": "barge", "E": 2480, "N": 785, "yaw": 0.0, "len": 28.0, "hull": "terracotta", "trim": "portTeal" },
+    { "id": "cargo_barge_02", "kind": "barge", "E": 2585, "N": 765, "yaw": 0.0, "len": 24.0, "hull": "cobalt", "trim": "saffron" },
+    { "id": "bay_yacht_01", "kind": "sailboat", "E": 2255, "N": 675, "yaw": 0.65, "len": 15.5, "hull": "warmPlaster", "trim": "portTeal" },
+    { "id": "bay_yacht_02", "kind": "sailboat", "E": 2375, "N": 670, "yaw": -0.55, "len": 14.5, "hull": "warmPlaster", "trim": "cobalt" }
+  ],
+  "plants": [
+    { "kind": "palm", "E": 2000, "N": 994, "scale": 1.15 },
+    { "kind": "palm", "E": 2038, "N": 994, "scale": 1.05 },
+    { "kind": "palm", "E": 2076, "N": 994, "scale": 1.2 },
+    { "kind": "palm", "E": 2114, "N": 994, "scale": 1.1 },
+    { "kind": "palm", "E": 2152, "N": 994, "scale": 1.18 },
+    { "kind": "palm", "E": 2190, "N": 994, "scale": 1.08 },
+    { "kind": "palm", "E": 2228, "N": 994, "scale": 1.22 },
+    { "kind": "palm", "E": 2266, "N": 994, "scale": 1.12 },
+    { "kind": "palm", "E": 2296, "N": 994, "scale": 1.25 },
+    { "kind": "palm", "E": 2334, "N": 994, "scale": 1.25 },
+    { "kind": "palm", "E": 2368, "N": 994, "scale": 1.14 },
+    { "kind": "palm", "E": 2406, "N": 994, "scale": 1.18 },
+    { "kind": "palm", "E": 2444, "N": 994, "scale": 1.06 },
+    { "kind": "palm", "E": 2482, "N": 994, "scale": 1.15 },
+    { "kind": "palm", "E": 2520, "N": 994, "scale": 1.1 },
+    { "kind": "palm", "E": 2558, "N": 994, "scale": 1.2 },
+    { "kind": "palm", "E": 2596, "N": 994, "scale": 1.12 },
+    { "kind": "palm", "E": 2630, "N": 994, "scale": 1.08 },
+    { "kind": "palm", "E": 2292, "N": 938, "scale": 1.05 },
+    { "kind": "palm", "E": 2338, "N": 938, "scale": 1.05 },
+    { "kind": "palm", "E": 2212, "N": 938, "scale": 0.98 },
+    { "kind": "palm", "E": 2130, "N": 938, "scale": 1.02 },
+    { "kind": "palm", "E": 2055, "N": 938, "scale": 1.0 },
+    { "kind": "pine", "E": 1995, "N": 1034, "scale": 1.15 },
+    { "kind": "pine", "E": 2055, "N": 1036, "scale": 1.25 },
+    { "kind": "pine", "E": 2125, "N": 1035, "scale": 1.1 },
+    { "kind": "pine", "E": 2205, "N": 1034, "scale": 1.2 },
+    { "kind": "pine", "E": 2280, "N": 1034, "scale": 1.15 },
+    { "kind": "pine", "E": 2355, "N": 1034, "scale": 1.22 },
+    { "kind": "pine", "E": 2430, "N": 1036, "scale": 1.12 },
+    { "kind": "pine", "E": 2510, "N": 1036, "scale": 1.2 },
+    { "kind": "pine", "E": 2590, "N": 1038, "scale": 1.18 },
+    { "kind": "olive", "E": 2015, "N": 942, "scale": 0.95 },
+    { "kind": "olive", "E": 2092, "N": 942, "scale": 0.92 },
+    { "kind": "olive", "E": 2170, "N": 942, "scale": 0.95 },
+    { "kind": "olive", "E": 2260, "N": 942, "scale": 0.95 },
+    { "kind": "olive", "E": 2368, "N": 942, "scale": 0.92 },
+    { "kind": "olive", "E": 2618, "N": 942, "scale": 0.95 }
+  ],
+  "npcs": [
+    { "id": "harbor_captain", "role": "Harbor Captain", "shirt": "#1c3f60", "pants": "#eae2d0", "speed": 1.45, "path": [[2315, 932], [2315, 770]] },
+    { "id": "harbor_officer_1", "role": "Harbor Officer", "shirt": "#188a92", "pants": "#283645", "speed": 1.5, "path": [[2210, 936], [2415, 936]] },
+    { "id": "harbor_officer_2", "role": "Customs Inspector", "shirt": "#188a92", "pants": "#283645", "speed": 1.35, "path": [[2380, 996], [2230, 996]] },
+    { "id": "dockworker_1", "role": "Cargo Loader", "shirt": "#d99b38", "pants": "#3c4b59", "speed": 1.6, "path": [[2445, 930], [2445, 800]] },
+    { "id": "dockworker_2", "role": "Crane Spotter", "shirt": "#d99b38", "pants": "#3c4b59", "speed": 1.4, "path": [[2565, 930], [2565, 825]] },
+    { "id": "dockworker_3", "role": "Freight Tally", "shirt": "#c9623b", "pants": "#3c4b59", "speed": 1.5, "path": [[2440, 940], [2575, 940]] },
+    { "id": "fisherman_1", "role": "Fisherman", "shirt": "#2e658f", "pants": "#6f5d49", "speed": 1.3, "path": [[2195, 926], [2195, 790]] },
+    { "id": "fisherman_2", "role": "Net Mender", "shirt": "#c75838", "pants": "#5c4d3e", "speed": 1.25, "path": [[2075, 926], [2075, 810]] },
+    { "id": "stroller_1", "role": "Promenade Visitor", "shirt": "#e8d5b2", "pants": "#4c6a7d", "speed": 1.4, "path": [[2030, 996], [2260, 996]] },
+    { "id": "stroller_2", "role": "Promenade Visitor", "shirt": "#d4736c", "pants": "#f0e7d8", "speed": 1.35, "path": [[2280, 996], [2530, 996]] },
+    { "id": "stroller_3", "role": "Pier Sightseer", "shirt": "#589e8c", "pants": "#e8decb", "speed": 1.25, "path": [[2309, 925], [2309, 768]] },
+    { "id": "stroller_4", "role": "Pier Sightseer", "shirt": "#e2b254", "pants": "#3b4c5e", "speed": 1.3, "path": [[2321, 768], [2321, 925]] },
+    { "id": "marina_sailor", "role": "Marina Sailor", "shirt": "#f2ece1", "pants": "#214466", "speed": 1.4, "path": [[2045, 936], [2190, 936]] },
+    { "id": "breakwater_walker", "role": "Beacon Keeper", "shirt": "#b85636", "pants": "#2f3d4c", "speed": 1.45, "path": [[2645, 920], [2630, 750], [2575, 670], [2440, 622]] }
+  ]
+}
