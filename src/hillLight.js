@@ -82,11 +82,12 @@ export function createAtmosphere(sun, hemi, fog, sky, sea, direction) {
   }
   function focus(point, range) {
     const aerial = smoothstep(range, 45, 515);
+    const wideAerial = smoothstep(range, 850, 2400);
     const vista = smoothstep(point.y, 40, 125) * (1 - aerial);
-    fog.near = lerp(-25, 400, aerial);
-    fog.far = lerp(lerp(340, 175, mood.z) + vista * 260, 1610, aerial);
-    sea.uFogNear.value = lerp(0, 460, aerial);
-    sea.uFogFar.value = lerp(lerp(370, 210, mood.z) + vista * 260, 1650, aerial);
+    fog.near = lerp(lerp(-25, 400, aerial), 1100, wideAerial);
+    fog.far = lerp(lerp(lerp(340, 175, mood.z) + vista * 260, 1610, aerial), 5200, wideAerial);
+    sea.uFogNear.value = lerp(lerp(0, 460, aerial), 1200, wideAerial);
+    sea.uFogFar.value = lerp(lerp(lerp(370, 210, mood.z) + vista * 260, 1650, aerial), 5400, wideAerial);
     // Snap in the light's orthographic plane to whole shadow texels.
     // Recompute the spacing when the player changes the quality preset.
     const { camera, mapSize } = sun.shadow;

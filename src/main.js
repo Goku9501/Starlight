@@ -24,6 +24,7 @@ import { installWheels } from './wheels.js';
 import { createPath, samplePath, seatVehicle } from './routes.js';
 import { createChunkedAssetPool, residentDetail, vehicleDetail, updateVisibility } from './lod.js';
 import { createChunkManager } from './chunks.js';
+import { createChunkedTerrainFromSource } from './terrainChunks.js';
 import { drawMaps } from './cartography.js';
 import { createPlayerController } from './player.js';
 import { createVehicleSystem, VEHICLE_SPECS } from './vehicles.js';
@@ -38,7 +39,6 @@ import {
   getTerrainHeight,
   sampleTerrain,
   build1kmTerrainMesh,
-  terrainTiles,
   buildHorizon,
   buildRiverAndCanals,
   createSkyDome,
@@ -112,7 +112,7 @@ container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 
-const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.25, 2800);
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.25, 7500);
 const initPreset = SECTOR_PRESETS[0];
 const initPosW = mapToWorld(...initPreset.mapPos);
 const initTgtW = mapToWorld(...initPreset.mapTarget);
@@ -140,7 +140,8 @@ const sea = createMediterraneanSea();
 scene.add(sea.mesh);
 
 const terrainSource = build1kmTerrainMesh();
-const terrainMesh = terrainTiles(terrainSource);
+const terrainChunks = createChunkedTerrainFromSource(terrainSource);
+const terrainMesh = terrainChunks.group;
 scene.add(terrainMesh, buildHorizon(terrainSource));
 
 const riverAndCanals = buildRiverAndCanals();
@@ -198,6 +199,7 @@ const nature = createNature();
 const visibility = [
     addVerges(scene, design, nature),
     grassland(scene, terrainSource, design, nature, sky.uniforms.uMood),
+    (cam, frustum) => terrainChunks.update(cam, frustum, controls.target),
   ],
   failed = new Set();
 if (infra.group.userData.signs?.length) {

@@ -596,9 +596,9 @@ export function buildRiverAndCanals() {
   return group;
 }
 
-/** Sunlit Mediterranean Sky Dome sized cleanly for 1km world */
-export function createSkyDome() {
-  const skyGeo = new THREE.SphereGeometry(2200, 32, 24);
+/** Sunlit Mediterranean Sky Dome sized cleanly for 5 km world views */
+export function createSkyDome(radius = 6500) {
+  const skyGeo = new THREE.SphereGeometry(radius, 32, 24);
   const uniforms = {
     uFogColor: { value: new THREE.Color() },
     uMood: { value: new THREE.Vector3() },
@@ -653,9 +653,14 @@ export function createSkyDome() {
   return { mesh, uniforms };
 }
 
-/** Animated Turquoise Mediterranean Sea surrounding the 1km peninsula */
-export function createMediterraneanSea() {
-  const seaGeo = new THREE.PlaneGeometry(3800, 3800, 140, 140);
+/** Animated Turquoise Mediterranean Sea sized for 5 km world horizon */
+export function createMediterraneanSea({
+  extent = 12000,
+  segments = 160,
+  depthOrigin = [-500, -500],
+  depthSize = 1000,
+} = {}) {
+  const seaGeo = new THREE.PlaneGeometry(extent, extent, segments, segments);
   seaGeo.rotateX(-Math.PI / 2);
 
   const uniforms = {
@@ -667,6 +672,8 @@ export function createMediterraneanSea() {
     uFogColor: { value: new THREE.Color('#d7e7ef') },
     uFogNear: { value: 460.0 },
     uFogFar: { value: 1650.0 },
+    uDepthOrigin: { value: new THREE.Vector2(depthOrigin[0], depthOrigin[1]) },
+    uDepthSize: { value: depthSize },
   };
 
   const shore = new Uint8Array((N + 1) ** 2);
@@ -705,10 +712,12 @@ export function createMediterraneanSea() {
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform vec2 uDepthOrigin;
+      uniform float uDepthSize;
       varying vec3 vWorldPos;
       void main() {
-        vec2 uv = vWorldPos.xz/1000.0 + 0.5;
-        float depth = texture2D(uDepth,uv).r;
+        vec2 uv = (vWorldPos.xz - uDepthOrigin) / uDepthSize;
+        float depth = texture2D(uDepth, clamp(uv, 0.0, 1.0)).r;
         float outer=smoothstep(.485,.56,max(abs(uv.x-.5),abs(uv.y-.5)));
         depth=mix(depth,1.,outer);
         float shallowMask = 1.-smoothstep(.22,1.15,depth);
