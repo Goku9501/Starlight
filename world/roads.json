@@ -198,9 +198,484 @@
     ]
   },
   "planned5km": {
-    "status": "pending-T2",
+    "status": "T2-implemented",
+    "sampleStepM": 8,
     "maxHighwayGradePct": 10,
     "maxLocalGradePct": 14,
-    "roads": []
+    "junctions": [
+      { "id": "J_WEST_HARBOR", "E": 1420, "N": 1180, "radius": 24 },
+      { "id": "J_HARBOR_WEST", "E": 1820, "N": 1020, "radius": 24 },
+      { "id": "J_HARBOR_EAST", "E": 2720, "N": 1060, "radius": 24 },
+      { "id": "J_OLDTOWN_EAST", "E": 3260, "N": 1080, "radius": 24 },
+      { "id": "J_OASIS_S", "E": 2800, "N": 1485, "radius": 22 },
+      { "id": "J_OASIS_W", "E": 2565, "N": 1720, "radius": 22 },
+      { "id": "J_OASIS_N", "E": 2800, "N": 1955, "radius": 22 },
+      { "id": "J_OASIS_E", "E": 3035, "N": 1720, "radius": 22 },
+      { "id": "J_DT_S", "E": 2700, "N": 2140, "radius": 26 },
+      { "id": "J_DT_SE", "E": 3060, "N": 2220, "radius": 26 },
+      { "id": "J_DT_NE", "E": 3040, "N": 2860, "radius": 26 },
+      { "id": "J_DT_N", "E": 2700, "N": 2900, "radius": 26 },
+      { "id": "J_DT_NW", "E": 2340, "N": 2820, "radius": 26 },
+      { "id": "J_DT_W", "E": 2280, "N": 2500, "radius": 26 },
+      { "id": "J_CANYON_MID", "E": 1960, "N": 1840, "radius": 22 },
+      { "id": "J_CANYON_NORTH", "E": 2080, "N": 2260, "radius": 22 },
+      { "id": "J_QUARRY_E", "E": 1440, "N": 2460, "radius": 24 },
+      { "id": "J_QUARRY_SE", "E": 1400, "N": 2020, "radius": 24 },
+      { "id": "J_QUARRY_S", "E": 1040, "N": 1840, "radius": 22 },
+      { "id": "J_QUARRY_N", "E": 1220, "N": 2860, "radius": 22 },
+      { "id": "J_WINDMESA", "E": 3840, "N": 1680, "radius": 22 },
+      { "id": "J_COAST_WIND", "E": 4340, "N": 1680, "radius": 24 },
+      { "id": "J_COAST_SALT", "E": 4260, "N": 3300, "radius": 24 },
+      { "id": "J_SALT_WEST", "E": 3460, "N": 3040, "radius": 22 },
+      { "id": "J_OLIVE_NORTH", "E": 3120, "N": 4440, "radius": 24 },
+      { "id": "J_OLIVE_WEST_MID", "E": 2640, "N": 4340, "radius": 22 },
+      { "id": "J_SOLAR_HUB", "E": 1340, "N": 3720, "radius": 24 },
+      { "id": "J_OBS_SWITCH_MID", "E": 1140, "N": 4360, "radius": 22 },
+      { "id": "J_OBS_SUMMIT", "E": 620, "N": 4600, "radius": 20 },
+      { "id": "J_LIGHTHOUSE_MAIN", "E": 660, "N": 440, "radius": 18 }
+    ],
+    "roads": [
+      {
+        "id": "ochre_coastal_highway",
+        "name": "Ochre Coastal Highway",
+        "class": "highway",
+        "surface": "asphalt",
+        "width": 11,
+        "color": "#5d5852",
+        "speedLimitKmh": 80,
+        "closed": false,
+        "controls": [
+          [3260, 1080],
+          [3440, 1180],
+          [3640, 1280],
+          [3920, 1240],
+          [4200, 1340],
+          [4340, 1680],
+          [4320, 2120],
+          [4320, 2660],
+          [4260, 3300],
+          [4360, 3860],
+          [4280, 4380],
+          [4160, 4740],
+          [3720, 4760],
+          [3360, 4600],
+          [3120, 4440]
+        ]
+      },
+      {
+        "id": "harbor_oldtown_promenade",
+        "name": "Harbor & Old Town Promenade",
+        "class": "arterial",
+        "surface": "asphalt",
+        "width": 10.5,
+        "color": "#6b665f",
+        "speedLimitKmh": 55,
+        "closed": false,
+        "controls": [
+          [1420, 1180],
+          [1620, 1060],
+          [1820, 1020],
+          [2060, 1015],
+          [2310, 1015],
+          [2540, 1020],
+          [2720, 1060],
+          [2980, 1065],
+          [3260, 1080]
+        ]
+      },
+      {
+        "id": "downtown_ring_road",
+        "name": "Downtown Ring Road",
+        "class": "arterial",
+        "surface": "asphalt",
+        "width": 10.5,
+        "color": "#585553",
+        "speedLimitKmh": 55,
+        "closed": true,
+        "controls": [
+          [2700, 2140],
+          [3060, 2220],
+          [3140, 2520],
+          [3040, 2860],
+          [2700, 2900],
+          [2340, 2820],
+          [2280, 2500],
+          [2380, 2200]
+        ]
+      },
+      {
+        "id": "oasis_market_ring",
+        "name": "Oasis Market Circular Boulevard",
+        "class": "local",
+        "surface": "paving",
+        "width": 8.5,
+        "color": "#9b8568",
+        "speedLimitKmh": 40,
+        "closed": true,
+        "controls": [
+          [2800, 1485],
+          [2966, 1554],
+          [3035, 1720],
+          [2966, 1886],
+          [2800, 1955],
+          [2634, 1886],
+          [2565, 1720],
+          [2634, 1554]
+        ]
+      },
+      {
+        "id": "harbor_oasis_spine",
+        "name": "Old Town & Oasis Avenue",
+        "class": "arterial",
+        "surface": "asphalt",
+        "width": 9.5,
+        "color": "#6f6960",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [2720, 1060],
+          [2750, 1210],
+          [2780, 1350],
+          [2800, 1485]
+        ]
+      },
+      {
+        "id": "oasis_downtown_arterial",
+        "name": "Oasis to Downtown Ascent",
+        "class": "arterial",
+        "surface": "asphalt",
+        "width": 9.5,
+        "color": "#6a645d",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [2800, 1955],
+          [2640, 1995],
+          [2515, 2075],
+          [2590, 2145],
+          [2700, 2140]
+        ]
+      },
+      {
+        "id": "canyon_gorge_arterial",
+        "name": "Canyon Workshop Gorge Road",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 8.5,
+        "color": "#7b6d5d",
+        "speedLimitKmh": 55,
+        "closed": false,
+        "controls": [
+          [1820, 1020],
+          [1810, 1280],
+          [1860, 1560],
+          [1960, 1840],
+          [2020, 2060],
+          [2080, 2260],
+          [2170, 2410],
+          [2280, 2500]
+        ]
+      },
+      {
+        "id": "canyon_oasis_link",
+        "name": "Canyon to Oasis Connector",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 8,
+        "color": "#7f705e",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [1960, 1840],
+          [2140, 1820],
+          [2350, 1770],
+          [2565, 1720]
+        ]
+      },
+      {
+        "id": "quarry_rim_loop",
+        "name": "Red-Rock Quarry Rim Circuit",
+        "class": "industrial",
+        "surface": "gravel",
+        "width": 8.5,
+        "color": "#9b6446",
+        "speedLimitKmh": 45,
+        "closed": true,
+        "controls": [
+          [1440, 2460],
+          [1380, 2720],
+          [1220, 2860],
+          [820, 3000],
+          [400, 2840],
+          [240, 2460],
+          [340, 2040],
+          [660, 1840],
+          [1040, 1840],
+          [1400, 2020],
+          [1460, 2240]
+        ]
+      },
+      {
+        "id": "quarry_east_link",
+        "name": "Quarry East Haul Approach",
+        "class": "industrial",
+        "surface": "gravel",
+        "width": 8.5,
+        "color": "#956144",
+        "speedLimitKmh": 45,
+        "closed": false,
+        "controls": [
+          [2080, 2260],
+          [1840, 2360],
+          [1640, 2430],
+          [1440, 2460]
+        ]
+      },
+      {
+        "id": "quarry_south_link",
+        "name": "Quarry to West Harbor Road",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 8.5,
+        "color": "#806f5d",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [1400, 2020],
+          [1460, 1720],
+          [1470, 1440],
+          [1420, 1180]
+        ]
+      },
+      {
+        "id": "quarry_pit_spiral",
+        "name": "Quarry Terraced Pit Haulway",
+        "class": "industrial",
+        "surface": "gravel",
+        "width": 7.5,
+        "color": "#a86944",
+        "speedLimitKmh": 35,
+        "closed": false,
+        "controls": [
+          [1040, 1840],
+          [760, 1960],
+          [490, 2180],
+          [460, 2490],
+          [660, 2700],
+          [880, 2540],
+          [1030, 2390],
+          [1160, 2240],
+          [1280, 2120],
+          [1400, 2020]
+        ]
+      },
+      {
+        "id": "quarry_solar_link",
+        "name": "Quarry to Solar Basin Link",
+        "class": "local",
+        "surface": "gravel",
+        "width": 7.5,
+        "color": "#a47a52",
+        "speedLimitKmh": 45,
+        "closed": false,
+        "controls": [
+          [1220, 2860],
+          [1170, 3160],
+          [1220, 3460],
+          [1340, 3720]
+        ]
+      },
+      {
+        "id": "lighthouse_south_causeway",
+        "name": "Lighthouse South Causeway & Bridge",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 8,
+        "color": "#77726b",
+        "speedLimitKmh": 55,
+        "closed": false,
+        "controls": [
+          [1420, 1180],
+          [1240, 990],
+          [1040, 800],
+          [840, 610],
+          [660, 440]
+        ]
+      },
+      {
+        "id": "lighthouse_north_loop",
+        "name": "Archipelago North Island Bridge Loop",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 7.5,
+        "color": "#7a746c",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [660, 440],
+          [510, 560],
+          [380, 740],
+          [340, 900],
+          [430, 1160],
+          [580, 1460],
+          [840, 1520],
+          [1140, 1440],
+          [1420, 1180]
+        ]
+      },
+      {
+        "id": "wind_mesa_arterial",
+        "name": "Wind-Mesa Highlands Arterial",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 8.5,
+        "color": "#787063",
+        "speedLimitKmh": 60,
+        "closed": false,
+        "controls": [
+          [3060, 2220],
+          [3260, 2060],
+          [3500, 1880],
+          [3840, 1680],
+          [3820, 1980],
+          [4000, 2120],
+          [4180, 1940],
+          [4340, 1680]
+        ]
+      },
+      {
+        "id": "oasis_windmesa_link",
+        "name": "Oasis to Wind-Mesa Bridge Road",
+        "class": "local",
+        "surface": "asphalt",
+        "width": 7.5,
+        "color": "#857966",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [3035, 1720],
+          [3280, 1660],
+          [3560, 1640],
+          [3840, 1680]
+        ]
+      },
+      {
+        "id": "salt_flats_causeway",
+        "name": "Salt Flats & Wind Coast Causeway",
+        "class": "collector",
+        "surface": "asphalt",
+        "width": 9,
+        "color": "#858077",
+        "speedLimitKmh": 65,
+        "closed": false,
+        "controls": [
+          [3040, 2860],
+          [3260, 2950],
+          [3460, 3040],
+          [3740, 3170],
+          [4010, 3260],
+          [4260, 3300]
+        ]
+      },
+      {
+        "id": "olive_west_arterial",
+        "name": "Terraced Olive Valleys West Road",
+        "class": "local",
+        "surface": "asphalt",
+        "width": 8.5,
+        "color": "#8d7c60",
+        "speedLimitKmh": 55,
+        "closed": false,
+        "controls": [
+          [2700, 2900],
+          [2630, 3260],
+          [2560, 3660],
+          [2560, 4040],
+          [2640, 4340],
+          [2820, 4560],
+          [3000, 4520],
+          [3120, 4440]
+        ]
+      },
+      {
+        "id": "olive_east_ridge",
+        "name": "Olive Valleys East Village Lane",
+        "class": "local",
+        "surface": "gravel",
+        "width": 7.5,
+        "color": "#9c8762",
+        "speedLimitKmh": 50,
+        "closed": false,
+        "controls": [
+          [3120, 4440],
+          [3340, 4180],
+          [3520, 3860],
+          [3620, 3520],
+          [3560, 3240],
+          [3460, 3040]
+        ]
+      },
+      {
+        "id": "solar_observatory_switchback",
+        "name": "Solar Basin & Observatory Switchback",
+        "class": "switchback",
+        "surface": "gravel",
+        "width": 8,
+        "color": "#a2825e",
+        "speedLimitKmh": 45,
+        "closed": false,
+        "controls": [
+          [2340, 2820],
+          [2020, 3100],
+          [1680, 3420],
+          [1340, 3720],
+          [1020, 3960],
+          [640, 4040],
+          [420, 4120],
+          [580, 4220],
+          [980, 4250],
+          [1140, 4360],
+          [960, 4440],
+          [540, 4420],
+          [380, 4520],
+          [620, 4600]
+        ]
+      },
+      {
+        "id": "observatory_summit_loop",
+        "name": "Observatory Peak Dome Loop",
+        "class": "local",
+        "surface": "asphalt",
+        "width": 7.5,
+        "color": "#877f73",
+        "speedLimitKmh": 35,
+        "closed": true,
+        "controls": [
+          [620, 4600],
+          [660, 4670],
+          [745, 4675],
+          [785, 4600],
+          [745, 4525],
+          [660, 4530]
+        ]
+      },
+      {
+        "id": "observatory_east_pass",
+        "name": "Observatory to Olive Valleys Pass",
+        "class": "switchback",
+        "surface": "gravel",
+        "width": 7.5,
+        "color": "#9e815c",
+        "speedLimitKmh": 45,
+        "closed": false,
+        "controls": [
+          [1140, 4360],
+          [1480, 4390],
+          [1860, 4420],
+          [2260, 4390],
+          [2640, 4340]
+        ]
+      }
+    ]
   }
 }

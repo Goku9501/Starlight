@@ -472,7 +472,29 @@ export function createStreamingTerrain({
       metalness: 0.02,
     });
 
-  const farMesh = buildFarTerrainMesh({ worldSize, cellStepM: 40, sampleFn, material: sharedMat });
+  const farCutout = {
+    focus: { value: new THREE.Vector2(1e6, 1e6) },
+    innerR: { value: Math.max(0, visibleRadius - 140) },
+  };
+  const farMat = sharedMat.clone();
+  farMat.customProgramCacheKey = () => 'aurelia-far-terrain-cutout';
+  farMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uFarFocus = farCutout.focus;
+    shader.uniforms.uFarInnerR = farCutout.innerR;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFarWorldXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFarWorldXZ = position.xz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec2 uFarFocus;\nuniform float uFarInnerR;\nvarying vec2 vFarWorldXZ;',
+      )
+      .replace(
+        '#include <clipping_planes_fragment>',
+        'if (distance(vFarWorldXZ, uFarFocus) < uFarInnerR) discard;\n#include <clipping_planes_fragment>',
+      );
+  };
+  const farMesh = buildFarTerrainMesh({ worldSize, cellStepM: 40, sampleFn, material: farMat });
   group.add(farMesh);
 
   const live = new Map();
@@ -486,6 +508,7 @@ export function createStreamingTerrain({
   }
 
   function update(focusX, focusZ) {
+    farCutout.focus.value.set(focusX, focusZ);
     const keep = new Set();
     const minCx = Math.max(0, Math.floor((focusX + halfWorld - visibleRadius) / chunkSize));
     const maxCx = Math.min(chunksPerAxis - 1, Math.floor((focusX + halfWorld + visibleRadius) / chunkSize));

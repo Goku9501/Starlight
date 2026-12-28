@@ -86,10 +86,17 @@ function lerpRgb(out, a, b, t) {
   out[2] = a[2] + (b[2] - a[2]) * t;
 }
 
+let roadGrader = null;
+
+/** Register a fast O(1) spatial-grid roadbed grader called by sampleTerrain5km(). */
+export function register5kmRoadGrader(fn) {
+  roadGrader = fn;
+}
+
 /**
- * Sample 5 km terrain elevation, biome, masks, and linear-friendly RGB color at Three.js (wx, wz).
+ * Sample raw ungraded 5 km terrain elevation, biome, masks, and linear RGB color at Three.js (wx, wz).
  */
-export function sampleTerrain5km(wx, wz) {
+export function sampleRawTerrain5km(wx, wz) {
   const { E, N } = worldToMap5km(wx, wz);
 
   // 1. Mainland coastline SDF with organic coastal noise along open ocean borders
@@ -348,6 +355,28 @@ export function sampleTerrain5km(wx, wz) {
     color,
     masks: { quarryMask, saltMask, oasisMask, oliveMask, solarMask, windMesaMask, islandMask, riverMask },
   };
+}
+
+/**
+ * Sample final 5 km terrain elevation & color, including smooth cut-and-fill grading under 5 km roadbeds.
+ */
+export function sampleTerrain5km(wx, wz) {
+  const res = sampleRawTerrain5km(wx, wz);
+  if (roadGrader) {
+    const { E, N } = worldToMap5km(wx, wz);
+    const g = roadGrader(E, N, res.y);
+    if (g && g.weight > 0.001) {
+      res.y = mix(res.y, g.targetY, g.weight);
+      if (g.shoulder > 0.01 && res.y > 0.5) {
+        lerpRgb(res.color, res.color, PAL.cliff, g.shoulder * 0.28);
+      }
+    }
+  }
+  return res;
+}
+
+export function getRawTerrainHeight5km(wx, wz) {
+  return sampleRawTerrain5km(wx, wz).y;
 }
 
 export function getTerrainHeight5km(wx, wz) {

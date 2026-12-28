@@ -19,6 +19,12 @@ import {
 import { createSkyDome, createMediterraneanSea, createLightingSystem, createTerrainDetailTexture } from './terrain.js';
 import { createStreamingTerrain } from './terrainChunks.js';
 import { sampleTerrain5km, getTerrainHeight5km, build5kmSeaDepthTexture, PRESETS_5KM } from './terrain5km.js';
+import {
+  init5kmRoadNetwork,
+  build5kmRoadNetworkMeshes,
+  draw5kmRoadsOnCanvas,
+  get5kmRoadStats,
+} from './roads5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -58,6 +64,10 @@ export function boot5kmWorld() {
   controls.maxDistance = 8500;
   controls.update();
 
+  // Compile 5 km smooth spline road network and register cut-and-fill terrain grading BEFORE terrain build
+  init5kmRoadNetwork();
+  const roadStats = get5kmRoadStats();
+
   // Sky, 18 km Sea with baked 5 km shoreline depth map, and Lighting
   const sky = createSkyDome(12000);
   scene.add(sky.mesh);
@@ -93,6 +103,10 @@ export function boot5kmWorld() {
     material: terrainMat,
   });
   scene.add(terrain.group);
+
+  // 5 km Smooth Spline Road Network (asphalt, paving, gravel, 30 junctions & bridges in 5 draws)
+  const roadGroup = build5kmRoadNetworkMeshes();
+  scene.add(roadGroup);
 
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
@@ -154,6 +168,8 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
+  // Draw 5 km spline road network & junctions onto map canvas
+  draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
   mctx.strokeStyle = '#fff3d6';
@@ -178,11 +194,13 @@ export function boot5kmWorld() {
   }
 
   // Update UI badges & 12 district fast-travel buttons
-  document.title = 'Aurelia — 5 km × 5 km Terrain (Stage T1)';
+  document.title = 'Aurelia — 5 km × 5 km World (Stage T2 Roads)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T1 TERRAIN)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T2 ROADS)';
   const statsEl = document.getElementById('world-stats');
-  if (statsEl) statsEl.textContent = '400 Chunks (250 m) · 12 Districts · SE Legacy Block (4–5km E, 0–1km N)';
+  if (statsEl) {
+    statsEl.textContent = `${roadStats.roadCount} Roads (${roadStats.totalLengthKm} km) · ${roadStats.junctionCount} Junctions · 400 Chunks (250 m)`;
+  }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
   const todSlider = document.getElementById('tod-slider');
@@ -282,6 +300,7 @@ export function boot5kmWorld() {
       triangles: renderer.info.render.triangles,
       liveChunks: terrain.live.size,
       bounds,
+      roadStats,
       modalZoom: modalView.state().zoom,
     }),
   };
