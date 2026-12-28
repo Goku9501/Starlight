@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { walkAround } from './footpaths.js';
+import { detourSteps } from './footpaths.js';
 import { ROAD_NETWORK } from './routes.js';
 
 const { smoothstep, clamp, damp } = T.MathUtils;
@@ -184,24 +184,28 @@ function network(people, physics, hour) {
   }
   // Validate links lazily, excluding moving actors. A queue at the crossing
   // must never permanently disconnect a sidewalk. Cache the result both ways.
-  function pass(a, { segment, to }) {
-    if (segment.checked) return segment.clear;
-    segment.checked = true;
+  function* pass(a, { segment, to }) {
     const count = Math.ceil(a.p.distanceTo(to.p) / 0.36);
     const sample = vec();
     let y = a.p.y;
     for (let j = 1; j <= count; j++) {
+      yield;
+      // A second walker may have completed the same link in the meantime.
+      if (segment.checked) return segment.clear;
       sample.lerpVectors(a.p, to.p, j / count);
       const floor = physics.safe(sample.x, sample.z, y, null, 0.26, true);
-      if (!floor || Math.abs(y - floor.y) > 0.43 || Math.abs(sample.y - floor.y) > 0.58)
+      if (!floor || Math.abs(y - floor.y) > 0.43 || Math.abs(sample.y - floor.y) > 0.58) {
+        segment.checked = true;
         return (segment.clear = false);
+      }
       y = floor.y;
     }
+    segment.checked = true;
     return (segment.clear = Math.abs(y - to.p.y) < 0.39);
   }
   // Dijkstra over verified edges. Penalize previously visited and congested
   // destinations. Each resident has a different, repeatable set of preferences.
-  function plan(w, time) {
+  function* plan(w, time) {
     const from = w.at,
       dist = new Map([[from, 0]]),
       prev = new Map(),
@@ -223,6 +227,7 @@ function network(people, physics, hour) {
     let best = -1,
       goal;
     while (open.length) {
+      yield;
       let k = 0;
       for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[k])) k = i;
       const a = open.splice(k, 1)[0],
@@ -244,7 +249,8 @@ function network(people, physics, hour) {
       for (const e of a.links) {
         if ((w.avoid.get(e.to) || 0) > time) continue;
         const d = cost + e.d;
-        if (d > range || d >= (dist.get(e.to) ?? Infinity) || !pass(a, e)) continue;
+        if (d > range || d >= (dist.get(e.to) ?? Infinity)) continue;
+        if (!(e.segment.checked ? e.segment.clear : yield* pass(a, e))) continue;
         dist.set(e.to, d);
         prev.set(e.to, a);
         if (!open.includes(e.to)) open.push(e.to);
@@ -312,19 +318,29 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
   function risk(w, car, yaw, speed, width, length) {
     const pos = w.obj.position;
     offset.subVectors(pos, car.position);
-    if (Math.abs(offset.y) > 2.1 || Math.abs(speed) < 1.4) return false;
+    if (Math.abs(offset.y) > 2.1) return false;
     const s = Math.sin(yaw),
       c = Math.cos(yaw);
     const along = (offset.x * s + offset.z * c) * Math.sign(speed) - length;
     const side = offset.x * c - offset.z * s;
-    if (along < -0.45 || along > Math.abs(speed) * 1.18 + 1.2 || Math.abs(side) > width + 1) return false;
+    // A rotated walker's corners extend beyond its circular walking radius.
+    // Clear the side of a stopped car too, or neither actor can move again.
+    const beside = Math.abs(side) < width + 0.61 && Math.abs(offset.x * s + offset.z * c) < length + 0.62;
+    if (
+      !beside &&
+      (Math.abs(speed) < 1.4 || along < -0.45 || along > Math.abs(speed) * 1.18 + 1.2 || Math.abs(side) > width + 1)
+    ) return false;
     // Don't flee a car on the other side of a wall or balustrade.
     if (!canSee(pos, car.position)) return false;
     const sign = Math.sign(side) || 1;
-    for (const k of [sign, -sign]) {
+    // On narrow paths the preferred landing can be outside a railing.
+    // Try a closer shoulder that still clears the vehicle's footprint.
+    for (const k of [sign, -sign, sign * 2, -sign * 2]) {
+      const direction = Math.sign(k);
+      if (beside && direction !== sign) continue;
       const p = vec()
-        .set(c * k, 0, -s * k)
-        .multiplyScalar(width + 1.25 - side * k)
+        .set(c * direction, 0, -s * direction)
+        .multiplyScalar(width + (Math.abs(k) === 1 ? 1.25 : 0.68) - side * direction)
         .add(pos);
       if (!safe(w, p)) continue;
       w.detour = p;
@@ -337,16 +353,66 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
     }
     return false;
   }
+  // Share one CPU budget across the population, with fair turns for both
+  // long journeys and short detours. Keep the current path until a result is
+  // complete and discard work obsoleted by a moving obstacle or a dodge.
+  const jobs = [];
+  function schedule(w, task) {
+    w.searching = true;
+    jobs.push({ w, task });
+  }
+  function runJobs() {
+    if (!jobs.length) return;
+    const end = performance.now() + 1.65;
+    let steps = 256;
+    do {
+      const job = jobs.shift();
+      if (job.task.next().done) job.w.searching = false;
+      else jobs.push(job);
+    } while (jobs.length && --steps && performance.now() < end);
+  }
+  function* bypass(w, hero) {
+    const goal = w.route[0],
+      origin = w.obj.position.clone();
+    const route = yield* detourSteps(physics, w.obj, goal.p, hero);
+    if (w.route[0] !== goal || w.detour || w.escape || w.obj.position.distanceToSquared(origin) > 0.09)
+      return;
+    if (route) {
+      w.bypass = route;
+      w.reroutes++;
+    } else if (w.at !== goal && w.at.links.length > 1) {
+      w.avoid.set(goal, time + 7);
+      w.bypass.length = 0;
+      w.route = [w.at];
+      w.reroutes++;
+    }
+  }
+  function blocked(w, p, hero, heroGap) {
+    return (
+      physics.occupied(p.x, p.y, p.z, 0.33, w.obj) ||
+      (hero &&
+        Math.abs(hero.position.y - p.y) < 2 &&
+        Math.hypot(hero.position.x - p.x, hero.position.z - p.z) < Math.min(0.78, heroGap - 0.000001))
+    );
+  }
+  const poseState = { work: false },
+    heroInfo = {};
+  const stance = vec();
+  let stanceSin = 0,
+    stanceCos = 1;
+  function floor(x, z) {
+    return (
+      physics.ground(
+        stance.x + stanceCos * x + stanceSin * z,
+        stance.z - stanceSin * x + stanceCos * z,
+        stance.y,
+        0.28,
+      ) - stance.y
+    );
+  }
   function tick(w, dt, hero, car) {
     const pos = w.obj.position;
-    if (!w.route.length) graph.plan(w, time);
-    if (!w.route.length) {
-      // On an isolated loop wait briefly, then retry the previously blocked link.
-      w.pace = 0;
-      w.action = 'yielding';
-      w.pose(dt, 0);
-      return;
-    }
+    if (!w.route.length && !w.searching) schedule(w, graph.plan(w, time));
     if (
       w.partner &&
       (w.rest <= 0 || w.partner.rest <= 0 || w.partner.obj.position.distanceToSquared(pos) > 7)
@@ -405,7 +471,7 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
     // outward step is still legal, so neither actor can trap the other.
     const heroGap = hero ? Math.hypot(hero.position.x - pos.x, hero.position.z - pos.z) : Infinity;
     if (hero && !car && !w.escape && !w.detour && heroGap < 2.85 && canSee(pos, hero.position)) {
-      const { yaw, speed: approach } = player.getInfo();
+      const { yaw, speed: approach } = player.getInfo(heroInfo);
       const sx = Math.sin(yaw),
         cz = Math.cos(yaw);
       const dx = pos.x - hero.position.x,
@@ -427,6 +493,13 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
       }
     }
     if (!w.detour || w.escape) w.stepAside = false;
+    // Traffic and sidestep reactions must remain immediate while waiting on a path.
+    if (!w.route.length && !w.detour) {
+      w.pace = 0;
+      w.action = 'yielding';
+      w.pose(dt, 0);
+      return;
+    }
     const target = w.detour || w.bypass[0] || w.route[0].p;
     let gaze = 0,
       watch = false;
@@ -471,34 +544,18 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
         w.action = w.partner ? 'chatting' : 'greeting';
       }
     }
-    const blocked = (p) =>
-      physics.occupied(p.x, p.y, p.z, 0.33, w.obj) ||
-      (hero &&
-        Math.abs(hero.position.y - p.y) < 2 &&
-        Math.hypot(hero.position.x - p.x, hero.position.z - p.z) < Math.min(0.78, heroGap - 0.000001));
     next.copy(pos).addScaledVector(dir, Math.min(0.52, left));
-    if (speed && blocked(next)) {
+    if (speed && blocked(w, next, hero, heroGap)) {
       w.blocked += dt;
       speed = 0;
       w.action = 'yielding';
       if (w.blocked > 0.4 + (w.person % 5) * 0.08) {
         w.blocked = 0;
         if (w.detour) w.detour = null;
-        else if (time >= w.nextSearch && time !== lastPlan) {
+        else if (!w.searching && time >= w.nextSearch && time !== lastPlan) {
           lastPlan = time;
           w.nextSearch = time + 1.35;
-          const route = walkAround(physics, w.obj, w.route[0].p, hero);
-          if (route) {
-            w.bypass = route;
-            w.reroutes++;
-          } else if (w.at !== w.route[0] && w.at.links.length > 1) {
-            // Temporary cost only for this resident. A stationary vehicle
-            // shouldn't permanently disconnect the district for everyone.
-            w.avoid.set(w.route[0], time + 7);
-            w.bypass.length = 0;
-            w.route = [w.at];
-            w.reroutes++;
-          }
+          schedule(w, bypass(w, hero));
         }
       }
     } else w.blocked = 0;
@@ -511,7 +568,7 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
       const y = physics.ground(next.x, next.z, pos.y);
       next.y = y;
       if (
-        !blocked(next) &&
+        !blocked(w, next, hero, heroGap) &&
         Math.abs(y - pos.y) < 0.44 &&
         !physics.wet(next.x, next.z, y) &&
         physics.distance(
@@ -528,15 +585,15 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
       } else {
         w.pace = 0;
         if (w.detour) w.detour = null;
-        else if (!blocked(next)) {
+        else if (!blocked(w, next, hero, heroGap)) {
           // Rejoin the last junction after a failed detour.
           w.bypass.length = 0;
-          if (w.route[0] !== w.at) w.route.unshift(w.at);
+          if (w.route.length && w.route[0] !== w.at) w.route.unshift(w.at);
         }
       }
     }
     w.stall = w.pace < 0.05 && !w.rest ? w.stall + dt : 0;
-    if (w.stall > 2.6 && w.at !== w.route[0]) {
+    if (w.stall > 2.6 && w.route.length && w.at !== w.route[0]) {
       w.stall = 0;
       w.detour = null;
       w.bypass.length = 0;
@@ -554,10 +611,13 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
       }
     }
     w.obj.rotation.y += turn * (1 - Math.exp(-w.turnSpeed * dt));
-    const c = Math.cos(w.obj.rotation.y),
-      s = Math.sin(w.obj.rotation.y);
     const nearby = hero && pos.distanceToSquared(hero.position) < 18 * 18;
-    const floor = (x, z) => physics.ground(pos.x + c * x + s * z, pos.z - s * x + c * z, pos.y, 0.28) - pos.y;
+    if (nearby) {
+      stance.copy(pos);
+      stanceCos = Math.cos(w.obj.rotation.y);
+      stanceSin = Math.sin(w.obj.rotation.y);
+    }
+    poseState.work = w.action === 'working';
     w.pose(
       dt,
       dt ? moved / dt : 0,
@@ -571,7 +631,7 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
         : w.action === 'chatting'
           ? 0.6 + 0.4 * Math.sin(time * 3.2 + w.person)
           : 0,
-      { work: w.action === 'working' },
+      poseState,
     );
   }
   return {
@@ -579,6 +639,7 @@ export function createCitizens(actors, physics, player, fleet, hour = () => 10.5
     greet,
     update(dt) {
       time += dt;
+      runJobs();
       const car = fleet.getActiveVehicle(),
         hero = player.isActive() ? (car?.root ?? player.root) : null;
       for (const w of people) tick(w, dt, hero, car);

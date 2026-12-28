@@ -3,8 +3,17 @@ import * as T from 'three';
 // Short-range A* around a parked car, a crowd or the end of a railing.
 // Each expansion checks the floor, actors, water and the wall between cells.
 // Cap the search and use a cooldown so a blocked lane cannot monopolize a frame.
-export function walkAround(physics, actor, goal, hero) {
-  const start = actor.position;
+export function walkAround(...args) {
+  const search = detourSteps(...args);
+  let result;
+  do result = search.next();
+  while (!result.done);
+  return result.value;
+}
+
+// Snapshot the start because searching can span multiple simulation ticks.
+export function* detourSteps(physics, actor, goal, hero) {
+  const start = actor.position.clone();
   const step = 0.66;
   const target = goal.clone().sub(start);
   target.y = 0;
@@ -52,6 +61,10 @@ export function walkAround(physics, actor, goal, hero) {
       return route;
     }
     for (let x = -1; x <= 1; x++)
-      for (let z = -1; z <= 1; z++) if (x || z) add(current.x + x, current.z + z, current);
+      for (let z = -1; z <= 1; z++)
+        if (x || z) {
+          add(current.x + x, current.z + z, current);
+          yield;
+        }
   }
 }

@@ -1,0 +1,29 @@
+{
+  viewport: { width: 1280, height: 832 },
+  deviceScaleFactor: 2,
+  browser: '151.0.7922.34',
+  routes: { town: [ 472, 190, 1.73 ], country: [ 868, 604, 12 ] },
+  gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)',
+  timer: true
+}
+town-normal-first 60.00 fps, 0 slow frames, peak ms 20.90000000037253
+town-capture-first 60.00 fps, 0 slow frames, peak ms 19.299999999813735
+country-normal-first 60.00 fps, 0 slow frames, peak ms 18.59999999962747
+country-capture-first 60.00 fps, 0 slow frames, peak ms 18.59999999962747
+town-capture-second 60.01 fps, 0 slow frames, peak ms 19
+town-normal-second 60.00 fps, 0 slow frames, peak ms 19.700000000186265
+country-capture-second 59.99 fps, 0 slow frames, peak ms 20
+country-normal-second 59.99 fps, 0 slow frames, peak ms 19.100000000558794
+town-normal-profile 60.01 fps, 0 slow frames, peak ms 18.40000000037253
+town-capture-profile 60.01 fps, 0 slow frames, peak ms 18.799999999813735
+country-normal-profile 59.99 fps, 0 slow frames, peak ms 18.600000000558794
+country-capture-profile 60.01 fps, 0 slow frames, peak ms 18.899999999441206
+Verified 96 meter windows across 5814 frames
+┌─────────┬───────────────────┬────────┬───────┬──────────┬────────┬──────┬───────┬────────┬──────────────────┬───────┬───────────┬───────────┐
+│ (index) │ name              │ frames │ fps   │ minMeter │ meanMs │ p95  │ worst │ over33 │ citizensOverHalf │ calls │ triangles │ gpuMedian │
+├─────────┼───────────────────┼────────┼───────┼──────────┼────────┼──────┼───────┼────────┼──────────────────┼───────┼───────────┼───────────┤
+│ 0       │ 'town-normal'     │ 967    │ 60    │ 60       │ 16.67  │ 17.7 │ 20.9  │ 0      │ 0                │ 623   │ 1754529   │ '10.57'   │
+│ 1       │ 'town-capture'    │ 971    │ 60    │ 60       │ 16.67  │ 17.5 │ 19.3  │ 0      │ 0                │ 600   │ 1753580   │ '7.60'    │
+│ 2       │ 'country-normal'  │ 970    │ 60    │ 60       │ 16.67  │ 17.6 │ 19.1  │ 0      │ 0                │ 165   │ 708330    │ '6.44'    │
+│ 3       │ 'country-capture' │ 966    │ 59.99 │ 60       │ 16.67  │ 17.8 │ 20    │ 0      │ 0                │ 194   │ 703267    │ '6.17'    │
+└─────────┴───────────────────┴────────┴───────┴──────────┴────────┴──────┴───────┴────────┴──────────────────┴───────┴───────────┴───────────┘

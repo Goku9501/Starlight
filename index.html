@@ -9,6 +9,7 @@
     {
       "imports": {
         "three": "./node_modules/three/build/three.module.js",
+        "three-mesh-bvh": "./node_modules/three-mesh-bvh/build/index.module.js",
         "three/addons/": "./node_modules/three/examples/jsm/"
       }
     }
@@ -80,7 +81,15 @@
       </section>
 
       <details class="sound-panel">
-        <summary>Sound &amp; recording</summary>
+        <summary>Graphics, sound &amp; recording</summary>
+        <label>Graphics quality
+          <select id="quality">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high" selected>High</option>
+          </select>
+        </label>
+        <label>Automatic resolution<input type="checkbox" id="auto-resolution" checked></label>
         <label>Effects<input data-bus="effects" type="range" value="65" /></label>
         <label>Vehicles<input data-bus="vehicles" type="range" value="58" /></label>
         <label>Ambience<input data-bus="ambience" type="range" value="55" /></label>

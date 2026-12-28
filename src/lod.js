@@ -1,9 +1,10 @@
 import * as T from 'three';
+import { graphics } from './quality.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Vertex clustering for distance meshes. Use one representative per cell so
 // skin indices, UVs and normalized vertex colors stay paired with the vertex.
-function decimate(geo, cell, representatives) {
+function decimate(geo, cell, representatives, span) {
   const pos = geo.attributes.position,
     ix = geo.index.array.subarray(0, geo.drawRange.count);
   const ids = new Uint32Array(pos.count),
@@ -11,9 +12,11 @@ function decimate(geo, cell, representatives) {
     keep = [],
     indices = [];
   for (let i = 0; i < pos.count; i++) {
-    const key =
+    let key =
       (Math.round(pos.getX(i) / cell) * 4096 + Math.round(pos.getY(i) / cell)) * 4096 +
       Math.round(pos.getZ(i) / cell);
+    // A skirt and a thigh in the same cell must follow different deformations.
+    if (span && i >= span[0] && i < span[1]) key += 2 ** 42;
     if (!map.has(key)) {
       map.set(key, keep.length);
       keep.push(i);
@@ -47,59 +50,71 @@ function decimate(geo, cell, representatives) {
   return out;
 }
 
+function residentLevel(near, span, cell) {
+  const cloth = [];
+  const geometry = decimate(
+    near,
+    cell,
+    span &&
+      ((rows) => {
+        for (let target = 0; target < rows.length; target++) {
+          const source = rows[target];
+          if (source >= span[0] && source < span[1]) cloth.push(source, target);
+        }
+      }),
+    span,
+  );
+  if (cloth.length) {
+    geometry.attributes.position.setUsage(T.DynamicDrawUsage);
+    geometry.attributes.normal.setUsage(T.DynamicDrawUsage);
+  }
+  return { geometry, cloth, version: -1 };
+}
+const animatedFields = ['position', 'normal'];
 export function residentDetail(root, anchor = root) {
   const pieces = [];
   root.traverse((obj) => {
     if (!obj.isSkinnedMesh) return;
-    const near = obj.geometry;
-    // The far mesh keeps a subset of the garment vertices. Follow the
-    // near pose for just those vertices, even across a camera cut.
-    const span = obj.material.userData.drape;
-    const cloth = [];
-    const far = decimate(
-      near,
-      0.045,
-      span &&
-        ((rows) => {
-          rows.forEach((source, target) => {
-            if (source >= span[0] && source < span[1]) cloth.push([source, target]);
-          });
-        }),
-    );
-    if (cloth.length) {
-      far.attributes.position.setUsage(T.DynamicDrawUsage);
-      far.attributes.normal.setUsage(T.DynamicDrawUsage);
-    }
-    pieces.push({ obj, near, far, cloth, version: -1 });
+    const near = obj.geometry,
+      span = obj.material.userData.drape;
+    // Build from the fitted instance (including seated draw ranges), never
+    // from the undeformed GLB or another copy of this resident.
+    pieces.push({ obj, near, mid: residentLevel(near, span, 0.022), far: residentLevel(near, span, 0.06) });
   });
+  const pedestrian = anchor === root;
+  let lod = 0;
   return (camera) => {
-    const distance = anchor.position.distanceTo(camera.position);
-    // The orbit can cross another resident at head height.
     const d = anchor.position;
+    const distance = d.distanceTo(camera.position);
     root.visible =
-      distance < (anchor === root ? 300 : 80) &&
+      distance < (pedestrian ? 300 : 80) * graphics.range &&
       (Math.abs(camera.position.y - d.y - 1) > 1.1 ||
         Math.hypot(camera.position.x - d.x, camera.position.z - d.z) > 0.58);
+    if (!root.visible) return;
+    const scaled = distance / graphics.detail;
+    // Hysteresis keeps a moving pair from swapping meshes every frame.
+    lod =
+      scaled < (pedestrian ? 11 : 8) * (lod === 0 ? 1.1 : 1)
+        ? 0
+        : scaled < (pedestrian ? 26 : 17) * (lod === 1 ? 1.1 : 1)
+          ? 1
+          : 2;
     for (const piece of pieces) {
-      const { obj, near, far, cloth } = piece;
-      obj.geometry = distance < (anchor === root ? 22 : 11) ? near : far;
-      if (
-        root.visible &&
-        obj.geometry === far &&
-        cloth.length &&
-        piece.version !== near.attributes.position.version
-      ) {
-        for (const field of ['position', 'normal']) {
-          const input = near.attributes[field],
-            output = far.attributes[field];
-          for (const [source, target] of cloth) output.copyAt(target, input, source);
-          output.clearUpdateRanges();
-          output.addUpdateRange(cloth[0][1] * 3, (cloth.at(-1)[1] - cloth[0][1] + 1) * 3);
-          output.needsUpdate = true;
-        }
-        piece.version = near.attributes.position.version;
+      const { obj, near } = piece;
+      const level = lod === 2 ? piece.far : lod === 1 ? piece.mid : null;
+      obj.geometry = level ? level.geometry : near;
+      obj.castShadow = scaled < 38;
+      if (!level || !level.cloth.length || level.version === near.attributes.position.version) continue;
+      const rows = level.cloth;
+      for (const field of animatedFields) {
+        const input = near.attributes[field],
+          output = level.geometry.attributes[field];
+        for (let k = 0; k < rows.length; k += 2) output.copyAt(rows[k + 1], input, rows[k]);
+        output.clearUpdateRanges();
+        output.addUpdateRange(rows[1] * 3, (rows[rows.length - 1] - rows[1] + 1) * 3);
+        output.needsUpdate = true;
       }
-      obj.castShadow = distance < 44;
+      level.version = near.attributes.position.version;
     }
   };
 }
@@ -126,16 +141,21 @@ const farMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: 
 function proxy(meshes, cell) {
   const parts = [];
   for (const { geometry, localMat, material } of meshes) {
-    const part = decimate(geometry, cell);
+    // A canopy-sized cluster can collapse both sides of a slim trunk.
+    // Retain its foot and branch silhouette even at the last distance level.
+    const wood = /_(bark|trunk)$/.test(material.name);
+    const part = decimate(geometry, wood ? Math.min(cell, 0.18) : cell);
     if (!part.index.count) continue;
     part.applyMatrix4(localMat);
     const count = part.attributes.position.count;
     const color = material.color.clone().multiply(textureColor(material.map));
     const rgb = new Float32Array(count * 3);
+    const c = new T.Color(),
+      tint = new T.Color();
     for (let i = 0; i < count; i++) {
-      const c = color.clone();
+      c.copy(color);
       if (material.vertexColors && part.attributes.color)
-        c.multiply(new T.Color().fromBufferAttribute(part.attributes.color, i));
+        c.multiply(tint.fromBufferAttribute(part.attributes.color, i));
       c.toArray(rgb, i * 3);
     }
     for (const key of Object.keys(part.attributes))
@@ -205,8 +225,9 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
   const size = Math.max(...(manifest?.dimensions_m || [10]));
   const small = /^(P|F)/.test(id),
     tree = /^(TR|K06)/.test(id);
-  const nearLimit = small ? 95 : tree ? 120 : Math.max(135, size * 15);
-  const farLimit = small ? 195 : tree ? 850 : 1450;
+  const building = /^(H|B(?!03)|K0[1-5])/.test(id);
+  const nearLimit = small ? 68 : tree ? 48 : building ? Math.max(58, size * 6) : Math.max(135, size * 15);
+  const farLimit = small ? 195 : tree ? 650 : 1450;
   const meshes = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((obj) => {
@@ -216,7 +237,8 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
     meshes.push({ geometry, material: obj.material, localMat: obj.matrixWorld.clone() });
   });
   const preserve = /^(G|T\d|K07|B03)/.test(id);
-  const reduced = proxy(meshes, preserve ? 0.008 : Math.max(0.055, size / (tree ? 23 : 45)));
+  const reduced = proxy(meshes, preserve ? 0.008 : Math.max(0.055, size / (tree ? 18 : building ? 62 : 45)));
+  const distant = tree || building ? proxy(meshes, size / (tree ? 9 : 25)) : null;
   const transforms = placements.map((p) => {
     pivot.position.set(p.x, p.y, p.z);
     pivot.rotation.set(0, p.rotY, 0);
@@ -237,35 +259,61 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
       inspectable.push(mesh);
       return { mesh, matrices: transforms.map((m) => m.clone().multiply(localMat)) };
     });
-    return { visible, draws };
+    return { visible, draws, count: 0, dirty: false };
   }
   const near = make(meshes, true);
   physics?.register(id, transforms, near.draws);
   const far = reduced
     ? make([{ geometry: reduced, material: farMaterial, localMat: new T.Matrix4() }], false)
     : null;
+  const horizon = distant
+    ? make([{ geometry: distant, material: farMaterial, localMat: new T.Matrix4() }], false)
+    : null;
+  const buckets = [near, far, horizon].filter(Boolean);
+  const previous = new Int8Array(placements.length);
   return (camera) => {
-    near.visible.length = 0;
-    if (far) far.visible.length = 0;
+    for (const b of buckets) {
+      b.count = 0;
+      b.dirty = false;
+    }
+    const full = nearLimit * graphics.detail;
+    const outer = (tree ? 160 : 220) * graphics.detail;
+    // Keep the overview readable at altitude on every preset.
+    const limit = farLimit * Math.max(graphics.range, Math.min(1, camera.position.y / 300));
     for (let i = 0; i < placements.length; i++) {
       const p = placements[i];
       sphere.center.set(p.x, p.y + size * p.scale * 0.36, p.z);
       sphere.radius = size * p.scale * 1.1;
       const distance = camera.position.distanceTo(sphere.center);
-      if (distance > farLimit || !frustum.intersectsSphere(sphere)) continue;
-      const bucket = far && distance > nearLimit ? far : near;
-      const slot = bucket.visible.push(p) - 1;
+      if (distance > limit || !frustum.intersectsSphere(sphere)) continue;
+      const tier =
+        horizon && distance > outer * (previous[i] === 1 ? 1.08 : 1)
+          ? 2
+          : far && distance > full * (previous[i] === 0 ? 1.08 : 1)
+            ? 1
+            : 0;
+      previous[i] = tier;
+      const bucket = tier === 2 ? horizon : tier === 1 ? far : near;
+      const slot = bucket.count++;
+      if (bucket.visible[slot] === p) continue;
+      bucket.visible[slot] = p;
+      bucket.dirty = true;
       for (const { mesh, matrices } of bucket.draws) mesh.setMatrixAt(slot, matrices[i]);
     }
-    for (const bucket of [near, far])
-      if (bucket)
-        for (const { mesh } of bucket.draws) {
-          mesh.count = bucket.visible.length;
-          mesh.visible = !!mesh.count;
-          if (mesh.visible) {
-            mesh.instanceMatrix.needsUpdate = true;
-            mesh.boundingSphere = null;
-          }
-        }
+    for (const bucket of buckets) {
+      if (
+        bucket.visible.length === bucket.count &&
+        !bucket.dirty &&
+        bucket.draws[0]?.mesh.count === bucket.count
+      )
+        continue;
+      bucket.visible.length = bucket.count;
+      for (const { mesh } of bucket.draws) {
+        mesh.count = bucket.count;
+        mesh.visible = !!mesh.count;
+        if (bucket.dirty) mesh.instanceMatrix.needsUpdate = true;
+        mesh.boundingSphere = null;
+      }
+    }
   };
 }

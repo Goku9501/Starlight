@@ -13,6 +13,22 @@ npm start
 
 Open [the local viewer](http://127.0.0.1:5173). Drag to orbit, scroll to zoom, use WASD to fly and Q/E to change altitude. Hold Shift to move faster. Click an asset to inspect it. Click either map to travel, or choose a resident to follow.
 
+## Graphics and loading
+
+Harbor Boulevard becomes playable while the remaining models stream in. Press **P** to walk or drive. The remaining districts, residents, traffic, fast travel in Play and saved-game resume become available when loading finishes. The local server encodes the original GLBs losslessly with Meshopt on first request and caches them until the source file changes. A static server can still serve the uncompressed originals.
+
+Under **Graphics, sound & recording**, High is the default. Medium and Low shorten detail and draw distances and reduce effects including gulls, verge cover and wheel dust.
+
+| Preset | Pixel ratio cap | Pixel budget | Sun shadow map |
+| --- | ---: | ---: | ---: |
+| High | 1.5 | 2.20 MP | 2048² |
+| Medium | 1.2 | 1.45 MP | 1024² |
+| Low | 0.9 | 0.78 MP | 512² |
+
+Automatic resolution is enabled by default. It reduces the rendering scale after two seconds below 54 FPS or one below 30 FPS, down to 60% per axis. It restores detail gradually after six seconds at 58 FPS or better. Disable it to lock the preset's native budget. The browser remembers quality and automatic resolution when local storage is available.
+
+Run `npm run test:quality` for loading, LOD and settings checks, or `npm run test:perf` for timed driving in Playwright Chromium. See the [performance report](audit/performance/PHASE1.md) for measurement conditions.
+
 ## Play and recover
 
 Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move, **Shift** to sprint, **Space** to jump and **[ / ]** to switch heroes.
@@ -22,7 +38,7 @@ Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move,
 - Airborne cars carry their momentum until the tires or body make contact. Release the throttle before touching down. After a rollover, wait for the car to stop, then press **V** to set it upright on clear ground. This keeps the damage. Press **K** while stopped upright to repair the vehicle. Damage lasts for the session.
 - **B** boards the Teal Line at the center doors of a stopped tram. Use the west (306 E, 586 N) or east (596 E, 586 N) platform. You step off automatically at the other end. Use **E** at a station bench to sit or stand.
 - At the helm, approach within 12 m of a pier, slow below 7 km/h and press **B** to moor. Steer or brake to cancel. **F** puts out the gangway when a dry landing is available. When swimming, face a ladder and use **E** for each climb.
-- Hold **Q** while moving to face forward and strafe or back up. **J** sounds the horn. **H** hides or restores the interface. Shift-click the map during play to mark a destination. Expand **Sound & recording** to mix levels, show the performance meter or limit the render buffer to a 720p pixel budget.
+- Hold **Q** while moving to face forward and strafe or back up. **J** sounds the horn. **H** hides or restores the interface. Shift-click the map during play to mark a destination. Expand **Graphics, sound & recording** to choose quality, mix levels, show the performance meter or limit the render buffer to a 720p pixel budget.
 - **C** toggles cruise on foot or at the wheel. Driving cruise holds the current forward speed up to the normal speed limit, or targets 45 km/h from rest. Tap **C** again to brake to a stop. An impact can disengage cruise. The map, a shortcut modifier or focus loss also releases cruise.
 - **G** greets a nearby pedestrian in view. **T** at West Pier (448 E, 170 N) or Lighthouse Isle (174 E, 87 N) takes the passenger ferry. This transfers you immediately.
 - Press **M** to pause for the map. Select a destination or press **Esc** to close it. **R** returns you on foot to Harbor Boulevard.

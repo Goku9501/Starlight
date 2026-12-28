@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { getTerrainHeight } from './terrain.js';
 
 // Index immutable world transforms once. Visible instance buffers are repacked
@@ -21,6 +22,13 @@ export function createCollisionWorld(infra, water) {
   function collider(geo, matrix, floor) {
     if (!geo.boundingBox) geo.computeBoundingBox();
     const mesh = new T.Mesh(geo, material);
+    // Only immutable collider meshes get a tree. Indirection keeps the source
+    // index order and per-instance materials untouched. Keep all ray hits:
+    // a steep face can sit in front of a valid floor (or vice versa).
+    if ((geo.index?.count ?? geo.attributes.position.count) >= 384) {
+      geo.boundsTree ??= new MeshBVH(geo, { indirect: true });
+      mesh.raycast = acceleratedRaycast;
+    }
     mesh.matrixWorld.copy(matrix);
     return { mesh, floor, box: geo.boundingBox.clone().applyMatrix4(matrix), seen: 0 };
   }

@@ -1,0 +1,8 @@
+hillside 576 frames, peak 76 km/h, air 1.058 s, max gap 1.29 m, up 0.886 damage 0.109 panels 0 impact 7.08
+jump 400 frames, peak 66 km/h, air 0.792 s, max gap 2.00 m, up 0.955 damage 0.000 panels 0 impact 6.07
+hauler 515 frames, peak 34 km/h, air 0.458 s, max gap 1.12 m, up 0.925 damage 0.015 panels 0 impact 6.13
+trike 453 frames, peak 43 km/h, air 0.617 s, max gap 1.74 m, up 0.904 damage 0.000 panels 0 impact 5.38
+crash 262 frames, peak 71 km/h, air 0.000 s, max gap 0.00 m, up 0.999 damage 0.801 panels 6 impact 19.69
+roll 583 frames, peak 44 km/h, air 0.242 s, max gap 0.16 m, up -0.104 damage 0.846 panels 16 impact 6.51
+roof 558 frames, peak 53 km/h, air 0.350 s, max gap 0.41 m, up -0.995 damage 0.648 panels 13 impact 5.30
+Jump, landing, deformation, repair, rollover and drive-away passed.

@@ -145,17 +145,17 @@ export function resetDynamics(v) {
   gear?.advance(0, 0);
 }
 
-export function controlsFor(keys) {
+export function controlsFor(keys, input = {}) {
   const forward = keys.has('w') || keys.has('arrowup');
   const back = keys.has('s') || keys.has('arrowdown');
-  return {
-    direction: Number(forward) - Number(back),
-    steer: Number(keys.has('a') || keys.has('arrowleft')) - Number(keys.has('d') || keys.has('arrowright')),
-    brake: keys.has(' ') || (forward && back),
-    full: keys.has('shift'),
-    cruise: keys.has('cruise'),
-    parking: keys.has('x'),
-  };
+  input.direction = Number(forward) - Number(back);
+  input.steer =
+    Number(keys.has('a') || keys.has('arrowleft')) - Number(keys.has('d') || keys.has('arrowright'));
+  input.brake = keys.has(' ') || (forward && back);
+  input.full = keys.has('shift');
+  input.cruise = keys.has('cruise');
+  input.parking = keys.has('x');
+  return input;
 }
 
 // A direction change must first bring the vehicle to rest. The service

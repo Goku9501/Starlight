@@ -1,0 +1,98 @@
+Vehicle transitions [["drive_harbor_ev","out",42,118,0.086],["drive_harbor_ev","in",42,118,0.086],["drive_harbor_buggy","out",32,0,0.113],["drive_harbor_buggy","in",32,0,0.113],["drive_harbor_trike","out",42,118,0.093],["drive_harbor_trike","in",42,118,0.093],["drive_oasis_ev","out",42,118,0.128],["drive_oasis_ev","in",42,118,0.128],["drive_downtown_van","out",42,118,0.169],["drive_downtown_van","in",42,118,0.083],["drive_quarry_truck","out",52,118,0.08],["drive_quarry_truck","in",52,118,0.08],["drive_solar_van","out",42,118,0.086],["drive_solar_van","in",42,118,0.086],["drive_valley_trike","out",42,118,0.092],["drive_valley_trike","in",42,118,0.092],["drive_coast_buggy","out",32,0,0.114],["drive_coast_buggy","in",32,0,0.114],["drive_harbor_boat1","out",108,118,0.121],["drive_harbor_boat1","in",108,118,0.121],["drive_harbor_boat2","out",108,118,0.121],["drive_harbor_boat2","in",108,118,0.121],["drive_isle_boat","out",94,118,0.13],["drive_isle_boat","in",94,118,0.127],["parked_V01_179_870","out",42,118,0.086],["parked_V01_179_870","in",42,118,0.086],["parked_V04_120_474","out",52,118,0.08],["parked_V04_120_474","in",52,118,0.08],["parked_V04_188_512","out",52,118,0.08],["parked_V04_188_512","in",52,118,0.08],["parked_V05_268_436","out",32,0,0.138],["parked_V05_268_436","in",32,0,0.115]] failures []
+City {
+  cold: 2,
+  ms: 857.7999999998137,
+  modes: {
+    yielding: 1426,
+    walking: 41470,
+    looking: 11898,
+    working: 4197,
+    chatting: 1009
+  },
+  avoided: false,
+  reroutes: 45,
+  min: 0.6400428833190401,
+  goals: [
+    'Canyon Workshop Gorge (Animated)',
+    'Turquoise Harbor Docks (Animated)',
+    'Solar Basin (Animated)',
+    'Terraced Olive Valleys (Animated)',
+    'Coastal Promenade (Animated)',
+    'Terraced Old Town (Animated)',
+    'Light station',
+    'Upper terrace (Animated)',
+    'Marina entrance',
+    'Observatory Peak (Animated)',
+    'Panorama',
+    'Fruit market',
+    'Oasis Botanical Walk (Animated)',
+    'Fountain',
+    'Bakery',
+    'Spice stall',
+    'Station',
+    'Terrace',
+    'Retail arcade (Animated)',
+    'East boardwalk (Animated)',
+    'Hilltop (Animated)',
+    'Oasis Market Valley (Animated)',
+    'Botanical garden',
+    'Downtown Transit Hub (Animated)',
+    'Lighthouse Island (Animated)',
+    'West terrace (Animated)',
+    'East arcade (Animated)',
+    'Ferry quay',
+    'Coastal Overlook (Animated)',
+    'Beach path',
+    'Coastal rest',
+    'East platform',
+    'Taverna',
+    'East bridge',
+    'East quay',
+    'Observation trail',
+    'Transit hub'
+  ],
+  people: [
+    [ 1, 107, 4, 'Fruit market', 1, 544, 337 ],
+    [ 2, 91, 8, 'Oasis Botanical Walk (Animated)', 11, 594, 347 ],
+    [ 3, 130, 3, 'Marina entrance', 1, 498, 167 ],
+    [ 4, 120, 3, 'Terrace', 10, 437, 197 ],
+    [ 5, 110, 4, 'Oasis Market Valley (Animated)', 2, 542, 349 ],
+    [ 6, 123, 3, 'East arcade (Animated)', 8, 538, 542 ],
+    [ 7, 122, 7, 'Observatory Peak (Animated)', 1, 152, 901 ],
+    [ 8, 90, 11, 'Canyon Workshop Gorge (Animated)', 10, 351, 354 ],
+    [ 9, 101, 8, 'Turquoise Harbor Docks (Animated)', 8, 394, 157 ],
+    [ 10, 93, 12, 'Solar Basin (Animated)', 14, 262, 745 ],
+    [ 11, 106, 9, 'Terraced Olive Valleys (Animated)', 2, 505, 841 ],
+    [ 12, 142, 2, 'West terrace (Animated)', 4, 478, 217 ],
+    [ 13, 115, 3, 'Terraced Old Town (Animated)', 15, 483, 216 ],
+    [ 14, 104, 5, 'Oasis Botanical Walk (Animated)', 1, 596, 348 ],
+    [ 15, 123, 5, 'Transit hub', 2, 546, 585 ],
+    [ 16, 102, 2, 'Terraced Old Town (Animated)', 17, 472, 196 ],
+    [ 17, 81, 3, 'Oasis Market Valley (Animated)', 8, 543, 356 ],
+    [ 18, 94, 8, 'Lighthouse Island (Animated)', 2, 131, 86 ],
+    [ 19, 98, 1, 'Terraced Old Town (Animated)', 3, 472, 190 ],
+    [ 20, 103, 2, 'Taverna', 4, 468, 216 ],
+    [ 21, 103, 5, 'Upper terrace (Animated)', 6, 492, 237 ],
+    [ 22, 99, 6, 'Coastal rest', 10, 722, 220 ],
+    [ 23, 107, 6, 'Terrace', 8, 443, 235 ],
+    [ 24, 117, 4, 'Retail arcade (Animated)', 4, 542, 543 ],
+    [ 25, 119, 3, 'East arcade (Animated)', 22, 527, 534 ]
+  ]
+}
+Interactions {
+  greeted: true,
+  sidestep: 'sidestepping',
+  clearance: 1.3648743866875483
+}
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(ai.avoided && ai.modes.chatting && ai.modes.yielding)
+
+    at /Users/sagarkhatri/newGame /tools/district-check.cjs:267:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

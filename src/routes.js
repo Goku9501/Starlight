@@ -311,13 +311,14 @@ export function samplePath(path, dist, pos, dir) {
 
 // The road meshes are authored in world coordinates. Use the local road plane
 // under the chassis, including roll when a vehicle turns across a grade.
-const axleProbe = new THREE.Raycaster(),
+const axleHits = [], axleProbe = new THREE.Raycaster(),
   up = new THREE.Vector3(0, 1, 0);
 axleProbe.ray.direction.set(0, -1, 0);
 axleProbe.far = 2;
 export function seatVehicle(road, position, rotation) {
   axleProbe.ray.origin.copy(position).y += 1;
-  const contact = axleProbe.intersectObject(road, false)[0];
+  axleHits.length=0;
+  const contact = axleProbe.intersectObject(road, false,axleHits)[0];
   if (!contact) return false;
   position.y = contact.point.y;
   const normal = contact.face.normal.applyAxisAngle(up, -rotation.y);

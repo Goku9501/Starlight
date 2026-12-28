@@ -12,10 +12,11 @@ for (const [index, road] of ROAD_NETWORK.entries()) {
       }
   }
 }
+const emptyCell=[];
 export function surfaceAt(p) {
   const x = p.x + 500,
     n = 500 - p.z;
-  for (const a of grid.get(cell(x) + 128 * cell(n)) || []) {
+  for (const a of grid.get(cell(x) + 128 * cell(n)) || emptyCell) {
     if (Math.abs(p.y - a.y) < 1.21 && (x - a.x) ** 2 + (n - a.n) ** 2 < a.r * a.r) return a.material;
   }
   if (x > 149 && x < 301 && Math.abs(n - 106 - (x - 154) * 0.625) < 4.3) return 'asphalt';
@@ -65,9 +66,9 @@ export function tireSpray(T, scene) {
   let cursor = 0,
     amount = 0;
   const point = new T.Vector3();
-  return (v, dt) => {
+  return (v, dt, density = 1) => {
     if (v?.runningGear && !v.motion.free && (v.surface === 'earth' || v.surface === 'gravel') && Math.abs(v.speed) > 3) {
-      amount += Math.min(61, Math.abs(v.speed) * 2.2) * dt;
+      amount += Math.min(61, Math.abs(v.speed) * 2.2) * dt * density;
       const gear = v.runningGear;
       while (amount >= 1) {
         amount--;

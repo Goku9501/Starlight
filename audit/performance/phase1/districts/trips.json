@@ -1,0 +1,283 @@
+{
+  "cold": 2.699999999254942,
+  "ms": 2032.5,
+  "modes": {
+    "yielding": 1349,
+    "walking": 41698,
+    "looking": 11724,
+    "working": 4089,
+    "chatting": 1140
+  },
+  "avoided": true,
+  "heightGap": 0.0008320859670640779,
+  "dodge": 0.12414260366870167,
+  "sideClearance": 0.768250513592734,
+  "reroutes": 41,
+  "min": 0.6414773180785782,
+  "goals": [
+    "Canyon Workshop Gorge (Animated)",
+    "Turquoise Harbor Docks (Animated)",
+    "Solar Basin (Animated)",
+    "Terraced Olive Valleys (Animated)",
+    "Coastal Promenade (Animated)",
+    "Terraced Old Town (Animated)",
+    "Light station",
+    "Upper terrace (Animated)",
+    "Marina entrance",
+    "Observatory Peak (Animated)",
+    "Panorama",
+    "Oasis Botanical Walk (Animated)",
+    "Fruit market",
+    "Fountain",
+    "Bakery",
+    "Station",
+    "Terrace",
+    "Spice stall",
+    "Retail arcade (Animated)",
+    "East boardwalk (Animated)",
+    "Hilltop (Animated)",
+    "Oasis Market Valley (Animated)",
+    "Botanical garden",
+    "Downtown Transit Hub (Animated)",
+    "Lighthouse Island (Animated)",
+    "West terrace (Animated)",
+    "East arcade (Animated)",
+    "Ferry quay",
+    "Coastal Overlook (Animated)",
+    "Beach path",
+    "Coastal rest",
+    "East platform",
+    "Taverna",
+    "East bridge",
+    "East quay",
+    "Observation trail",
+    "Transit hub"
+  ],
+  "people": [
+    [
+      1,
+      107,
+      3,
+      "Spice stall",
+      1,
+      544,
+      337
+    ],
+    [
+      2,
+      91,
+      8,
+      "Oasis Botanical Walk (Animated)",
+      11,
+      594,
+      347
+    ],
+    [
+      3,
+      132,
+      3,
+      "Marina entrance",
+      1,
+      498,
+      166
+    ],
+    [
+      4,
+      121,
+      3,
+      "Terrace",
+      10,
+      438,
+      197
+    ],
+    [
+      5,
+      103,
+      4,
+      "Oasis Market Valley (Animated)",
+      8,
+      543,
+      354
+    ],
+    [
+      6,
+      123,
+      3,
+      "East arcade (Animated)",
+      8,
+      538,
+      542
+    ],
+    [
+      7,
+      122,
+      8,
+      "Observatory Peak (Animated)",
+      7,
+      151,
+      901
+    ],
+    [
+      8,
+      93,
+      11,
+      "Canyon Workshop Gorge (Animated)",
+      14,
+      348,
+      352
+    ],
+    [
+      9,
+      101,
+      8,
+      "Turquoise Harbor Docks (Animated)",
+      7,
+      394,
+      157
+    ],
+    [
+      10,
+      93,
+      12,
+      "Solar Basin (Animated)",
+      14,
+      262,
+      745
+    ],
+    [
+      11,
+      106,
+      9,
+      "Terraced Olive Valleys (Animated)",
+      2,
+      505,
+      841
+    ],
+    [
+      12,
+      143,
+      2,
+      "Terraced Old Town (Animated)",
+      21,
+      498,
+      215
+    ],
+    [
+      13,
+      124,
+      3,
+      "Terraced Old Town (Animated)",
+      9,
+      493,
+      215
+    ],
+    [
+      14,
+      104,
+      5,
+      "Oasis Botanical Walk (Animated)",
+      18,
+      595,
+      347
+    ],
+    [
+      15,
+      123,
+      5,
+      "Transit hub",
+      2,
+      545,
+      585
+    ],
+    [
+      16,
+      102,
+      2,
+      "Terraced Old Town (Animated)",
+      17,
+      472,
+      196
+    ],
+    [
+      17,
+      85,
+      3,
+      "Oasis Market Valley (Animated)",
+      7,
+      543,
+      358
+    ],
+    [
+      18,
+      95,
+      9,
+      "Lighthouse Island (Animated)",
+      14,
+      131,
+      86
+    ],
+    [
+      19,
+      98,
+      1,
+      "Terraced Old Town (Animated)",
+      2,
+      472,
+      191
+    ],
+    [
+      20,
+      107,
+      2,
+      "Taverna",
+      3,
+      473,
+      216
+    ],
+    [
+      21,
+      104,
+      5,
+      "Upper terrace (Animated)",
+      6,
+      492,
+      237
+    ],
+    [
+      22,
+      99,
+      6,
+      "Coastal rest",
+      9,
+      722,
+      220
+    ],
+    [
+      23,
+      108,
+      6,
+      "Terrace",
+      8,
+      444,
+      235
+    ],
+    [
+      24,
+      118,
+      4,
+      "Retail arcade (Animated)",
+      4,
+      542,
+      543
+    ],
+    [
+      25,
+      119,
+      3,
+      "East arcade (Animated)",
+      21,
+      527,
+      535
+    ]
+  ]
+}

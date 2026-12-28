@@ -167,6 +167,11 @@ let browser;
       pos = car.root.position.clone();
     qa.setPlayMode(true);
     const w = people.find((w) => w.person === 3);
+    // Scheduling varies with frame load. At t=120 the walker can be on the
+    // marina pier, putting a car spawned 6 m west down on the seabed.
+    // Use the level promenade for a reproducible, unobstructed approach.
+    const previous = w.obj.position.clone();
+    w.obj.position.set(-48, 2.2, 327);
     car.root.position.copy(w.obj.position);
     car.root.position.x -= 6;
     car.yaw = Math.PI / 2;
@@ -175,8 +180,20 @@ let browser;
     car.speed = 11;
     w.detour = null;
     w.escape = 0;
+    const heightGap = Math.abs(car.root.position.y - w.obj.position.y);
     u(0.05);
     const avoided = w.action === 'evading';
+    const dodge = Math.abs(w.obj.position.z - 327);
+    // A pedestrian right next to a stopped vehicle must be able to clear
+    // its swept footprint without passing through it or disabling contact.
+    car.speed = 0;
+    car.root.position.set(-48, 2.2, 327);
+    w.obj.position.set(-48, 2.2, 327 + car.spec.halfW + 0.36);
+    w.detour = null;
+    w.escape = 0;
+    for (let i = 0; i < 6; i++) u(0.05);
+    const sideClearance = w.obj.position.z - 327 - car.spec.halfW;
+    w.obj.position.copy(previous);
     car.root.position.copy(pos);
     car.speed = 0;
     qa.fleet.exitVehicle(true);
@@ -186,6 +203,9 @@ let browser;
       ms: performance.now() - start,
       modes,
       avoided,
+      heightGap,
+      dodge,
+      sideClearance,
       reroutes: people.reduce((n, w) => n + w.reroutes, 0),
       min,
       goals: [...goals],
@@ -265,6 +285,8 @@ let browser;
     'resident stranded',
   );
   assert.ok(ai.avoided && ai.modes.chatting && ai.modes.yielding);
+  assert.ok(ai.heightGap < 0.5 && ai.dodge > 0.01, 'no lateral escape from a level approach');
+  assert.ok(ai.sideClearance > 0.65, 'walker trapped at the side of a stopped car');
   assert.ok(ai.min > 0.52, 'pedestrian overlap');
   assert.deepEqual(errors, []);
   console.log('District checks passed');

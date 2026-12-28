@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "test": "node audit/syntax.mjs && node audit/check-meshes.mjs && node audit/check-world.mjs && node tools/support.mjs --check && node audit/motion.mjs && node audit/grips.mjs && node audit/fabric.mjs && node audit/paths.mjs && node audit/handling.mjs && node audit/impact.mjs",
+    "test": "node audit/syntax.mjs && node audit/check-meshes.mjs && node audit/check-world.mjs && node tools/support.mjs --check && node audit/motion.mjs && node audit/grips.mjs && node audit/fabric.mjs && node audit/paths.mjs && node audit/handling.mjs && node audit/impact.mjs && node audit/meshopt.mjs && node audit/performance.mjs",
+    "test:perf": "node tools/perf-check.cjs",
+    "test:quality": "node tools/quality-check.cjs",
     "test:live": "node tools/live-game.cjs",
     "test:districts": "node tools/district-check.cjs",
     "test:browser": "node tools/browser-check.cjs",
@@ -17,7 +19,9 @@
     "test:driving": "node audit/handling.mjs && node tools/drive-check.cjs"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "meshoptimizer": "0.22.0",
+    "three": "^0.170.0",
+    "three-mesh-bvh": "0.8.3"
   },
   "devDependencies": {
     "playwright": "1.62.1"

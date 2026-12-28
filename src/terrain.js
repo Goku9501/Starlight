@@ -445,6 +445,41 @@ export function build1kmTerrainMesh() {
   return mesh;
 }
 
+// Keep the surveyed height field, normals, UVs and every triangle intact.
+// Separate index ranges let Three cull terrain behind the chase camera and
+// outside the moving shadow camera without changing the physics surface.
+export function terrainTiles(source) {
+  const group = new THREE.Group();
+  group.name = source.name;
+  const size = 80;
+  const geo = source.geometry,
+    corners = geo.index.array,
+    p = geo.attributes.position;
+  const v = new THREE.Vector3();
+  for (let row = 0; row < N; row += size)
+    for (let col = 0; col < N; col += size) {
+      const g = new THREE.BufferGeometry(),
+        box = new THREE.Box3();
+      for (const [name, a] of Object.entries(geo.attributes)) g.setAttribute(name, a);
+      const width = Math.min(size, N - col),
+        height = Math.min(size, N - row);
+      const ix = new Uint32Array(width * height * 6);
+      for (let j = 0; j <= height; j++) {
+        const start = ((row + j) * N + col) * 6;
+        if (j < height) ix.set(corners.subarray(start, start + width * 6), j * width * 6);
+        for (let i = 0; i <= width; i++)
+          box.expandByPoint(v.fromBufferAttribute(p, (row + j) * (N + 1) + col + i));
+      }
+      g.setIndex(new THREE.BufferAttribute(ix, 1));
+      g.boundingBox = box;
+      g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      const tile = new THREE.Mesh(g, source.material);
+      tile.castShadow = tile.receiveShadow = true;
+      group.add(tile);
+    }
+  return group;
+}
+
 /** Build the winding mountain river, Oasis circular canal, Downtown fountain & Salt Flat ponds */
 export function buildRiverAndCanals() {
   const group = new THREE.Group();
@@ -725,7 +760,12 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
     return light;
   });
 
+  const nearest = new Array(localLights.length);
+  const lightAnchor = new THREE.Vector3(Infinity, Infinity, Infinity);
+  let refreshLights = true,
+    lampsOn = false;
   function registerNightLight(light, maxIntensity) {
+    refreshLights = true;
     nightLights.push({ light, maxIntensity });
     if (light.isPointLight) {
       light.visible = false;
@@ -734,24 +774,35 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
   }
 
   function updateShadowFocus(targetPos) {
-    if (lamps.length) {
-      for (const entry of lamps) {
-        entry.light.getWorldPosition(entry.p);
-        entry.dist = entry.p.distanceToSquared(targetPos);
-      }
-      lamps.sort((a, b) => a.dist - b.dist);
-      localLights.forEach((light, i) => {
-        const src = lamps[i];
+    if (refreshLights || (lampsOn && lightAnchor.distanceToSquared(targetPos) >= 4)) {
+      lightAnchor.copy(targetPos);
+      nearest.fill(null);
+      if (lampsOn)
+        for (const entry of lamps) {
+          // Lamp posts are stationary. Update their world positions on
+          // registration and time changes, then select the nearest four.
+          if (refreshLights) entry.light.getWorldPosition(entry.p);
+          entry.dist = entry.p.distanceToSquared(targetPos);
+          let i = nearest.length;
+          while (i && (!nearest[i - 1] || nearest[i - 1].dist > entry.dist)) i--;
+          if (i === nearest.length) continue;
+          for (let j = nearest.length - 1; j > i; j--) nearest[j] = nearest[j - 1];
+          nearest[i] = entry;
+        }
+      for (let i = 0; i < localLights.length; i++) {
+        const light = localLights[i],
+          src = nearest[i];
         if (!src) {
           light.intensity = 0;
-          return;
+          continue;
         }
         light.color.copy(src.light.color);
         light.position.copy(src.p);
         light.distance = src.light.distance;
         light.decay = src.light.decay;
         light.intensity = src.light.intensity;
-      });
+      }
+      refreshLights = false;
     }
     const sx = Math.round(targetPos.x / 2) * 2;
     const sy = Math.round(targetPos.y / 2) * 2;
@@ -814,6 +865,8 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
     hemi.intensity = mix(1.45, 1.06, duskFactor);
 
     const lampStrength = smoothstep(0.22, 0.92, duskFactor + goldenFactor * 0.38);
+    lampsOn = lampStrength > 0;
+    refreshLights = true;
     for (const nl of nightLights) {
       if (nl.light.isMaterial) nl.light.opacity = nl.maxIntensity * lampStrength;
       else nl.light.intensity = nl.maxIntensity * lampStrength;

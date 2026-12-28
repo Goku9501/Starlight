@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { getTerrainHeight, mapToWorld, worldToMap } from './terrain.js';
+import { getTerrainHeight, mapToWorld } from './terrain.js';
 import { ladders } from './harbor.js';
 import { driverRig } from './driver.js';
 import { createLocomotion } from './locomotion.js';
@@ -491,26 +491,24 @@ export function createPlayerController({ scene, camera, controls, physics, chara
   return {
     root,
     isActive: () => active,
-    getInfo: () => {
-      const { mx, my } = worldToMap(root.position.x, root.position.z);
-      return {
-        active,
-        id: currentId,
-        name: currentName,
-        index: currentIndex,
-        x: root.position.x,
-        y: root.position.y,
-        z: root.position.z,
-        mx,
-        my,
-        yaw,
-        speed,
-        grounded,
-        sitting: !!seated,
-        swimming,
-        climbing: !!climb,
-        landing,
-      };
+    getInfo: (result = {}) => {
+      result.active = active;
+      result.id = currentId;
+      result.name = currentName;
+      result.index = currentIndex;
+      result.x = root.position.x;
+      result.y = root.position.y;
+      result.z = root.position.z;
+      result.mx = result.x + 500;
+      result.my = 500 - result.z;
+      result.yaw = yaw;
+      result.speed = speed;
+      result.grounded = grounded;
+      result.sitting = !!seated;
+      result.swimming = swimming;
+      result.climbing = !!climb;
+      result.landing = landing;
+      return result;
     },
     stepTo,
     climbOut,

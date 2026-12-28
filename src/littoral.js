@@ -245,8 +245,10 @@ export function coastalBirds(scene) {
     wings = new T.Object3D();
   pivot.add(wings);
   scene.add(flock);
-  return (t) => {
-    for (let i = 0; i < 14; i++) {
+  return (t, density = 1) => {
+    const count = Math.round(14*density);
+    flock.count = count*2;
+    for (let i = 0; i < count; i++) {
       const phase = i * 1.7 + t * (0.103 + (i % 5) * 0.012);
       const radius = 25 + 8 * (i % 4);
       pivot.position.set(

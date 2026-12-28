@@ -1,0 +1,38 @@
+{
+  viewport: { width: 1280, height: 832 },
+  deviceScaleFactor: 2,
+  browser: '151.0.7922.34',
+  routes: { town: [ 472, 190, 1.73 ], country: [ 868, 604, 12 ] },
+  gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)',
+  timer: true
+}
+town-normal-first 60.00 fps, 0 slow frames, peak ms 19.5
+town-capture-first acceleration interrupted {
+  id: 'drive_harbor_ev',
+  type: 'V02',
+  name: 'Solar Compact EV',
+  kind: 'land',
+  kmh: 0,
+  state: 'road',
+  damage: 0,
+  vertical: 0.060850321978636046,
+  clearance: 0,
+  lateral: 0,
+  yawRate: 0,
+  roadAngle: 0,
+  surface: 'asphalt',
+  cruiseTarget: 0,
+  yaw: 3.141592653589793,
+  speed: 0,
+  x: -28,
+  y: 1.8987377463065198,
+  z: 305.05973124989583,
+  mx: 472,
+  my: 194.94026875010417
+}
+page.waitForFunction: Timeout 10000ms exceeded.
+    at run (/Users/sagarkhatri/newGame /tools/perf-check.cjs:327:22)
+    at async /Users/sagarkhatri/newGame /tools/perf-check.cjs:392:5 {
+  log: [],
+  name: 'TimeoutError'
+}

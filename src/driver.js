@@ -91,7 +91,8 @@ function armFor(model, parts, sign, id) {
     pole = vec(),
     fore = vec(),
     q = new T.Quaternion(),
-    r = new T.Quaternion();
+    r = new T.Quaternion(),
+    inverse = new T.Quaternion();
   function reach(target, weight) {
     if (weight <= 0) return;
     target.getWorldPosition(ray);
@@ -107,7 +108,7 @@ function armFor(model, parts, sign, id) {
       .addScaledVector(ray, along);
     fore.copy(ray).multiplyScalar(d).sub(pole).normalize();
     q.setFromUnitVectors(upper, pole.normalize());
-    r.setFromUnitVectors(lower, fore.applyQuaternion(q.clone().invert()));
+    r.setFromUnitVectors(lower, fore.applyQuaternion(inverse.copy(q).invert()));
     shoulder.quaternion.slerp(q, weight);
     elbow.quaternion.slerp(r, weight);
     wrist.quaternion.slerp(hand, weight);
@@ -251,7 +252,7 @@ export function driverRig(model, id, root, pose) {
         yawQ.setFromAxisAngle(up, cabin.spec.boat ? 0 : side * 0.61),
         smoothstep(t, 0, 0.53),
       );
-      model.quaternion.slerp(new T.Quaternion(), smoothstep(t, 0.51, 0.8));
+      model.quaternion.slerp(yawQ.identity(), smoothstep(t, 0.51, 0.8));
     }
     model.position.sub(start.copy(base).multiplyScalar(size).applyQuaternion(model.quaternion));
     const brake = v.braking ? Math.min(0.081, Math.abs(v.speed) * 0.006) : 0;
@@ -263,7 +264,8 @@ export function driverRig(model, id, root, pose) {
     );
     cabin.turn(turning);
     let mask = 0;
-    for (const [i, arm] of arms.entries()) {
+    for (let i = 0; i < arms.length; i++) {
+      const arm = arms[i];
       const { sign, hip, knee, ankle, shoulder, elbow, wrist } = arm;
       const lead = side !== sign;
       const highStep = transfer && seat.y > transfer.start.y + base.y;

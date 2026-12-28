@@ -1,0 +1,41 @@
+Loaded [ '84 GLBs · 1,736 objects · 18 residents', 18, 514, 533 ]
+Pause and resume passed
+11 fast-travel targets and lighthouse map click passed
+overview { frame: 69, calls: 584, triangles: 1247655, points: 1027, lines: 0 }
+harbor { frame: 70, calls: 828, triangles: 1578740, points: 1027, lines: 0 }
+oldtown { frame: 71, calls: 551, triangles: 1558140, points: 1027, lines: 0 }
+oasis { frame: 72, calls: 453, triangles: 1542392, points: 1027, lines: 0 }
+downtown { frame: 73, calls: 362, triangles: 1038613, points: 1027, lines: 0 }
+quarry { frame: 74, calls: 206, triangles: 629773, points: 0, lines: 0 }
+observatory { frame: 75, calls: 88, triangles: 438688, points: 0, lines: 0 }
+solar { frame: 76, calls: 99, triangles: 561630, points: 0, lines: 0 }
+valleys { frame: 77, calls: 131, triangles: 764649, points: 0, lines: 0 }
+saltwind { frame: 78, calls: 265, triangles: 904137, points: 0, lines: 0 }
+lighthouse { frame: 79, calls: 109, triangles: 490031, points: 0, lines: 0 }
+lookout { frame: 80, calls: 38, triangles: 489023, points: 163, lines: 0 }
+truck-bay { frame: 81, calls: 219, triangles: 804163, points: 0, lines: 0 }
+island-pier { frame: 82, calls: 211, triangles: 569398, points: 163, lines: 0 }
+arches { frame: 83, calls: 90, triangles: 534669, points: 0, lines: 0 }
+entry { frame: 84, calls: 693, triangles: 1702331, points: 1027, lines: 0 }
+stair-street { frame: 85, calls: 641, triangles: 1754579, points: 1027, lines: 0 }
+waterfront { frame: 86, calls: 577, triangles: 1336583, points: 1027, lines: 0 }
+ascent { frame: 87, calls: 354, triangles: 1018640, points: 864, lines: 0 }
+plaza { frame: 88, calls: 251, triangles: 1003532, points: 864, lines: 0 }
+market-lane { frame: 89, calls: 362, triangles: 1389584, points: 163, lines: 0 }
+causeway { frame: 90, calls: 67, triangles: 654845, points: 0, lines: 0 }
+tram { frame: 91, calls: 217, triangles: 1019982, points: 864, lines: 0 }
+promenade { frame: 92, calls: 303, triangles: 945746, points: 163, lines: 0 }
+salt { frame: 93, calls: 59, triangles: 556441, points: 0, lines: 0 }
+river { frame: 94, calls: 121, triangles: 889940, points: 0, lines: 0 }
+market-close { frame: 95, calls: 434, triangles: 1638732, points: 1027, lines: 0 }
+station { frame: 96, calls: 191, triangles: 738854, points: 0, lines: 0 }
+dawn { frame: 97, calls: 569, triangles: 1416416, points: 163, lines: 0 }
+golden { frame: 98, calls: 569, triangles: 1416416, points: 163, lines: 0 }
+dusk { frame: 99, calls: 569, triangles: 1416416, points: 163, lines: 0 }
+Harbor captain visible from dock close-up
+18 follow controls passed
+Inspector picked the market grocer
+Minimap click passed
+Phone HUD bounds passed
+No browser errors during normal operation
+Missing asset fallback passed [ 1, 17, true, '83 GLBs · 1,735 objects · 17 residents · 1 failed' ]

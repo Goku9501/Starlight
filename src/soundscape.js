@@ -98,16 +98,21 @@ export function soundscape() {
     if (ctx && document.hidden) ctx.suspend().catch(() => {});
     else if (ctx) unlock();
   });
+  const motors = { V01: 47, V02: 118, V03: 74, V04: 32, V05: 62, V06: 48 };
+  const listener = {};
+  let now = 0;
+  function mod(a, f) {
+    a.setTargetAtTime(f, now, 0.064);
+  }
   function update(dt, player, v, transfer, tram, car, walkers, paused) {
     if (!ctx) return;
-    const now = ctx.currentTime,
-      mod = (a, f) => a.setTargetAtTime(f, now, 0.064);
+    now = ctx.currentTime;
     mod(master.gain, player.isActive() && !paused ? 0.48 : 0);
     if (!player.isActive() || paused) return;
     const p = player.root.position,
-      info = player.getInfo(),
+      info = player.getInfo(listener),
       speed = Math.abs(v?.speed || 0);
-    const motor = { V01: 47, V02: 118, V03: 74, V04: 32, V05: 62, V06: 48 }[v?.type] || 46;
+    const motor = motors[v?.type] || 46;
     const ev = v?.type === 'V02',
       load = v ? speed / v.spec.maxSpeed : 0;
     mod(engine.freq, motor * (1 + load * 1.6));

@@ -48,7 +48,7 @@ html, body {
   transition: opacity 0.6s ease, visibility 0.6s ease;
 }
 
-#loader.fade-out {
+#loader.spawn-ready, #loader.fade-out {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -638,6 +638,8 @@ button:disabled { cursor:default; opacity:.45; }
 .photo :is(.brand-badge,.hud-panel,.minimap,#play-bar,#context-hint,#play-notice,#meter,#inspector){display:none!important}
 .sound-panel{padding:9px 0;margin:4px 0 12px;color:#faeacb;font-size:12px}
 .sound-panel summary{cursor:pointer}
+.sound-panel select{background:#173b49;color:#fff4df;border:1px solid #6e9296;border-radius:6px;padding:4px 8px;font:inherit}
+.sound-panel input[type=checkbox]{accent-color:#eeb369}
 .sound-panel label{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
 .sound-panel input[type=range]{width:55%}
 .sound-panel p{color:#ccdada;line-height:1.5}

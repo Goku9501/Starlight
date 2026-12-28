@@ -15,7 +15,8 @@ import { installCabin } from './cabin.js';
 import { installWheels } from './wheels.js';
 import { bridgeContact } from './routes.js';
 import * as THREE from 'three';
-import { getTerrainHeight, mapToWorld, worldToMap } from './terrain.js';
+import { graphics } from './quality.js';
+import { getTerrainHeight, mapToWorld } from './terrain.js';
 
 const WORLD_LIMIT = 490;
 const MIN_LAND_Y = 0.25;
@@ -168,7 +169,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   const wake = wakeTrail(scene),
     dust = tireSpray(THREE, scene);
-  const vehicles = [];
+  const vehicles = [],
+    driveInput = {};
   let activeVehicle = null;
   let elapsed = 0;
 
@@ -785,8 +787,9 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     return true;
   }
 
-  async function spawnFleet(parked = []) {
+  async function spawnFleet(parked = [], include = null) {
     for (const [i, sp] of [...DRIVABLE_SPAWNS, ...parked].entries()) {
+      if (include && !include(sp)) continue;
       const spec = VEHICLE_SPECS[sp.type];
       const gltf = await gltfCache.get(spec.file)?.catch(() => null);
       if (!gltf) continue;
@@ -1007,7 +1010,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   function update(dt, keys, playerPos, isPlayOnFoot) {
     elapsed += dt;
-    dust(activeVehicle, dt);
+    dust(activeVehicle, dt, graphics.effects);
 
     // 1. Update parked boats gentle bobbing + distance culling + proximity ring highlight
     const nearby = isPlayOnFoot ? findNearestVehicle(playerPos) : null;
@@ -1056,7 +1059,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       v.speed = initial;
     }
     const m = v.motion;
-    const input = controlsFor(keys);
+    const input = controlsFor(keys, driveInput);
     if (input.direction || input.steer || input.brake) v.moor = null;
     v.dockBlocked = Math.max(0, (v.dockBlocked || 0) - dt);
     // Fixed steps keep the contact resolution and tire response independent
@@ -1151,40 +1154,38 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     spawnFleet,
     isDriving: () => !!activeVehicle,
     getActiveVehicle: () => activeVehicle,
-    getDrivingInfo: () => {
+    getDrivingInfo: (result = {}) => {
       if (!activeVehicle) return null;
-      const { mx, my } = worldToMap(activeVehicle.root.position.x, activeVehicle.root.position.z);
-      return {
-        id: activeVehicle.id,
-        type: activeVehicle.type,
-        name: activeVehicle.spec.name,
-        kind: activeVehicle.spec.kind,
-        kmh: Math.round(Math.hypot(activeVehicle.speed, activeVehicle.motion.lateral) * 3.6),
-        state: !activeVehicle.motion.free
-          ? activeVehicle.runningGear
-            ? 'road'
-            : 'water'
-          : activeVehicle.motion.free.asleep
-            ? 'overturned'
-            : activeVehicle.motion.free.air
-              ? 'airborne'
-              : 'settling',
-        damage: activeVehicle.damage?.level || 0,
-        vertical: activeVehicle.motion.vertical,
-        clearance: activeVehicle.motion.free?.gap ?? 0,
-        lateral: activeVehicle.motion.lateral,
-        yawRate: activeVehicle.motion.yawRate,
-        roadAngle: activeVehicle.motion.roadAngle,
-        surface: activeVehicle.surface,
-        cruiseTarget: activeVehicle.motion.cruise,
-        yaw: activeVehicle.yaw,
-        speed: activeVehicle.speed,
-        x: activeVehicle.root.position.x,
-        y: activeVehicle.root.position.y,
-        z: activeVehicle.root.position.z,
-        mx,
-        my,
-      };
+      result.id = activeVehicle.id;
+      result.type = activeVehicle.type;
+      result.name = activeVehicle.spec.name;
+      result.kind = activeVehicle.spec.kind;
+      result.kmh = Math.round(Math.hypot(activeVehicle.speed, activeVehicle.motion.lateral) * 3.6);
+      result.state = !activeVehicle.motion.free
+        ? activeVehicle.runningGear
+          ? 'road'
+          : 'water'
+        : activeVehicle.motion.free.asleep
+          ? 'overturned'
+          : activeVehicle.motion.free.air
+            ? 'airborne'
+            : 'settling';
+      result.damage = activeVehicle.damage?.level || 0;
+      result.vertical = activeVehicle.motion.vertical;
+      result.clearance = activeVehicle.motion.free?.gap ?? 0;
+      result.lateral = activeVehicle.motion.lateral;
+      result.yawRate = activeVehicle.motion.yawRate;
+      result.roadAngle = activeVehicle.motion.roadAngle;
+      result.surface = activeVehicle.surface;
+      result.cruiseTarget = activeVehicle.motion.cruise;
+      result.yaw = activeVehicle.yaw;
+      result.speed = activeVehicle.speed;
+      result.x = activeVehicle.root.position.x;
+      result.y = activeVehicle.root.position.y;
+      result.z = activeVehicle.root.position.z;
+      result.mx = result.x + 500;
+      result.my = 500 - result.z;
+      return result;
     },
     findNearestVehicle,
     enterVehicle,

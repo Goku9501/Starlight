@@ -1,3 +1,4 @@
+import { graphics, profiles, adaptiveResolution, pixelRatio } from './quality.js';
 import { soundscape } from './soundscape.js';
 import { berthHelp } from './harbor.js';
 import { tramService } from './transit.js';
@@ -22,6 +23,7 @@ import { createVehicleSystem, VEHICLE_SPECS } from './vehicles.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import {
   WORLD_SIZE,
   mapToWorld,
@@ -29,6 +31,7 @@ import {
   getTerrainHeight,
   sampleTerrain,
   build1kmTerrainMesh,
+  terrainTiles,
   buildHorizon,
   buildRiverAndCanals,
   createSkyDome,
@@ -48,17 +51,44 @@ const captureMode = document.querySelector('#capture-mode'),
   meterToggle = document.querySelector('#meter-mode');
 let sampleStart = performance.now(),
   fpsFrames = 0;
-captureMode.onchange = resizeBuffer;
+const quality = document.querySelector('#quality'),
+  automatic = document.querySelector('#auto-resolution'),
+  resolution = adaptiveResolution();
+try {
+  const saved = localStorage.getItem('aurelia.quality');
+  if (Object.hasOwn(profiles, saved)) quality.value = saved;
+  automatic.checked = localStorage.getItem('aurelia.auto') !== 'false';
+} catch {}
+Object.assign(graphics, profiles[quality.value]);
+function restartMeter() {
+  fpsFrames = 0;
+  sampleStart = performance.now();
+}
+function applyQuality() {
+  Object.assign(graphics, profiles[quality.value]);
+  const shadow = lighting.sun.shadow;
+  if (shadow.mapSize.width !== graphics.shadow) {
+    shadow.mapSize.setScalar(graphics.shadow);
+    shadow.map?.dispose();
+    shadow.map = null;
+    shadow.needsUpdate = true;
+  }
+  resolution.reset();
+  resizeBuffer();
+  restartMeter();
+  try {
+    localStorage.setItem('aurelia.quality', quality.value);
+    localStorage.setItem('aurelia.auto', String(automatic.checked));
+  } catch {}
+}
+captureMode.onchange = automatic.onchange = quality.onchange = applyQuality;
 meterToggle.onchange = () => (meter.hidden = !meterToggle.checked);
 function resizeBuffer() {
-  renderer.setPixelRatio(
-    Math.min(
-      window.devicePixelRatio,
-      1.5,
-      Math.sqrt((captureMode.checked ? 921600 : 2200000) / (innerWidth * innerHeight)),
-    ),
+  renderer.setDrawingBufferSize(
+    innerWidth,
+    innerHeight,
+    pixelRatio(devicePixelRatio, innerWidth, innerHeight, captureMode.checked, resolution.scale),
   );
-  renderer.setSize(innerWidth, innerHeight);
 }
 resizeBuffer();
 renderer.shadowMap.enabled = true;
@@ -96,13 +126,15 @@ scene.add(sky.mesh);
 const sea = createMediterraneanSea();
 scene.add(sea.mesh);
 
-const terrainMesh = build1kmTerrainMesh();
-scene.add(terrainMesh, buildHorizon(terrainMesh));
+const terrainSource = build1kmTerrainMesh();
+const terrainMesh = terrainTiles(terrainSource);
+scene.add(terrainMesh, buildHorizon(terrainSource));
 
 const riverAndCanals = buildRiverAndCanals();
 scene.add(riverAndCanals);
 
 const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms);
+lighting.sun.shadow.mapSize.setScalar(graphics.shadow);
 const todLabel = document.getElementById('tod-label');
 const todSlider = document.getElementById('tod-slider');
 todLabel.textContent = lighting.updateTimeOfDay(Number(todSlider.value));
@@ -122,7 +154,8 @@ lighting.updateTimeOfDay(Number(todSlider.value));
 // ---------------------------------------------------------------------------
 // 4. Parallel GLB Streaming + GPU InstancedMesh Batching
 // ---------------------------------------------------------------------------
-const gltfLoader = new GLTFLoader();
+const gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+if (MeshoptDecoder.supported) gltfLoader.setRequestHeader({ 'X-Aurelia-Meshopt': '1' });
 const gltfCache = new Map();
 const manifestByFile = new Map();
 const inspectableObjects = [];
@@ -224,12 +257,14 @@ function enableShadows(root) {
   });
 }
 
-async function populate1kmWorld() {
-  await loadManifest();
-
-  const files = Array.from(uniqueFiles);
+let worldReady = false;
+const statsEl = document.getElementById('world-stats');
+const resumeButton = document.getElementById('resume-play');
+const harbor = (p) => Math.hypot(p.mx - 472, p.my - 186) < 105;
+const yieldFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+async function fetchModels(files, concurrency) {
   let cursor = 0;
-  const workers = Array.from({ length: 8 }, async () => {
+  const workers = Array.from({ length: concurrency }, async () => {
     while (cursor < files.length) {
       const f = files[cursor++];
       try {
@@ -240,6 +275,17 @@ async function populate1kmWorld() {
     }
   });
   await Promise.all(workers);
+}
+
+async function populate1kmWorld() {
+  resumeButton.disabled = true;
+  await loadManifest();
+  const near = new Set([
+    design.characterRoutes[6].file,
+    ...['V02', 'V03', 'V05', 'V06'].map((k) => VEHICLE_SPECS[k].file),
+  ]);
+  for (const [file, placements] of design.instancesByFile) if (placements.some(harbor)) near.add(file);
+  await fetchModels([...near], 6);
 
   const worldGroup = new THREE.Group();
   worldGroup.name = 'Aurelia1kmInstances';
@@ -248,16 +294,16 @@ async function populate1kmWorld() {
   let totalPlaced = 0;
   const parked = [];
 
-  for (const [file, placements] of design.instancesByFile.entries()) {
+  async function install(file, placements) {
     const gltf = await gltfCache.get(file).catch(() => null);
-    if (!gltf || !placements.length) continue;
+    if (!gltf || !placements.length) return;
     // The quarry buggy and work trucks used to be static scenery. Keep
     // their original placements but register each only once, with the fleet.
     const type = file.split('/').at(-1).slice(0, 3);
     if (VEHICLE_SPECS[type]?.kind === 'land') {
       for (const p of placements) parked.push({ ...p, type, id: 'parked_' + type + '_' + p.mx + '_' + p.my });
       totalPlaced += placements.length;
-      continue;
+      return;
     }
     visibility.push(
       batch(file, gltf, placements, worldGroup, manifestByFile.get(file), inspectableObjects, physics),
@@ -265,7 +311,36 @@ async function populate1kmWorld() {
     totalPlaced += placements.length;
   }
 
+  for (const [file, placements] of design.instancesByFile)
+    if (near.has(file)) await install(file, placements);
+  await vehicleSystem.spawnFleet(parked, harbor);
+  const playerReady = await player.setCharacterByIndex(6);
+  if (playerReady) {
+    player.spawnDefault();
+    updatePlayUI();
+  }
+  await renderer.compileAsync(scene, camera);
+  togglePlayBtn.disabled = !playerReady;
+  statsEl.textContent = 'Harbor ready · Streaming districts…';
+  document.getElementById('loader').classList.add('spawn-ready');
+  animate();
+
+  // The harbor already has its floor, collisions, player and vehicles.
+  // Stream outlying assets in small batches, yielding to input between installs.
+  const rest = [...uniqueFiles].filter((f) => !near.has(f));
+  for (let i = 0; i < rest.length; i += 3) {
+    await yieldFrame();
+    const files = rest.slice(i, i + 3);
+    await fetchModels(files, 3);
+    for (const file of files) {
+      const placements = design.instancesByFile.get(file);
+      if (placements) await install(file, placements);
+    }
+    statsEl.textContent = loadedCount + ' / ' + totalUnique + ' GLBs · Streaming districts…';
+  }
+  await vehicleSystem.spawnFleet(parked, (sp) => !harbor(sp));
   for (const vspec of design.vehicleRoutes) {
+    await yieldFrame();
     const gltf = await gltfCache.get(vspec.file).catch(() => null);
     if (!gltf) continue;
     const obj = gltf.scene.clone(true);
@@ -351,6 +426,7 @@ async function populate1kmWorld() {
 
   // All 18 Residents at true 1:1 human scale!
   for (const cspec of [...design.characterRoutes, ...design.locals]) {
+    await yieldFrame();
     const gltf = await gltfCache.get(cspec.file).catch(() => null);
     if (!gltf) continue;
     const root = cloneRig(gltf.scene);
@@ -403,7 +479,6 @@ async function populate1kmWorld() {
     else physics.track(w.obj, w.halfW, w.halfL);
   }
   for (const b of boatControllers) physics.track(b.obj, 1.25, 3.85);
-  await vehicleSystem.spawnFleet(parked);
   citizens = createCitizens(pathWalkers, physics, player, vehicleSystem, () => Number(todSlider.value));
   // Two seated local riders use the same skeletons as the pedestrian cast.
   for (const [i, side] of [-1, 1].entries()) {
@@ -419,16 +494,14 @@ async function populate1kmWorld() {
     pose(0, 0, true, 0, 0, 0, null, 0, { sit: 1 });
     visibility.push(residentDetail(passenger, infra.tramCar));
   }
-  const playerReady = await player.setCharacterByIndex(6);
-  if (playerReady) {
+  if (!playerReady && (await player.setCharacterByIndex(6))) {
     player.spawnDefault();
     updatePlayUI();
+    togglePlayBtn.disabled = false;
   }
-  // Warm the first frame before handing the controls to the player.
-  loaderStatus.textContent = 'Preparing streets and lighting…';
-  await renderer.compileAsync(scene, camera);
-  togglePlayBtn.disabled = !playerReady;
-
+  worldReady = true;
+  resumeButton.disabled = false;
+  restartMeter();
   document.getElementById('world-stats').textContent =
     `${totalUnique - failed.size} GLBs · ${totalPlaced.toLocaleString()} objects · ${characterEntries.size} residents` +
     (failed.size ? ` · ${failed.size} failed` : '');
@@ -469,6 +542,7 @@ const checkpoint = createCheckpoint(
   vehicleSystem,
   notify,
   () =>
+    !worldReady ||
     !!boarding.current ||
     transit.riding ||
     (!vehicleSystem.isDriving() && (!player.getInfo().grounded || player.getInfo().sitting)),
@@ -586,9 +660,11 @@ function updatePlayUI() {
 
 function drivingHint(car) {
   if (car?.state === 'overturned') return 'Overturned · V to right vehicle';
-  if (car?.state === 'airborne') return 'Airborne · ' + Math.max(0,car.clearance).toFixed(1) + ' m clearance';
+  if (car?.state === 'airborne')
+    return 'Airborne · ' + Math.max(0, car.clearance).toFixed(1) + ' m clearance';
   if (car?.state === 'settling') return 'Vehicle settling';
-  if (car?.damage > 0.005) return 'Damage ' + Math.round(car.damage * 100) + '% · ' + (car.kmh ? 'Stop to repair' : 'K to repair');
+  if (car?.damage > 0.005)
+    return 'Damage ' + Math.round(car.damage * 100) + '% · ' + (car.kmh ? 'Stop to repair' : 'K to repair');
   return '';
 }
 
@@ -623,10 +699,12 @@ togglePlayBtn.addEventListener('click', () => setPlayMode(!player.isActive()));
 exitPlayBtn.addEventListener('click', () => setPlayMode(false));
 vehicleActionBtn.addEventListener('click', () => toggleDriveVehicle());
 prevHeroBtn.addEventListener('click', async () => {
+  if (!worldReady) return notify('Residents are arriving…');
   await player.prevCharacter();
   updatePlayUI();
 });
 nextHeroBtn.addEventListener('click', async () => {
+  if (!worldReady) return notify('Residents are arriving…');
   await player.nextCharacter();
   updatePlayUI();
 });
@@ -652,6 +730,7 @@ function flyToWorld(posVec, tgtVec, presetId = null) {
 }
 
 function flyToMapCoord(mx, my, altitudeOffset = 38, preset = null) {
+  if (!worldReady && player.isActive()) return notify('Districts are loading…');
   if (player.isActive()) {
     transit.cancel();
     boarding.cancel();
@@ -799,6 +878,7 @@ const keys = new Set();
 const cruiseButton = document.querySelector('#cruise');
 const ferryButton = document.querySelector('#ferry');
 function useFerry() {
+  if (!worldReady) return notify('Districts are loading…');
   if (!player.isActive() || boarding.current || vehicleSystem.isDriving() || mapOpen || contextLost) return;
   const i = ferryStop(player.getInfo());
   if (i < 0) return notify('Ferry stops are at West Pier and Lighthouse Isle.');
@@ -873,6 +953,7 @@ mapModal.addEventListener('click', (e) => {
 window.addEventListener('blur', releaseInput);
 window.addEventListener('beforeunload', releaseInput);
 document.addEventListener('visibilitychange', () => {
+  restartMeter();
   if (document.hidden) releaseInput();
 });
 let contextLost = false;
@@ -884,10 +965,12 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   contextLost = false;
+  restartMeter();
   notify('Graphics restored.');
 });
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  if (e.target === quality && (k.startsWith('arrow') || k === ' ')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) {
     if (player.isActive() && !e.repeat) {
       const heldForward = keys.has('w') || k === 'w';
@@ -899,6 +982,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (player.isActive() && (k.startsWith('arrow') || k === ' ')) e.preventDefault();
   if (e.repeat || contextLost) return;
+  if (!worldReady && ['[', ']', 'g', 'b', 't'].includes(k)) return notify('Districts are loading…');
   if (k === 'm' || (mapOpen && k === 'escape')) return setMap(!mapOpen);
   if (mapOpen) return;
   if (k === 'h') return document.body.classList.toggle('photo');
@@ -1076,7 +1160,7 @@ function armLength(origin, dir, d) {
     }
   }
   shoulder.crossVectors(dir, up).normalize();
-  for (const offset of [0, -0.29, 0.29]) {
+  for (const offset of armOffsets) {
     obstructionOrigin.copy(origin).addScaledVector(shoulder, offset);
     clearance = Math.min(clearance, physics.distance(obstructionOrigin, dir, clearance + 0.36) - 0.36);
     if (clearance <= 0) break;
@@ -1093,7 +1177,7 @@ function constrainFollowCamera(dt = 1 / 60) {
   // A shortened camera pressed against the resident loses the silhouette.
   // Try both shoulders and then the reverse view in tight spaces.
   if (!player.isActive() && clearance < 2.45) {
-    const original = lookDir.clone();
+    const original = cameraSeed.copy(lookDir);
     for (const angle of [Math.PI / 2, -Math.PI / 2, Math.PI]) {
       alternateArm.copy(original).applyAxisAngle(up, angle);
       const length = armLength(origin, alternateArm, Math.max(3, d));
@@ -1112,7 +1196,7 @@ function constrainFollowCamera(dt = 1 / 60) {
       alternateArm.copy(lookDir);
       alternateArm.y = 0;
       alternateArm.normalize();
-      for (const pitch of [0.62, 0.93, 1.19]) {
+      for (const pitch of pitches) {
         alternateArm.y = Math.tan(pitch);
         alternateArm.normalize();
         const length = armLength(origin, alternateArm, d);
@@ -1128,8 +1212,8 @@ function constrainFollowCamera(dt = 1 / 60) {
     if (clearance < Math.min(d, vehicleSystem.isDriving() ? 4 : 2.1)) {
       // A wall at the foot of a slope may block every steep rear angle.
       // Sweep to either side, keeping the horizontal heading in the same hemisphere.
-      const seed = lookDir.clone();
-      for (const yaw of [0.68, -0.68, 1.26, -1.26]) {
+      const seed = cameraSeed.copy(lookDir);
+      for (const yaw of yaws) {
         alternateArm.copy(seed).applyAxisAngle(up, yaw);
         alternateArm.y = 0;
         alternateArm.normalize();
@@ -1189,6 +1273,19 @@ function mustYield(actor, next, halfLength, width) {
   );
 }
 
+const junctions = [
+  [316, 193],
+  [472, 186],
+  [825, 345],
+  [822, 907],
+  [392, 452],
+  [544, 580],
+];
+const cameraSeed = new THREE.Vector3();
+const driveStatus = {};
+const armOffsets = [0, -0.29, 0.29],
+  pitches = [0.62, 0.93, 1.19],
+  yaws = [0.68, -0.68, 1.26, -1.26];
 let citizens;
 function updateStreetLife(dt) {
   citizens?.update(dt);
@@ -1197,14 +1294,7 @@ function updateStreetLife(dt) {
     // Vary free-flow pace by route distance and limit speed on approaches.
     let speed = w.speed * (0.954 + 0.046 * Math.cos(w.dist * 0.049 + w.halfL));
     const loc = w.obj.position;
-    for (const [x, n] of [
-      [316, 193],
-      [472, 186],
-      [825, 345],
-      [822, 907],
-      [392, 452],
-      [544, 580],
-    ]) {
+    for (const [x, n] of junctions) {
       const r = Math.hypot(x - 500 - loc.x, 500 - n - loc.z);
       if (r > 20) continue;
       speed = Math.min(speed, 4.9 + 0.44 * r);
@@ -1314,10 +1404,10 @@ function animate() {
   }
   sea.uniforms.uTime.value = elapsed;
 
-  if (!lifePaused && !mapOpen) {
+  if (worldReady && !lifePaused && !mapOpen) {
     lifeTime += dt;
     fountain(lifeTime);
-    gulls(lifeTime);
+    gulls(lifeTime, graphics.effects);
 
     updateStreetLife(dt);
 
@@ -1373,13 +1463,15 @@ function animate() {
       if (player.isActive() && !isDriving) updatePlayUI();
     }
     if (isDriving) {
-      const drv = vehicleSystem.getDrivingInfo();
+      const drv = vehicleSystem.getDrivingInfo(driveStatus);
       if (drv) {
         const vehicle = vehicleSystem.getActiveVehicle();
-        if (cruise && (vehicle.motion.free || vehicle.motion.blockedSign || vehicle.impact > 3)) setCruise(false);
+        if (cruise && (vehicle.motion.free || vehicle.motion.blockedSign || vehicle.impact > 3))
+          setCruise(false);
         player.updateDriver(vehicle, dt);
         player.root.position.set(drv.x, drv.y, drv.z);
-        speedoEl.textContent = `${drv.speed < -0.1 ? 'R · ' : ''}${drv.kmh} km/h`;
+        const speedText = `${drv.speed < -0.1 ? 'R · ' : ''}${drv.kmh} km/h`;
+        if (speedoEl.textContent !== speedText) speedoEl.textContent = speedText;
       }
     }
   }
@@ -1395,10 +1487,10 @@ function animate() {
 
   if (activeFollowId && characterEntries.has(activeFollowId)) {
     const cObj = characterEntries.get(activeFollowId).obj;
-    const focus = cObj.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+    const focus = tmpPos.copy(cObj.position).addScaledVector(up, 1.35);
     controls.target.lerp(focus, Math.min(1, dt * 6));
-    const behind = new THREE.Vector3(-Math.sin(cObj.rotation.y) * 5.2, 2.6, -Math.cos(cObj.rotation.y) * 5.2);
-    camera.position.lerp(cObj.position.clone().add(behind), Math.min(1, dt * 3.8));
+    const behind = tmpDir.set(-Math.sin(cObj.rotation.y) * 5.2, 2.6, -Math.cos(cObj.rotation.y) * 5.2);
+    camera.position.lerp(behind.add(cObj.position), Math.min(1, dt * 3.8));
   }
 
   if (
@@ -1455,13 +1547,15 @@ function animate() {
   hudTick += dt;
   if (hudTick > 0.1) {
     hudTick = 0;
-    const hero = player.isActive() ? vehicleSystem.getDrivingInfo() || player.getInfo() : null;
+    const hero = player.isActive() ? vehicleSystem.getDrivingInfo(driveStatus) || player.getInfo() : null;
     contextHint.textContent =
       hero && !isDriving && !boarding.current
         ? player.hint() || transit.hint()
         : hero?.kind === 'water' && !boarding.current
           ? berthHelp(vehicleSystem.getActiveVehicle())
-          : isDriving && !boarding.current ? drivingHint(hero) : '';
+          : isDriving && !boarding.current
+            ? drivingHint(hero)
+            : '';
     for (const button of [vehicleActionBtn, prevHeroBtn, nextHeroBtn, cruiseButton])
       button.disabled = transit.riding || !!boarding.current;
     const pier = hero && !isDriving && !boarding.current ? ferryStop(hero) : -1;
@@ -1516,6 +1610,8 @@ function animate() {
         ' draws · ' +
         (renderer.info.render.triangles / 1e6).toFixed(2) +
         ' M triangles';
+    if (automatic.checked && worldReady && resolution.sample((1000 * fpsFrames) / (now - sampleStart)))
+      resizeBuffer();
     fpsFrames = 0;
     sampleStart = now;
   }
@@ -1527,9 +1623,8 @@ window.addEventListener('resize', () => {
   resizeBuffer();
 });
 
-populate1kmWorld()
-  .then(animate)
-  .catch((err) => {
-    console.error(err);
-    loaderStatus.textContent = 'World setup failed. Reload to retry.';
-  });
+populate1kmWorld().catch((err) => {
+  console.error(err);
+  document.getElementById('loader').classList.remove('spawn-ready');
+  loaderStatus.textContent = 'World setup failed. Reload to retry.';
+});

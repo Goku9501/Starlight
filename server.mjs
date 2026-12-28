@@ -1,4 +1,6 @@
 import http from 'node:http';
+import { packGLB } from './tools/meshopt.mjs';
+const packed = new Map();
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,20 +43,38 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  fs.stat(filePath, (err, stat) => {
+  fs.stat(filePath, async (err, stat) => {
     if (err || !stat.isFile()) {
       res.writeHead(404);
       res.end('Not found');
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    const etag = 'W/"' + stat.size + '-' + stat.mtimeMs + '"';
+    const compress = ext === '.glb' && req.headers['x-aurelia-meshopt'] === '1';
+    if (ext === '.glb') res.setHeader('Vary', 'X-Aurelia-Meshopt');
+    const etag = 'W/"' + (compress ? 'meshopt-' : '') + stat.size + '-' + stat.mtimeMs + '"';
     res.setHeader('ETag', etag);
     res.setHeader('Cache-Control', 'no-cache');
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304);
       res.end();
       return;
+    }
+    if (compress) {
+      // Encode on first request only. Files are cached independently and
+      // invalidated when a model is exported again during development.
+      if (packed.get(filePath)?.etag !== etag)
+        packed.set(filePath, { etag, data: fs.promises.readFile(filePath).then(packGLB) });
+      try {
+        const data = await packed.get(filePath).data;
+        res.writeHead(200, { 'Content-Type': MIME[ext], 'Content-Length': data.length });
+        res.end(data);
+        return;
+      } catch (error) {
+        packed.delete(filePath);
+        res.removeHeader('ETag');
+        console.warn('Serving original GLB', safePath, error.message);
+      }
     }
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',

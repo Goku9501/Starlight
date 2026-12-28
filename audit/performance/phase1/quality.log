@@ -1,0 +1,26 @@
+Spawn {
+  ms: 1197.4000000003725,
+  loaded: 33,
+  files: 84,
+  failed: 0,
+  ready: true,
+  active: false,
+  hero: 186,
+  vehicles: 3
+}
+Full {
+  ms: 2452.0999999996275,
+  loaded: 84,
+  files: 84,
+  failed: 0,
+  ready: true,
+  active: false,
+  hero: 186.31931878871785,
+  vehicles: 14
+}
+high town {"frame":73,"calls":688,"triangles":1734744,"points":1027,"lines":0,"totals":{"other":765452,"TR":237232,"buildings":250092,"F0":127897,"K0":201797,"G0":17812,"P1":11934,"P0":63192,"T0":34728,"K1":9264,"characters":15686},"shadow":2048,"pixels":[1839,1195]}
+high country {"frame":75,"calls":163,"triangles":576495,"points":0,"lines":0,"totals":{"other":493448,"TR":54893,"F0":3400,"K0":19093,"buildings":5082,"K1":579},"shadow":2048,"pixels":[1839,1195]}
+medium town {"frame":78,"calls":645,"triangles":1393945,"points":1027,"lines":0,"totals":{"other":760632,"buildings":201528,"K0":156252,"TR":137416,"F0":60969,"G0":17812,"T0":34728,"K1":9264,"characters":15686},"shadow":1024,"pixels":[1493,970]}
+medium country {"frame":80,"calls":159,"triangles":565877,"points":0,"lines":0,"totals":{"other":487092,"TR":54031,"K0":19093,"buildings":5082,"K1":579},"shadow":1024,"pixels":[1493,970]}
+low town {"frame":83,"calls":609,"triangles":1202858,"points":1027,"lines":0,"totals":{"other":751252,"K0":123361,"buildings":167917,"TR":83849,"F0":6800,"G0":17812,"T0":34728,"K1":9264,"characters":8217},"shadow":512,"pixels":[1095,712]}
+low country {"frame":85,"calls":158,"triangles":555607,"points":0,"lines":0,"totals":{"other":482452,"TR":53435,"K0":14059,"buildings":5082,"K1":579},"shadow":512,"pixels":[1095,712]}

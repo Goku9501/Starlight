@@ -1,0 +1,28 @@
+{
+  viewport: { width: 1280, height: 832 },
+  deviceScaleFactor: 2,
+  browser: '151.0.7922.34',
+  routes: { town: [ 472, 190, 1.73 ], country: [ 868, 604, 12 ] },
+  gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)',
+  timer: true
+}
+town-normal-first 60.00 fps, 0 slow frames, peak ms 19.799999999813735
+town-capture-first 60.01 fps, 0 slow frames, peak ms 18.59999999962747
+country-normal-first 60.00 fps, 0 slow frames, peak ms 18.699999999254942
+country-capture-first 60.00 fps, 0 slow frames, peak ms 19.899999999441206
+town-capture-second 60.01 fps, 0 slow frames, peak ms 18.799999999813735
+town-normal-second 60.00 fps, 0 slow frames, peak ms 18.200000000186265
+country-capture-second 60.00 fps, 0 slow frames, peak ms 19.90000000037253
+country-normal-second 60.00 fps, 0 slow frames, peak ms 19
+town-normal-profile 60.01 fps, 0 slow frames, peak ms 19.299999999813735
+town-capture-profile 60.00 fps, 0 slow frames, peak ms 21.399999999441206
+country-normal-profile 60.00 fps, 0 slow frames, peak ms 18.5
+country-capture-profile 59.99 fps, 0 slow frames, peak ms 18.200000000186265
+┌─────────┬───────────────────┬────────┬───────┬──────────┬────────┬──────┬───────┬────────┬──────────────────┬───────┬───────────┬───────────┐
+│ (index) │ name              │ frames │ fps   │ minMeter │ meanMs │ p95  │ worst │ over33 │ citizensOverHalf │ calls │ triangles │ gpuMedian │
+├─────────┼───────────────────┼────────┼───────┼──────────┼────────┼──────┼───────┼────────┼──────────────────┼───────┼───────────┼───────────┤
+│ 0       │ 'town-normal'     │ 969    │ 60    │ 60       │ 16.67  │ 17.6 │ 19.8  │ 0      │ 0                │ 622   │ 1712322   │ '11.49'   │
+│ 1       │ 'town-capture'    │ 972    │ 60.01 │ 60       │ 16.66  │ 17.6 │ 18.8  │ 0      │ 0                │ 589   │ 1694418   │ '8.41'    │
+│ 2       │ 'country-normal'  │ 969    │ 60    │ 60       │ 16.67  │ 17.7 │ 19    │ 0      │ 0                │ 163   │ 693648    │ '11.30'   │
+│ 3       │ 'country-capture' │ 969    │ 60    │ 60       │ 16.67  │ 17.8 │ 19.9  │ 0      │ 0                │ 192   │ 689274    │ '3.69'    │
+└─────────┴───────────────────┴────────┴───────┴──────────┴────────┴──────┴───────┴────────┴──────────────────┴───────┴───────────┴───────────┘

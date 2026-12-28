@@ -1,3 +1,4 @@
+import { graphics } from './quality.js';
 import * as T from 'three';
 import { getTerrainHeight } from './terrain.js';
 import { ROAD_NETWORK, RIVER } from './routes.js';
@@ -124,7 +125,7 @@ export function addVerges(scene, design) {
   return (camera) => {
     for (const mesh of group.children) {
       const d = camera.position.distanceTo(mesh.boundingSphere.center) - mesh.boundingSphere.radius;
-      mesh.visible = d < (mesh.geometry === grass ? 82 : 185);
+      mesh.visible = d < (mesh.geometry === grass ? 82 : 185) * graphics.effects;
     }
   };
 }

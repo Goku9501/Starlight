@@ -1,0 +1,52 @@
+Wheel assemblies 56
+Spawn {
+  active: true,
+  id: 'C07',
+  name: 'C07 · Trail Explorer',
+  index: 6,
+  x: -28,
+  y: 1.7299999991059303,
+  z: 314,
+  mx: 472,
+  my: 186,
+  yaw: 3.141592653589793,
+  speed: 0,
+  grounded: true,
+  sitting: false,
+  swimming: false,
+  climbing: false,
+  landing: 0
+}
+Walk, jump, 18 player rigs, market collision outside view, water {
+  walk: 187.76212076852596,
+  stall: 3.348221838926179,
+  bridge: 9.609999537467957,
+  canal: 9.044246101379406,
+  fleet: 16
+}
+Driving arrivals [
+  [ 'harbor', true ],
+  [ 'oldtown', true ],
+  [ 'oasis', true ],
+  [ 'downtown', true ],
+  [ 'quarry', true ],
+  [ 'observatory', true ],
+  [ 'solar', true ],
+  [ 'valleys', true ],
+  [ 'saltwind', true ]
+]
+Boosted driving, traffic and reversing {
+  canal: 504.951486668621,
+  bridge: 513.8031264075493,
+  stall: 536.4567279002551,
+  traffic: 193.73143766662758,
+  reverse: 193.53601673431814
+}
+16 vehicle exits, reboarding and motion passed
+Visitor mooring, gangway and reboarding at three occupied piers passed
+Pier and open water passed
+Vehicle checkpoint and reload passed
+Camera, rescue, hero checkpoint, small screen and inactive leave passed
+Pedestrians, stops, restarts, traffic distance over 30s [ 25, 25, 25, [ 303, 155, 266, 201 ] ]
+WebGL loss and renderer recovery passed
+No browser exceptions

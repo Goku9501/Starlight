@@ -1,0 +1,58 @@
+{
+  "full": {
+    "ms": 2854.100000000559,
+    "loaded": 84,
+    "files": 84,
+    "failed": 0,
+    "ready": true,
+    "active": false,
+    "hero": 186,
+    "vehicles": 16
+  },
+  "glbBytes": 122611920,
+  "town-high": {
+    "frame": 5,
+    "calls": 723,
+    "triangles": 3080186,
+    "points": 1027,
+    "lines": 0,
+    "totals": {
+      "other": 842252,
+      "F0": 151089,
+      "G0": 17812,
+      "buildings": 337783,
+      "P1": 11934,
+      "P0": 63192,
+      "TR": 1080739,
+      "K0": 504442,
+      "T0": 34728,
+      "K1": 9264,
+      "characters": 27293
+    },
+    "shadow": 2048,
+    "pixels": [
+      1839,
+      1195
+    ]
+  },
+  "country-high": {
+    "frame": 7,
+    "calls": 156,
+    "triangles": 1004920,
+    "points": 0,
+    "lines": 0,
+    "totals": {
+      "other": 736648,
+      "F0": 3400,
+      "TR": 186587,
+      "K0": 67436,
+      "buildings": 10270,
+      "K1": 579
+    },
+    "shadow": 2048,
+    "pixels": [
+      1839,
+      1195
+    ]
+  }
+}
