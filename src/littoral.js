@@ -1,11 +1,9 @@
 import * as T from 'three';
+import { FERRIES_DATA } from './worldData.js';
 
 // The passenger launch connects the high, dry ends of the pier ramps.
 // The working boats and the lower landing remain available for manual sailing.
-export const landings = [
-  { x: 448, n: 169.5, h: 2.215, name: 'West Pier', yaw: 0, postX: 446.48, postN: 168.7 },
-  { x: 173.8, n: 87, h: 2.215, name: 'Lighthouse Isle', yaw: -Math.PI / 2, postX: 173.7, postN: 88.12 },
-];
+export const landings = FERRIES_DATA.legacy.landings;
 export function ferryStop(p) {
   if (!p.grounded) return -1;
   return landings.findIndex((q) => Math.hypot(p.mx - q.x, p.my - q.n) < 3.65 && Math.abs(p.y - q.h) < 0.64);

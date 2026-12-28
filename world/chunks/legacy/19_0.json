@@ -1,0 +1,14 @@
+{
+  "cx": 19,
+  "cy": 0,
+  "key": "19_0",
+  "layer": "legacy-1km",
+  "bounds5km": {
+    "minE": 4750,
+    "maxE": 5000,
+    "minN": 0,
+    "maxN": 250
+  },
+  "count": 0,
+  "placements": []
+}

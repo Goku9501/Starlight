@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { hillWeight } from './hillRoad.js';
 import { graphics } from './quality.js';
 import { getTerrainHeight, mapToWorld } from './terrain.js';
+import { ZONES_DATA } from './worldData.js';
 
 const WORLD_LIMIT = 490;
 const MIN_LAND_Y = 0.25;
@@ -104,64 +105,8 @@ export const VEHICLE_SPECS = {
   },
 };
 
-/** Planned, neatly parked drivable fleet across Aurelia's key roads, plazas, and docks */
-export const DRIVABLE_SPAWNS = [
-  // Right near Harbor Boulevard player spawn (472, 186), clear of traffic lanes.
-  { id: 'drive_harbor_ev', type: 'V02', mx: 464, my: 181.7, rotY: Math.PI / 2, district: 'Harbor Boulevard' },
-  {
-    id: 'drive_harbor_buggy',
-    type: 'V05',
-    mx: 486,
-    my: 181.7,
-    rotY: Math.PI / 2,
-    district: 'Harbor Boulevard',
-  },
-  {
-    id: 'drive_harbor_trike',
-    type: 'V03',
-    mx: 454,
-    my: 190.3,
-    rotY: -Math.PI / 2,
-    district: 'Harbor Boulevard',
-  },
-  // Oasis Market Valley arterial
-  { id: 'drive_oasis_ev', type: 'V02', mx: 489.3, my: 338, rotY: Math.PI, district: 'Oasis Market Valley' },
-  // Downtown Skybridge Plaza south ring road
-  {
-    id: 'drive_downtown_van',
-    type: 'V01',
-    mx: 552,
-    my: 478.6,
-    rotY: Math.PI / 2,
-    district: 'Downtown Skybridge Plaza',
-  },
-  // Canyon Workshop Gorge / Quarry road
-  {
-    id: 'drive_quarry_truck',
-    type: 'V04',
-    mx: 361.8,
-    my: 369,
-    rotY: -0.3,
-    district: 'Canyon Workshop Gorge',
-  },
-  // Solar Basin road
-  { id: 'drive_solar_van', type: 'V01', mx: 272, my: 772, rotY: 2.24, district: 'Solar Basin' },
-  // Terraced Olive Valleys lane
-  { id: 'drive_valley_trike', type: 'V03', mx: 516, my: 835, rotY: 0.57, district: 'Terraced Olive Valleys' },
-  // Ochre Coastal Highway overlook
-  { id: 'drive_coast_buggy', type: 'V05', mx: 871.6, my: 688, rotY: 0.05, district: 'Ochre Coastal Highway' },
-  // Drivable boats moored by Harbor Piers (facing south into open bay!) & Lighthouse Island pier!
-  { id: 'drive_harbor_boat1', type: 'V06', mx: 448, my: 152.5, rotY: 0, district: 'Turquoise Harbor Pier' },
-  { id: 'drive_harbor_boat2', type: 'V06', mx: 498, my: 152.5, rotY: 0, district: 'Turquoise Harbor Pier' },
-  {
-    id: 'drive_isle_boat',
-    type: 'V06',
-    mx: 186,
-    my: 87,
-    rotY: Math.PI / 2,
-    district: 'Lighthouse Island Dock',
-  },
-];
+/** Planned, neatly parked drivable fleet across Aurelia's key roads, plazas, and docks (loaded from world/zones.json) */
+export const DRIVABLE_SPAWNS = ZONES_DATA.legacyDrivableSpawns;
 
 export function createVehicleSystem({ scene, camera, controls, physics, gltfCache }) {
   const fleetGroup = new THREE.Group();

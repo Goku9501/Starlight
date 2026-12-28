@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "legacy": {
+    "size": 1000,
+    "gridN": 400,
+    "seaLevel": 0,
+    "isolated": true
+  },
+  "planned5km": {
+    "status": "pending-T1",
+    "size": 5000,
+    "gridN": 2000,
+    "cellSizeM": 2.5,
+    "seaLevel": 0,
+    "coastline": [],
+    "ridges": [],
+    "terraces": [],
+    "pads": []
+  }
+}

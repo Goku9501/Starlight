@@ -1,0 +1,194 @@
+{
+  "version": 2,
+  "name": "Aurelia",
+  "activeMode": "legacy-1km",
+  "worldSize": 5000,
+  "halfWorld": 2500,
+  "chunkSize": 250,
+  "chunksPerAxis": 20,
+  "seaLevel": 0,
+  "coordinates": {
+    "mapFrame": "metres East (0..5000), metres North (0..5000) from bottom-left",
+    "threeJsTransform": "x = E - 2500, z = 2500 - N, y = elevation_m"
+  },
+  "legacy": {
+    "size": 1000,
+    "halfSize": 500,
+    "originE": 4000,
+    "originN": 0,
+    "bounds5km": {
+      "minE": 4000,
+      "maxE": 5000,
+      "minN": 0,
+      "maxN": 1000
+    },
+    "chunkBounds5km": {
+      "minCx": 16,
+      "maxCx": 19,
+      "minCy": 0,
+      "maxCy": 3
+    },
+    "terrainIsolated": true,
+    "retireAfter": "D12",
+    "note": "Existing 1 km world staged in SE open-sea quadrant (4-5 km E, 0-1 km N) with isolated terrain until retired."
+  },
+  "budgets": {
+    "targetFps": 60,
+    "floorFps": 30,
+    "maxDraws": 450,
+    "maxTriangles": 2200000,
+    "maxInstancesPerChunk": 600,
+    "maxCompressedDeltaMiB": 35
+  },
+  "streaming": {
+    "activeRadiusM": 500,
+    "visibleRadiusM": 1500,
+    "farTerrainStepM": 40
+  },
+  "districts": [
+    {
+      "id": "D01_harbor",
+      "index": 1,
+      "name": "Harbor and Docks",
+      "anchorKm": [2.3, 0.8],
+      "radiusM": 480,
+      "landmark": "Turquoise Harbor Twin Breakwaters & Cargo Quay",
+      "palette": ["#1c8f99", "#f4ece0", "#c85a3a", "#975332"],
+      "flora": ["TR04_DatePalm", "F02_GreenReeds"],
+      "ambience": "harbor_gulls_surf",
+      "npcs": ["C09", "C03", "C12"]
+    },
+    {
+      "id": "D02_old_town",
+      "index": 2,
+      "name": "Old Town",
+      "anchorKm": [2.9, 1.2],
+      "radiusM": 420,
+      "landmark": "Stepped Terracotta Promenade & Archways",
+      "palette": ["#c85a3a", "#f5dbac", "#5b98a0", "#d7bd96"],
+      "flora": ["TR02_TuscanCypress", "TR05_CitrusOrangeTree", "F04_FloweringWall"],
+      "ambience": "town_breeze_chatter",
+      "npcs": ["C04", "C13", "C16"]
+    },
+    {
+      "id": "D03_oasis_market",
+      "index": 3,
+      "name": "Oasis Market",
+      "anchorKm": [2.8, 1.7],
+      "radiusM": 380,
+      "landmark": "Circular Canal Ring & Shaded Spice Market",
+      "palette": ["#23b5be", "#efa838", "#b94f32", "#fae5bc"],
+      "flora": ["TR04_DatePalm", "TR05_CitrusOrangeTree", "F05_MixedWildflowers"],
+      "ambience": "market_water_murmur",
+      "npcs": ["C01", "C02", "C05", "C14", "C17"]
+    },
+    {
+      "id": "D04_downtown",
+      "index": 4,
+      "name": "Downtown",
+      "anchorKm": [2.7, 2.5],
+      "radiusM": 460,
+      "landmark": "Skybridge Plaza Towers & Central Fountain",
+      "palette": ["#e6dfd3", "#5b98a0", "#147577", "#d4b488"],
+      "flora": ["TR02_TuscanCypress", "TR03_UmbrellaPine", "F06_Rosemary"],
+      "ambience": "plaza_fountain_tram",
+      "npcs": ["C06", "C15"]
+    },
+    {
+      "id": "D05_canyon_gorge",
+      "index": 5,
+      "name": "Canyon Gorge",
+      "anchorKm": [1.9, 1.7],
+      "radiusM": 360,
+      "landmark": "Cliff Repair Workshops & Overhead Power Cables",
+      "palette": ["#b0623a", "#877463", "#35464a", "#d9b98a"],
+      "flora": ["TR03_UmbrellaPine", "F01_DrySeedGrass", "F08_FernBed"],
+      "ambience": "canyon_wind_workshop",
+      "npcs": ["C08"]
+    },
+    {
+      "id": "D06_quarry",
+      "index": 6,
+      "name": "Quarry",
+      "anchorKm": [0.8, 2.4],
+      "radiusM": 620,
+      "landmark": "Red-Rock Stepped Pit & Multi-Arch Stone Aqueduct",
+      "palette": ["#ab6946", "#c35d36", "#d7bd96", "#6b5545"],
+      "flora": ["F01_DrySeedGrass", "K06_SmallOlive"],
+      "ambience": "quarry_echo_machinery",
+      "npcs": ["C08"]
+    },
+    {
+      "id": "D07_lighthouse_islands",
+      "index": 7,
+      "name": "Lighthouse Islands",
+      "anchorKm": [0.5, 0.7],
+      "radiusM": 460,
+      "landmark": "Mediterranean Striped Lighthouse & Truss Causeway",
+      "palette": ["#f4ece0", "#c85a3a", "#196ba6", "#ceae81"],
+      "flora": ["TR03_UmbrellaPine", "F02_GreenReeds"],
+      "ambience": "island_waves_foghorn",
+      "npcs": ["C18"]
+    },
+    {
+      "id": "D08_wind_mesa",
+      "index": 8,
+      "name": "Wind Mesa",
+      "anchorKm": [3.8, 1.6],
+      "radiusM": 440,
+      "landmark": "Highland Plateau & Coastal Wind Turbine Ridge",
+      "palette": ["#f3f1ec", "#b89b79", "#849842", "#7f7768"],
+      "flora": ["TR01_MediterraneanOlive", "F01_DrySeedGrass"],
+      "ambience": "mesa_gusts_turbines",
+      "npcs": ["C10"]
+    },
+    {
+      "id": "D09_salt_flats",
+      "index": 9,
+      "name": "Salt Flats and Coast",
+      "anchorKm": [4.0, 3.2],
+      "radiusM": 580,
+      "landmark": "Rose-Teal Evaporation Pans & Ochre Coastal Highway",
+      "palette": ["#eedde2", "#6db9bd", "#d88885", "#e6d7bb"],
+      "flora": ["F02_GreenReeds", "F01_DrySeedGrass"],
+      "ambience": "saltflat_shimmer_surf",
+      "npcs": ["C10", "C12"]
+    },
+    {
+      "id": "D10_olive_valleys",
+      "index": 10,
+      "name": "Olive Valleys",
+      "anchorKm": [2.7, 4.1],
+      "radiusM": 640,
+      "landmark": "Terraced Stone Orchards, Hill Villages & River Bend",
+      "palette": ["#607233", "#bf9961", "#d7bd96", "#23b5be"],
+      "flora": ["TR01_MediterraneanOlive", "TR02_TuscanCypress", "F03_Lavender"],
+      "ambience": "valley_cicadas_river",
+      "npcs": ["C11", "C16"]
+    },
+    {
+      "id": "D11_solar_basin",
+      "index": 11,
+      "name": "Solar Basin",
+      "anchorKm": [1.3, 3.8],
+      "radiusM": 480,
+      "landmark": "Concentrated Solar Arrays, Pylons & Grid Substation",
+      "palette": ["#2e5f80", "#d9b98a", "#698e8e", "#b88c5a"],
+      "flora": ["F01_DrySeedGrass", "F06_Rosemary"],
+      "ambience": "substation_hum_wind",
+      "npcs": ["C10"]
+    },
+    {
+      "id": "D12_observatory_peak",
+      "index": 12,
+      "name": "Observatory Peak",
+      "anchorKm": [0.7, 4.6],
+      "radiusM": 420,
+      "landmark": "Summit Observatory Domes, Radar Dishes & Switchbacks",
+      "palette": ["#f3f1ec", "#b88c5a", "#657377", "#cbe0e6"],
+      "flora": ["TR03_UmbrellaPine", "F01_DrySeedGrass"],
+      "ambience": "summit_wind_thin",
+      "npcs": ["C07"]
+    }
+  ]
+}

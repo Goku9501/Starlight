@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "legacy": {
+    "riverCrossingClearanceM": 12,
+    "extraDecks": [
+      {
+        "id": "lighthouse_truss_causeway",
+        "ax": -346,
+        "az": 394,
+        "dx": 144,
+        "dz": -90,
+        "y": 6.5,
+        "halfWidth": 2.48
+      }
+    ]
+  },
+  "planned5km": {
+    "status": "pending-T3",
+    "bridges": []
+  }
+}

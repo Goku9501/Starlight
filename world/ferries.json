@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "legacy": {
+    "landings": [
+      { "x": 448, "n": 169.5, "h": 2.215, "name": "West Pier", "yaw": 0, "postX": 446.48, "postN": 168.7 },
+      { "x": 173.8, "n": 87, "h": 2.215, "name": "Lighthouse Isle", "yaw": -1.5707963267948966, "postX": 173.7, "postN": 88.12 }
+    ],
+    "boatRoutes": [
+      {
+        "id": "V06_LighthouseFerry",
+        "file": "./EnvironmentAssets/3DAssets/V06_WorkingBoat.glb",
+        "scale": 1.15,
+        "speed": 9.5,
+        "district": "Lighthouse Ferry Route",
+        "mapPts": [
+          [455, 136],
+          [463, 105],
+          [463, 82],
+          [335, 53],
+          [196, 57],
+          [189, 85],
+          [202, 75],
+          [334, 37],
+          [463, 66],
+          [463, 106]
+        ]
+      },
+      {
+        "id": "V06_CoastalFerry",
+        "file": "./EnvironmentAssets/3DAssets/V06_WorkingBoat.glb",
+        "scale": 1.15,
+        "speed": 10.5,
+        "district": "East Bay Ferry Route",
+        "mapPts": [
+          [488, 136],
+          [473, 107],
+          [473, 77],
+          [640, 72],
+          [787, 101],
+          [751, 55],
+          [600, 44],
+          [473, 67],
+          [473, 105]
+        ]
+      },
+      {
+        "id": "V06_HarborMoored1",
+        "file": "./EnvironmentAssets/3DAssets/V06_WorkingBoat.glb",
+        "scale": 1.05,
+        "speed": 0,
+        "district": "Turquoise Harbor Bay",
+        "mapPts": [[429, 139]],
+        "rotY": 0.4
+      },
+      {
+        "id": "V06_HarborMoored2",
+        "file": "./EnvironmentAssets/3DAssets/V06_WorkingBoat.glb",
+        "scale": 1.05,
+        "speed": 0,
+        "district": "Turquoise Harbor Bay",
+        "mapPts": [[511, 139]],
+        "rotY": -0.6
+      }
+    ]
+  },
+  "planned5km": {
+    "minLegacyClearanceM": 250,
+    "routes": [
+      {
+        "id": "ferry_harbor_lighthouse",
+        "name": "Turquoise Harbor ↔ Lighthouse Island",
+        "waypoints": [
+          [2450, 560],
+          [2120, 460],
+          [1760, 460],
+          [1420, 420],
+          [1040, 430],
+          [890, 510]
+        ]
+      },
+      {
+        "id": "ferry_lighthouse_west_quay",
+        "name": "Lighthouse Island ↔ West Archipelago Pier",
+        "waypoints": [
+          [890, 510],
+          [1280, 320],
+          [1650, 350],
+          [1840, 520],
+          [1640, 720],
+          [1150, 1020],
+          [740, 1260],
+          [490, 1340]
+        ]
+      },
+      {
+        "id": "ferry_harbor_east_cove",
+        "name": "Turquoise Harbor ↔ East Old Town Cove",
+        "waypoints": [
+          [2450, 560],
+          [2680, 310],
+          [3040, 390],
+          [3320, 620],
+          [3480, 880],
+          [3520, 990]
+        ]
+      }
+    ]
+  }
+}

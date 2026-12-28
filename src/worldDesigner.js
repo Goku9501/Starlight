@@ -5,117 +5,16 @@ export { ROAD_NETWORK };
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mapToWorld, getTerrainHeight, getTerrainSlope, sampleTerrain } from './terrain.js';
+import { ZONES_DATA, TRAM_DATA, FERRIES_DATA } from './worldData.js';
 
 const ENV = './EnvironmentAssets/3DAssets/';
-const CHAR = './Characters/';
 const PI = Math.PI;
 const HPI = Math.PI / 2;
 
 // ============================================================================
-// 11 Sector Fast-Travel Camera Presets (1km × 1km coordinates: 0..1000m)
+// 11 Sector Fast-Travel Camera Presets (loaded from world/zones.json)
 // ============================================================================
-export const SECTOR_PRESETS = [
-  { id: 'overview', label: '1km Overview', mapPos: [500, -90], y: 250, mapTarget: [500, 470], ty: 29 },
-  {
-    id: 'harbor',
-    arrival: [472, 179.8],
-    parking: [458, 186],
-    label: 'Turquoise Harbor',
-    mapPos: [472, 65],
-    y: 40,
-    mapTarget: [472, 185],
-    ty: 5,
-  },
-  {
-    id: 'oldtown',
-    arrival: [520, 235],
-    parking: [472, 222],
-    label: 'Old Town',
-    mapPos: [525, 140],
-    y: 30,
-    mapTarget: [496, 235],
-    ty: 10,
-  },
-  {
-    id: 'oasis',
-    arrival: [521, 348],
-    parking: [494, 340],
-    label: 'Oasis Market',
-    mapPos: [550, 275],
-    y: 44,
-    mapTarget: [544, 348],
-    ty: 11,
-  },
-  {
-    id: 'downtown',
-    arrival: [544, 516],
-    parking: [554, 485],
-    label: 'Downtown Core',
-    mapPos: [615, 425],
-    y: 66,
-    mapTarget: [544, 532],
-    ty: 32,
-  },
-  {
-    id: 'quarry',
-    arrival: [152, 496],
-    parking: [154, 527],
-    label: 'Red-Rock Quarry',
-    mapPos: [320, 350],
-    y: 107,
-    mapTarget: [152, 496],
-    ty: 22,
-  },
-  {
-    id: 'observatory',
-    arrival: [151, 898],
-    parking: [169, 894],
-    label: 'Observatory Peak',
-    mapPos: [234, 802],
-    y: 164,
-    mapTarget: [152, 912],
-    ty: 126,
-  },
-  {
-    id: 'solar',
-    arrival: [256, 747],
-    parking: [261, 774],
-    label: 'Solar Basin',
-    mapPos: [365, 675],
-    y: 78,
-    mapTarget: [264, 768],
-    ty: 48,
-  },
-  {
-    id: 'valleys',
-    arrival: [596, 835],
-    parking: [529, 835],
-    label: 'Olive Valleys',
-    mapPos: [485, 705],
-    y: 76,
-    mapTarget: [596, 835],
-    ty: 43,
-  },
-  {
-    id: 'saltwind',
-    arrival: [762, 678],
-    parking: [866, 663],
-    label: 'Salt & Wind Coast',
-    mapPos: [905, 495],
-    y: 68,
-    mapTarget: [770, 652],
-    ty: 8,
-  },
-  {
-    id: 'lighthouse',
-    arrival: [144, 99],
-    label: 'Lighthouse Isle',
-    mapPos: [245, 25],
-    y: 32,
-    mapTarget: [138, 94],
-    ty: 10,
-  },
-];
+export const SECTOR_PRESETS = ZONES_DATA.legacyPresets;
 
 // ============================================================================
 // Master 1km Road Network (natural 6–8m widths, 0..1000m coordinates)
@@ -1500,77 +1399,16 @@ export function generatePlanned1kmWorld() {
   }
 
   // ==========================================================================
-  // LIVING VEHICLES, FERRY ROUTES & ALL 18 ANIMATED CHARACTERS (1:1 SCALE!)
+  // LIVING VEHICLES, FERRY ROUTES & ALL 18 ANIMATED CHARACTERS (loaded from world/*.json)
   // ==========================================================================
-  const vehicleRoutes = [
-    ['V02_CoastalCruiser', 'V02_SolarCompact', 0, 12],
-    ['V03_HarborDelivery', 'V03_CargoThreeWheeler', 1, 8.5],
-    ['V01_ValleyExpedition', 'V01_ExpeditionVan', 5, 10],
-    ['V04_QuarryHauler', 'V04_SixWheelHauler', 7, 7.5],
-  ].map(([id, name, index, speed]) => ({
+  const vehicleRoutes = ZONES_DATA.legacyTraffic.map(({ id, asset, roadIndex, speed }) => ({
     id,
-    file: ENV + name + '.glb',
+    file: ENV + asset + '.glb',
     speed,
-    district: ROAD_NETWORK[index].name,
-    ...ROAD_NETWORK[index].circuit,
+    district: ROAD_NETWORK[roadIndex].name,
+    ...ROAD_NETWORK[roadIndex].circuit,
   }));
-  const boatRoutes = [
-    {
-      id: 'V06_LighthouseFerry',
-      file: `${ENV}V06_WorkingBoat.glb`,
-      scale: 1.15,
-      speed: 9.5,
-      district: 'Lighthouse Ferry Route',
-      mapPts: [
-        [455, 136],
-        [463, 105],
-        [463, 82],
-        [335, 53],
-        [196, 57],
-        [189, 85],
-        [202, 75],
-        [334, 37],
-        [463, 66],
-        [463, 106],
-      ],
-    },
-    {
-      id: 'V06_CoastalFerry',
-      file: `${ENV}V06_WorkingBoat.glb`,
-      scale: 1.15,
-      speed: 10.5,
-      district: 'East Bay Ferry Route',
-      mapPts: [
-        [488, 136],
-        [473, 107],
-        [473, 77],
-        [640, 72],
-        [787, 101],
-        [751, 55],
-        [600, 44],
-        [473, 67],
-        [473, 105],
-      ],
-    },
-    {
-      id: 'V06_HarborMoored1',
-      file: `${ENV}V06_WorkingBoat.glb`,
-      scale: 1.05,
-      speed: 0,
-      district: 'Turquoise Harbor Bay',
-      mapPts: [[429, 139]],
-      rotY: 0.4,
-    },
-    {
-      id: 'V06_HarborMoored2',
-      file: `${ENV}V06_WorkingBoat.glb`,
-      scale: 1.05,
-      speed: 0,
-      district: 'Turquoise Harbor Bay',
-      mapPts: [[511, 139]],
-      rotY: -0.6,
-    },
-  ];
+  const boatRoutes = FERRIES_DATA.legacy.boatRoutes;
 
   // ALL 18 ANIMATED RESIDENTS (C01-C18) AT TRUE 1:1 HUMAN SCALE IN THEIR HOME SECTORS!
   const loop = (x, n, rx, rn) =>
@@ -1578,171 +1416,21 @@ export function generatePlanned1kmWorld() {
       x + rx * Math.cos((i * PI) / 14),
       n + rn * Math.sin((i * PI) / 14),
     ]);
-  const characterRoutes = [
-    {
-      id: 'C01',
-      name: 'C01 · Plane Kid',
-      file: `${CHAR}C01.glb`,
-      district: 'Oasis Market Valley',
-      speed: 1.35,
-      mapPts: loop(544, 348, 2.55, 2.15),
-      fixedY: 9.595,
-    },
-    {
-      id: 'C02',
-      name: 'C02 · Oasis Youth',
-      file: `${CHAR}C02.glb`,
-      district: 'Oasis Botanical Walk',
-      speed: 1.45,
-      mapPts: loop(598, 347, 5.8, 0.54),
-      fixedY: 9.62,
-    },
-    {
-      id: 'C03',
-      name: 'C03 · Boardwalk Stroller',
-      file: `${CHAR}C03.glb`,
-      district: 'Coastal Promenade',
-      speed: 1.4,
-      mapPts: loop(469, 172.8, 35, 0.63),
-      fixedY: 2.2,
-    },
-    {
-      id: 'C04',
-      name: 'C04 · Old Town Citizen',
-      file: `${CHAR}C04.glb`,
-      district: 'Terraced Old Town',
-      speed: 1.45,
-      mapPts: loop(446, 196, 16, 1),
-      fixedY: 2.67,
-    },
-    {
-      id: 'C05',
-      name: 'C05 · Market Grocer',
-      file: `${CHAR}C05.glb`,
-      district: 'Oasis Market Valley',
-      speed: 1.3,
-      mapPts: loop(544, 336.9, 8.4, 0.73),
-      fixedY: 9.595,
-    },
-    {
-      id: 'C06',
-      name: 'C06 · Skybridge Commuter',
-      file: `${CHAR}C06.glb`,
-      district: 'Downtown Skybridge Plaza',
-      speed: 1.55,
-      mapPts: loop(544, 532, 11.3, 11.3),
-      fixedY: 28.106,
-    },
-    {
-      id: 'C07',
-      name: 'C07 · Trail Explorer',
-      file: `${CHAR}C07_TrailExplorer.glb`,
-      district: 'Observatory Peak',
-      speed: 1.5,
-      mapPts: loop(151, 900, 10, 0.92),
-      fixedY: 121.06,
-    },
-    {
-      id: 'C08',
-      name: 'C08 · Quarry Mechanic',
-      file: `${CHAR}C08_QuarryMechanic.glb`,
-      district: 'Canyon Workshop Gorge',
-      speed: 1.4,
-      mapPts: loop(348, 353, 5, 1.45),
-    },
-    {
-      id: 'C09',
-      name: 'C09 · Harbor Captain',
-      file: `${CHAR}C09_HarborCaptain.glb`,
-      district: 'Turquoise Harbor Docks',
-      speed: 1.3,
-      mapPts: loop(394, 155.35, 7.55, 1.2),
-      fixedY: 2.78,
-    },
-    {
-      id: 'C10',
-      name: 'C10 · Solar Engineer',
-      file: `${CHAR}C10_SolarEngineer.glb`,
-      district: 'Solar Basin',
-      speed: 1.45,
-      mapPts: loop(262, 744, 5, 1.5),
-    },
-    {
-      id: 'C11',
-      name: 'C11 · Olive Farmer',
-      file: `${CHAR}C11_OliveFarmer.glb`,
-      district: 'Terraced Olive Valleys',
-      speed: 1.35,
-      mapPts: loop(512, 840, 7.3, 1.45),
-    },
-    {
-      id: 'C12',
-      name: 'C12 · Scooter Courier',
-      file: `${CHAR}C12_ScooterCourier.glb`,
-      district: 'Coastal Promenade',
-      speed: 1.75,
-      mapPts: loop(500, 196, 15, 0.96),
-      fixedY: 2.67,
-    },
-    {
-      id: 'C13',
-      name: 'C13 · Street Musician',
-      file: `${CHAR}C13_StreetMusician.glb`,
-      district: 'Terraced Old Town',
-      speed: 1.35,
-      mapPts: loop(498, 216, 14, 1),
-      fixedY: 5.07,
-    },
-    {
-      id: 'C14',
-      name: 'C14 · Botanist',
-      file: `${CHAR}C14_Botanist.glb`,
-      district: 'Oasis Botanical Walk',
-      speed: 1.35,
-      mapPts: loop(598, 349, 5.8, 0.5),
-      fixedY: 9.62,
-    },
-    {
-      id: 'C15',
-      name: 'C15 · Harbor Officer',
-      file: `${CHAR}C15_HarborOfficer.glb`,
-      district: 'Downtown Transit Hub',
-      speed: 1.45,
-      mapPts: loop(573, 580, 11, 0.83),
-      fixedY: 28.11,
-    },
-    {
-      id: 'C16',
-      name: 'C16 · Village Elder',
-      file: `${CHAR}C16_VillageElder.glb`,
-      district: 'Terraced Old Town',
-      speed: 1.05,
-      mapPts: loop(461, 179.55, 6, 0.5),
-    },
-    {
-      id: 'C17',
-      name: 'C17 · Market Grandmother',
-      file: `${CHAR}C17_MarketGrandmother.glb`,
-      district: 'Oasis Market Valley',
-      speed: 1.0,
-      mapPts: loop(544, 359.1, 7.6, 0.7),
-      fixedY: 9.595,
-    },
-    {
-      id: 'C18',
-      name: 'C18 · Lighthouse Keeper',
-      file: `${CHAR}C18_LighthouseKeeper.glb`,
-      district: 'Lighthouse Island',
-      speed: 1.15,
-      mapPts: loop(138, 86, 7, 1.3),
-    },
-  ];
+  const characterRoutes = ZONES_DATA.legacyCharacters.map((c) => {
+    const entry = {
+      id: c.id,
+      name: c.name,
+      file: c.file,
+      district: c.district,
+      speed: c.speed,
+      mapPts: loop(...c.loop),
+    };
+    if (c.fixedY != null) entry.fixedY = c.fixedY;
+    return entry;
+  });
 
   // Teal Tram Viaduct Path leading flush into B03_ElevatedStation (Y = 28.0 + 4.65 track height!)
-  const tramMapPts = [
-    [306, 590],
-    [596, 590],
-  ];
+  const tramMapPts = TRAM_DATA.legacy.mapPts;
   for (let i = 0; i < 27; i++)
     placePlanned(ENV + 'T06_ElevatedTramSpan.glb', 321 + i * 10, 590, {
       y: 28,
@@ -1822,17 +1510,8 @@ export function generatePlanned1kmWorld() {
       district: 'Coastal Overlook',
     });
   }
-  // Local walkers are variations of the cast. Keep them separate from
-  // named follow targets and test their paths with the same clearances.
-  const locals = [
-    [6, 487, 174.5, 11, 0.52, 2.2, 'East boardwalk'],
-    [8, 442, 216, 10, 0.73, 5.07, 'West terrace'],
-    [3, 497, 236, 14, 0.7, 7.67, 'Upper terrace'],
-    [9, 724, 219, 8, 0.78, 9.65, 'Coastal Overlook'],
-    [15, 442, 236, 10, 0.66, 7.67, 'Hilltop'],
-    [13, 528, 532, 0.68, 11, 28.08, 'Retail arcade'],
-    [12, 560, 532, 0.68, 12, 28.08, 'East arcade'],
-  ].map(([i, x, n, rx, rn, fixedY, district], j) => ({
+  // Local walkers are variations of the cast (loaded from world/zones.json).
+  const locals = ZONES_DATA.legacyLocals.map(({ sourceIndex: i, mx: x, my: n, rx, rn, fixedY, district }, j) => ({
     ...characterRoutes[i - 1],
     source: characterRoutes[i - 1].id,
     id: 'Local' + (j + 1),

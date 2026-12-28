@@ -1,0 +1,206 @@
+{
+  "version": 1,
+  "legacy": {
+    "sampleStepM": 1.75,
+    "roads": [
+      {
+        "id": "ochre_coastal_highway",
+        "name": "Ochre Coastal Highway",
+        "class": "highway",
+        "width": 7.5,
+        "color": "#706960",
+        "speedLimitKmh": 70,
+        "controls": [
+          [842, 976, 55],
+          [822, 916, 47],
+          [822, 907, 47],
+          [822, 899, 47],
+          [828, 842, 36],
+          [852, 790, 25],
+          [866, 688, 12],
+          [866, 588, 12],
+          [846, 484, 18],
+          [828, 376, 17],
+          [812, 284, 14],
+          [744, 236, 10],
+          [648, 220, 9],
+          [614, 204, 6],
+          [572, 186, 2.4]
+        ]
+      },
+      {
+        "id": "harbor_boulevard",
+        "name": "Harbor Boulevard",
+        "class": "arterial",
+        "width": 7,
+        "color": "#746f69",
+        "speedLimitKmh": 50,
+        "controls": [
+          [298, 196, 6.5],
+          [344, 190, 4],
+          [388, 186, 2],
+          [416, 186, 1.72],
+          [472, 186, 1.72],
+          [530, 186, 1.72],
+          [572, 186, 2.4]
+        ]
+      },
+      {
+        "id": "oasis_downtown_arterial",
+        "name": "Oasis & Downtown Arterial",
+        "class": "arterial",
+        "width": 6.5,
+        "color": "#9c8b75",
+        "speedLimitKmh": 50,
+        "controls": [
+          [472, 186, 1.72],
+          [472, 200, 2],
+          [472, 220, 4.6],
+          [472, 244, 7.6],
+          [477, 270, 9],
+          [491, 311, 9.68],
+          [494, 348, 9.68],
+          [495, 389, 12],
+          [500, 448, 20],
+          [511, 481, 25.4],
+          [544, 484, 27.8],
+          [582, 489, 28],
+          [592, 532, 28.12],
+          [586, 571, 28.12],
+          [544, 580, 28.12],
+          [503, 568, 28.12],
+          [496, 532, 28.12],
+          [500, 448, 20]
+        ]
+      },
+      {
+        "id": "quarry_rim_canyon_road",
+        "name": "Quarry Rim & Canyon Road",
+        "class": "collector",
+        "width": 6.5,
+        "color": "#877463",
+        "speedLimitKmh": 50,
+        "controls": [
+          [316, 193, 5.4],
+          [332, 292, 8],
+          [368, 368, 14.1],
+          [392, 452, 19],
+          [452, 524, 25],
+          [496, 532, 28.12]
+        ]
+      },
+      {
+        "id": "solar_observatory_switchback",
+        "name": "Solar Basin & Observatory Switchback",
+        "class": "switchback",
+        "width": 6,
+        "color": "#b88c5a",
+        "speedLimitKmh": 45,
+        "controls": [
+          [496, 532, 28.12],
+          [471, 576, 28],
+          [404, 636, 33],
+          [328, 696, 37],
+          [268, 768, 46],
+          [220, 806, 55],
+          [104, 814, 74],
+          [53, 821, 82],
+          [43, 840, 85],
+          [95, 848, 93],
+          [212, 850, 111],
+          [230, 867, 114],
+          [212, 884, 118],
+          [169, 894, 121],
+          [152, 897, 121]
+        ]
+      },
+      {
+        "id": "terraced_olive_valley_lane",
+        "name": "Terraced Olive Valley Lane",
+        "class": "local",
+        "width": 5.5,
+        "color": "#bf9961",
+        "speedLimitKmh": 45,
+        "controls": [
+          [544, 580, 28.12],
+          [504, 672, 34],
+          [492, 764, 37],
+          [536, 848, 40],
+          [636, 896, 44],
+          [728, 932, 51],
+          [777, 913, 47],
+          [822, 907, 47]
+        ]
+      },
+      {
+        "id": "wind_mesa_access_road",
+        "name": "Wind-Mesa Access Road",
+        "class": "collector",
+        "width": 5.5,
+        "color": "#7f7768",
+        "speedLimitKmh": 50,
+        "controls": [
+          [592, 532, 28.12],
+          [684, 464, 26],
+          [772, 396, 23],
+          [825, 345, 16]
+        ]
+      },
+      {
+        "id": "quarry_haul_road",
+        "name": "Quarry Haul Road",
+        "class": "industrial",
+        "width": 6.5,
+        "color": "#ab6946",
+        "speedLimitKmh": 35,
+        "controls": [
+          [392, 452, 19],
+          [314, 432, 20],
+          [230, 401, 23],
+          [165, 392, 24],
+          [95, 405, 24],
+          [68, 461, 22],
+          [94, 517, 15],
+          [148, 530, 13],
+          [165, 498, 10],
+          [140, 482, 8]
+        ]
+      },
+      {
+        "id": "solar_station_lane",
+        "name": "Solar Station Lane",
+        "class": "local",
+        "width": 4.4,
+        "color": "#be9862",
+        "speedLimitKmh": 40,
+        "controls": [
+          [297, 580, 28],
+          [283, 590, 28],
+          [296, 647, 31],
+          [328, 696, 37]
+        ]
+      }
+    ],
+    "junctions": [
+      { "mx": 392, "my": 452, "y": 19, "roads": [3, 7], "radius": 24 },
+      { "mx": 316, "my": 193, "y": 5.53, "roads": [1, 3], "radius": 15 },
+      { "mx": 825, "my": 345, "y": 16, "roads": [0, 6], "radius": 24 },
+      { "mx": 544, "my": 580, "y": 28.12, "roads": [2, 5], "radius": 24 },
+      { "mx": 496, "my": 532, "y": 28.12, "roads": [2, 4], "radius": 24 },
+      { "mx": 592, "my": 532, "y": 28.12, "roads": [2, 6], "radius": 24 },
+      { "mx": 328, "my": 696, "y": 37, "roads": [4, 8], "radius": 39 }
+    ],
+    "turnarounds": [
+      { "roadIndex": 0, "first": 8, "last": 8, "radius": 3.3 },
+      { "roadIndex": 1, "first": 8, "last": 8, "radius": 3 },
+      { "roadIndex": 5, "first": 18, "last": 9, "radius": 4.3 },
+      { "roadIndex": 7, "first": 9, "last": 9, "radius": 4.8 }
+    ]
+  },
+  "planned5km": {
+    "status": "pending-T2",
+    "maxHighwayGradePct": 10,
+    "maxLocalGradePct": 14,
+    "roads": []
+  }
+}

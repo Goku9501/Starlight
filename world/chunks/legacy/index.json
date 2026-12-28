@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "layer": "legacy-1km",
+  "chunkSize": 250,
+  "chunksPerAxis": 20,
+  "legacyBounds5km": {
+    "minE": 4000,
+    "maxE": 5000,
+    "minN": 0,
+    "maxN": 1000
+  },
+  "totalChunks": 16,
+  "totalPlacements": 1703,
+  "uniqueAssets": 63,
+  "chunks": [
+    {
+      "key": "16_0",
+      "cx": 16,
+      "cy": 0,
+      "file": "world/chunks/legacy/16_0.json",
+      "bounds5km": {
+        "minE": 4000,
+        "maxE": 4250,
+        "minN": 0,
+        "maxN": 250
+      },
+      "count": 23
+    },
+    {
+      "key": "16_1",
+      "cx": 16,
+      "cy": 1,
+      "file": "world/chunks/legacy/16_1.json",
+      "bounds5km": {
+        "minE": 4000,
+        "maxE": 4250,
+        "minN": 250,
+        "maxN": 500
+      },
+      "count": 36
+    },
+    {
+      "key": "16_2",
+      "cx": 16,
+      "cy": 2,
+      "file": "world/chunks/legacy/16_2.json",
+      "bounds5km": {
+        "minE": 4000,
+        "maxE": 4250,
+        "minN": 500,
+        "maxN": 750
+      },
+      "count": 60
+    },
+    {
+      "key": "16_3",
+      "cx": 16,
+      "cy": 3,
+      "file": "world/chunks/legacy/16_3.json",
+      "bounds5km": {
+        "minE": 4000,
+        "maxE": 4250,
+        "minN": 750,
+        "maxN": 1000
+      },
+      "count": 16
+    },
+    {
+      "key": "17_0",
+      "cx": 17,
+      "cy": 0,
+      "file": "world/chunks/legacy/17_0.json",
+      "bounds5km": {
+        "minE": 4250,
+        "maxE": 4500,
+        "minN": 0,
+        "maxN": 250
+      },
+      "count": 86
+    },
+    {
+      "key": "17_1",
+      "cx": 17,
+      "cy": 1,
+      "file": "world/chunks/legacy/17_1.json",
+      "bounds5km": {
+        "minE": 4250,
+        "maxE": 4500,
+        "minN": 250,
+        "maxN": 500
+      },
+      "count": 269
+    },
+    {
+      "key": "17_2",
+      "cx": 17,
+      "cy": 2,
+      "file": "world/chunks/legacy/17_2.json",
+      "bounds5km": {
+        "minE": 4250,
+        "maxE": 4500,
+        "minN": 500,
+        "maxN": 750
+      },
+      "count": 155
+    },
+    {
+      "key": "17_3",
+      "cx": 17,
+      "cy": 3,
+      "file": "world/chunks/legacy/17_3.json",
+      "bounds5km": {
+        "minE": 4250,
+        "maxE": 4500,
+        "minN": 750,
+        "maxN": 1000
+      },
+      "count": 211
+    },
+    {
+      "key": "18_0",
+      "cx": 18,
+      "cy": 0,
+      "file": "world/chunks/legacy/18_0.json",
+      "bounds5km": {
+        "minE": 4500,
+        "maxE": 4750,
+        "minN": 0,
+        "maxN": 250
+      },
+      "count": 51
+    },
+    {
+      "key": "18_1",
+      "cx": 18,
+      "cy": 1,
+      "file": "world/chunks/legacy/18_1.json",
+      "bounds5km": {
+        "minE": 4500,
+        "maxE": 4750,
+        "minN": 250,
+        "maxN": 500
+      },
+      "count": 309
+    },
+    {
+      "key": "18_2",
+      "cx": 18,
+      "cy": 2,
+      "file": "world/chunks/legacy/18_2.json",
+      "bounds5km": {
+        "minE": 4500,
+        "maxE": 4750,
+        "minN": 500,
+        "maxN": 750
+      },
+      "count": 162
+    },
+    {
+      "key": "18_3",
+      "cx": 18,
+      "cy": 3,
+      "file": "world/chunks/legacy/18_3.json",
+      "bounds5km": {
+        "minE": 4500,
+        "maxE": 4750,
+        "minN": 750,
+        "maxN": 1000
+      },
+      "count": 187
+    },
+    {
+      "key": "19_0",
+      "cx": 19,
+      "cy": 0,
+      "file": "world/chunks/legacy/19_0.json",
+      "bounds5km": {
+        "minE": 4750,
+        "maxE": 5000,
+        "minN": 0,
+        "maxN": 250
+      },
+      "count": 0
+    },
+    {
+      "key": "19_1",
+      "cx": 19,
+      "cy": 1,
+      "file": "world/chunks/legacy/19_1.json",
+      "bounds5km": {
+        "minE": 4750,
+        "maxE": 5000,
+        "minN": 250,
+        "maxN": 500
+      },
+      "count": 47
+    },
+    {
+      "key": "19_2",
+      "cx": 19,
+      "cy": 2,
+      "file": "world/chunks/legacy/19_2.json",
+      "bounds5km": {
+        "minE": 4750,
+        "maxE": 5000,
+        "minN": 500,
+        "maxN": 750
+      },
+      "count": 17
+    },
+    {
+      "key": "19_3",
+      "cx": 19,
+      "cy": 3,
+      "file": "world/chunks/legacy/19_3.json",
+      "bounds5km": {
+        "minE": 4750,
+        "maxE": 5000,
+        "minN": 750,
+        "maxN": 1000
+      },
+      "count": 74
+    }
+  ]
+}

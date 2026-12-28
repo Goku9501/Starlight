@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "legacy": {
+    "name": "Teal Tram Line",
+    "elevationY": 32.65,
+    "mapPts": [
+      [306, 590],
+      [596, 590]
+    ],
+    "stations": [
+      { "id": "west_solar_station", "name": "Solar Basin Station", "mx": 306, "my": 590 },
+      { "id": "east_downtown_station", "name": "Downtown Station", "mx": 596, "my": 590 }
+    ]
+  },
+  "planned5km": {
+    "status": "pending-T3",
+    "name": "Teal Tram Line (5 km)",
+    "corridor": [
+      [1350, 3850],
+      [1780, 3260],
+      [2300, 3050],
+      [2720, 2900],
+      [3220, 2750],
+      [3520, 2320],
+      [3860, 2600]
+    ]
+  }
+}

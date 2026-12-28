@@ -1,22 +1,15 @@
 import { N, height, prepareTerrain } from './earthworks.js';
 import { ridgeSky, createAtmosphere } from './hillLight.js';
 import { RIVER } from './routes.js';
+import { RIVERS_DATA } from './worldData.js';
 import * as THREE from 'three';
 
 export const WORLD_SIZE = 1000;
 export const HALF_WORLD = 500;
 export const SEA_LEVEL = 0.0;
 
-// Map center, width, depth and rotation in radians, shared with cartography.
-export const SALT_PANS = [
-  [730, 703, 52, 40, 0.03],
-  [793, 703, 56, 40, -0.04],
-  [730, 652, 52, 43, 0.03],
-  [793, 652, 56, 43, -0.04],
-  [730, 601, 52, 39, 0.03],
-  [793, 601, 56, 39, -0.04],
-  [761, 561, 86, 24, 0.025],
-];
+// Map center, width, depth and rotation in radians, loaded from world/rivers.json.
+export const SALT_PANS = RIVERS_DATA.legacy.saltPans;
 
 /** Convert 1km map coordinates (mx: 0..1000 West->East, my: 0..1000 South->North) to Three.js (x, z) */
 export function mapToWorld(mx, my) {

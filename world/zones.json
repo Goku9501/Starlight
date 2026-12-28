@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "legacyPresets": [
+    { "id": "overview", "label": "1km Overview", "mapPos": [500, -90], "y": 250, "mapTarget": [500, 470], "ty": 29 },
+    { "id": "harbor", "arrival": [472, 179.8], "parking": [458, 186], "label": "Turquoise Harbor", "mapPos": [472, 65], "y": 40, "mapTarget": [472, 185], "ty": 5 },
+    { "id": "oldtown", "arrival": [520, 235], "parking": [472, 222], "label": "Old Town", "mapPos": [525, 140], "y": 30, "mapTarget": [496, 235], "ty": 10 },
+    { "id": "oasis", "arrival": [521, 348], "parking": [494, 340], "label": "Oasis Market", "mapPos": [550, 275], "y": 44, "mapTarget": [544, 348], "ty": 11 },
+    { "id": "downtown", "arrival": [544, 516], "parking": [554, 485], "label": "Downtown Core", "mapPos": [615, 425], "y": 66, "mapTarget": [544, 532], "ty": 32 },
+    { "id": "quarry", "arrival": [152, 496], "parking": [154, 527], "label": "Red-Rock Quarry", "mapPos": [320, 350], "y": 107, "mapTarget": [152, 496], "ty": 22 },
+    { "id": "observatory", "arrival": [151, 898], "parking": [169, 894], "label": "Observatory Peak", "mapPos": [234, 802], "y": 164, "mapTarget": [152, 912], "ty": 126 },
+    { "id": "solar", "arrival": [256, 747], "parking": [261, 774], "label": "Solar Basin", "mapPos": [365, 675], "y": 78, "mapTarget": [264, 768], "ty": 48 },
+    { "id": "valleys", "arrival": [596, 835], "parking": [529, 835], "label": "Olive Valleys", "mapPos": [485, 705], "y": 76, "mapTarget": [596, 835], "ty": 43 },
+    { "id": "saltwind", "arrival": [762, 678], "parking": [866, 663], "label": "Salt & Wind Coast", "mapPos": [905, 495], "y": 68, "mapTarget": [770, 652], "ty": 8 },
+    { "id": "lighthouse", "arrival": [144, 99], "label": "Lighthouse Isle", "mapPos": [245, 25], "y": 32, "mapTarget": [138, 94], "ty": 10 }
+  ],
+  "legacyTraffic": [
+    { "id": "V02_CoastalCruiser", "asset": "V02_SolarCompact", "roadIndex": 0, "speed": 12 },
+    { "id": "V03_HarborDelivery", "asset": "V03_CargoThreeWheeler", "roadIndex": 1, "speed": 8.5 },
+    { "id": "V01_ValleyExpedition", "asset": "V01_ExpeditionVan", "roadIndex": 5, "speed": 10 },
+    { "id": "V04_QuarryHauler", "asset": "V04_SixWheelHauler", "roadIndex": 7, "speed": 7.5 }
+  ],
+  "legacyCharacters": [
+    { "id": "C01", "name": "C01 · Plane Kid", "file": "./Characters/C01.glb", "district": "Oasis Market Valley", "speed": 1.35, "loop": [544, 348, 2.55, 2.15], "fixedY": 9.595 },
+    { "id": "C02", "name": "C02 · Oasis Youth", "file": "./Characters/C02.glb", "district": "Oasis Botanical Walk", "speed": 1.45, "loop": [598, 347, 5.8, 0.54], "fixedY": 9.62 },
+    { "id": "C03", "name": "C03 · Boardwalk Stroller", "file": "./Characters/C03.glb", "district": "Coastal Promenade", "speed": 1.4, "loop": [469, 172.8, 35, 0.63], "fixedY": 2.2 },
+    { "id": "C04", "name": "C04 · Old Town Citizen", "file": "./Characters/C04.glb", "district": "Terraced Old Town", "speed": 1.45, "loop": [446, 196, 16, 1], "fixedY": 2.67 },
+    { "id": "C05", "name": "C05 · Market Grocer", "file": "./Characters/C05.glb", "district": "Oasis Market Valley", "speed": 1.3, "loop": [544, 336.9, 8.4, 0.73], "fixedY": 9.595 },
+    { "id": "C06", "name": "C06 · Skybridge Commuter", "file": "./Characters/C06.glb", "district": "Downtown Skybridge Plaza", "speed": 1.55, "loop": [544, 532, 11.3, 11.3], "fixedY": 28.106 },
+    { "id": "C07", "name": "C07 · Trail Explorer", "file": "./Characters/C07_TrailExplorer.glb", "district": "Observatory Peak", "speed": 1.5, "loop": [151, 900, 10, 0.92], "fixedY": 121.06 },
+    { "id": "C08", "name": "C08 · Quarry Mechanic", "file": "./Characters/C08_QuarryMechanic.glb", "district": "Canyon Workshop Gorge", "speed": 1.4, "loop": [348, 353, 5, 1.45] },
+    { "id": "C09", "name": "C09 · Harbor Captain", "file": "./Characters/C09_HarborCaptain.glb", "district": "Turquoise Harbor Docks", "speed": 1.3, "loop": [394, 155.35, 7.55, 1.2], "fixedY": 2.78 },
+    { "id": "C10", "name": "C10 · Solar Engineer", "file": "./Characters/C10_SolarEngineer.glb", "district": "Solar Basin", "speed": 1.45, "loop": [262, 744, 5, 1.5] },
+    { "id": "C11", "name": "C11 · Olive Farmer", "file": "./Characters/C11_OliveFarmer.glb", "district": "Terraced Olive Valleys", "speed": 1.35, "loop": [512, 840, 7.3, 1.45] },
+    { "id": "C12", "name": "C12 · Scooter Courier", "file": "./Characters/C12_ScooterCourier.glb", "district": "Coastal Promenade", "speed": 1.75, "loop": [500, 196, 15, 0.96], "fixedY": 2.67 },
+    { "id": "C13", "name": "C13 · Street Musician", "file": "./Characters/C13_StreetMusician.glb", "district": "Terraced Old Town", "speed": 1.35, "loop": [498, 216, 14, 1], "fixedY": 5.07 },
+    { "id": "C14", "name": "C14 · Botanist", "file": "./Characters/C14_Botanist.glb", "district": "Oasis Botanical Walk", "speed": 1.35, "loop": [598, 349, 5.8, 0.5], "fixedY": 9.62 },
+    { "id": "C15", "name": "C15 · Harbor Officer", "file": "./Characters/C15_HarborOfficer.glb", "district": "Downtown Transit Hub", "speed": 1.45, "loop": [573, 580, 11, 0.83], "fixedY": 28.11 },
+    { "id": "C16", "name": "C16 · Village Elder", "file": "./Characters/C16_VillageElder.glb", "district": "Terraced Old Town", "speed": 1.05, "loop": [461, 179.55, 6, 0.5] },
+    { "id": "C17", "name": "C17 · Market Grandmother", "file": "./Characters/C17_MarketGrandmother.glb", "district": "Oasis Market Valley", "speed": 1.0, "loop": [544, 359.1, 7.6, 0.7], "fixedY": 9.595 },
+    { "id": "C18", "name": "C18 · Lighthouse Keeper", "file": "./Characters/C18_LighthouseKeeper.glb", "district": "Lighthouse Island", "speed": 1.15, "loop": [138, 86, 7, 1.3] }
+  ],
+  "legacyLocals": [
+    { "sourceIndex": 6, "mx": 487, "my": 174.5, "rx": 11, "rn": 0.52, "fixedY": 2.2, "district": "East boardwalk" },
+    { "sourceIndex": 8, "mx": 442, "my": 216, "rx": 10, "rn": 0.73, "fixedY": 5.07, "district": "West terrace" },
+    { "sourceIndex": 3, "mx": 497, "my": 236, "rx": 14, "rn": 0.7, "fixedY": 7.67, "district": "Upper terrace" },
+    { "sourceIndex": 9, "mx": 724, "my": 219, "rx": 8, "rn": 0.78, "fixedY": 9.65, "district": "Coastal Overlook" },
+    { "sourceIndex": 15, "mx": 442, "my": 236, "rx": 10, "rn": 0.66, "fixedY": 7.67, "district": "Hilltop" },
+    { "sourceIndex": 13, "mx": 528, "my": 532, "rx": 0.68, "rn": 11, "fixedY": 28.08, "district": "Retail arcade" },
+    { "sourceIndex": 12, "mx": 560, "my": 532, "rx": 0.68, "rn": 12, "fixedY": 28.08, "district": "East arcade" }
+  ],
+  "legacyDrivableSpawns": [
+    { "id": "drive_harbor_ev", "type": "V02", "mx": 464, "my": 181.7, "rotY": 1.5707963267948966, "district": "Harbor Boulevard" },
+    { "id": "drive_harbor_buggy", "type": "V05", "mx": 486, "my": 181.7, "rotY": 1.5707963267948966, "district": "Harbor Boulevard" },
+    { "id": "drive_harbor_trike", "type": "V03", "mx": 454, "my": 190.3, "rotY": -1.5707963267948966, "district": "Harbor Boulevard" },
+    { "id": "drive_oasis_ev", "type": "V02", "mx": 489.3, "my": 338, "rotY": 3.141592653589793, "district": "Oasis Market Valley" },
+    { "id": "drive_downtown_van", "type": "V01", "mx": 552, "my": 478.6, "rotY": 1.5707963267948966, "district": "Downtown Skybridge Plaza" },
+    { "id": "drive_quarry_truck", "type": "V04", "mx": 361.8, "my": 369, "rotY": -0.3, "district": "Canyon Workshop Gorge" },
+    { "id": "drive_solar_van", "type": "V01", "mx": 272, "my": 772, "rotY": 2.24, "district": "Solar Basin" },
+    { "id": "drive_valley_trike", "type": "V03", "mx": 516, "my": 835, "rotY": 0.57, "district": "Terraced Olive Valleys" },
+    { "id": "drive_coast_buggy", "type": "V05", "mx": 871.6, "my": 688, "rotY": 0.05, "district": "Ochre Coastal Highway" },
+    { "id": "drive_harbor_boat1", "type": "V06", "mx": 448, "my": 152.5, "rotY": 0, "district": "Turquoise Harbor Pier" },
+    { "id": "drive_harbor_boat2", "type": "V06", "mx": 498, "my": 152.5, "rotY": 0, "district": "Turquoise Harbor Pier" },
+    { "id": "drive_isle_boat", "type": "V06", "mx": 186, "my": 87, "rotY": 1.5707963267948966, "district": "Lighthouse Island Dock" }
+  ],
+  "districts5km": [
+    { "id": "D01_harbor", "name": "Harbor and Docks", "biome": "harbor", "anchorM": [2300, 800], "radiusM": 480, "ambience": "harbor_gulls_surf", "spawnRules": { "maxNpcs": 12, "maxTraffic": 4, "boats": 6 } },
+    { "id": "D02_old_town", "name": "Old Town", "biome": "old_town", "anchorM": [2900, 1200], "radiusM": 420, "ambience": "town_breeze_chatter", "spawnRules": { "maxNpcs": 14, "maxTraffic": 3, "boats": 0 } },
+    { "id": "D03_oasis_market", "name": "Oasis Market", "biome": "oasis", "anchorM": [2800, 1700], "radiusM": 380, "ambience": "market_water_murmur", "spawnRules": { "maxNpcs": 16, "maxTraffic": 2, "boats": 0 } },
+    { "id": "D04_downtown", "name": "Downtown", "biome": "downtown", "anchorM": [2700, 2500], "radiusM": 460, "ambience": "plaza_fountain_tram", "spawnRules": { "maxNpcs": 14, "maxTraffic": 5, "boats": 0 } },
+    { "id": "D05_canyon_gorge", "name": "Canyon Gorge", "biome": "canyon", "anchorM": [1900, 1700], "radiusM": 360, "ambience": "canyon_wind_workshop", "spawnRules": { "maxNpcs": 6, "maxTraffic": 2, "boats": 0 } },
+    { "id": "D06_quarry", "name": "Quarry", "biome": "quarry", "anchorM": [800, 2400], "radiusM": 620, "ambience": "quarry_echo_machinery", "spawnRules": { "maxNpcs": 4, "maxTraffic": 2, "boats": 0 } },
+    { "id": "D07_lighthouse_islands", "name": "Lighthouse Islands", "biome": "islands", "anchorM": [500, 700], "radiusM": 460, "ambience": "island_waves_foghorn", "spawnRules": { "maxNpcs": 4, "maxTraffic": 0, "boats": 4 } },
+    { "id": "D08_wind_mesa", "name": "Wind Mesa", "biome": "wind_mesa", "anchorM": [3800, 1600], "radiusM": 440, "ambience": "mesa_gusts_turbines", "spawnRules": { "maxNpcs": 2, "maxTraffic": 2, "boats": 0 } },
+    { "id": "D09_salt_flats", "name": "Salt Flats and Coast", "biome": "salt_flats", "anchorM": [4000, 3200], "radiusM": 580, "ambience": "saltflat_shimmer_surf", "spawnRules": { "maxNpcs": 4, "maxTraffic": 3, "boats": 1 } },
+    { "id": "D10_olive_valleys", "name": "Olive Valleys", "biome": "olive_valleys", "anchorM": [2700, 4100], "radiusM": 640, "ambience": "valley_cicadas_river", "spawnRules": { "maxNpcs": 10, "maxTraffic": 3, "boats": 0 } },
+    { "id": "D11_solar_basin", "name": "Solar Basin", "biome": "solar_basin", "anchorM": [1300, 3800], "radiusM": 480, "ambience": "substation_hum_wind", "spawnRules": { "maxNpcs": 4, "maxTraffic": 2, "boats": 0 } },
+    { "id": "D12_observatory_peak", "name": "Observatory Peak", "biome": "observatory", "anchorM": [700, 4600], "radiusM": 420, "ambience": "summit_wind_thin", "spawnRules": { "maxNpcs": 3, "maxTraffic": 1, "boats": 0 } }
+  ]
+}
