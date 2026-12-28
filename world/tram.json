@@ -13,8 +13,13 @@
     ]
   },
   "planned5km": {
-    "status": "pending-T3",
+    "status": "T3-implemented",
     "name": "Teal Tram Line (5 km)",
+    "deckClearanceM": 8.5,
+    "maxGradePct": 6.5,
+    "pillarSpacingM": 38,
+    "trainCount": 2,
+    "speedMps": 24,
     "corridor": [
       [1350, 3850],
       [1780, 3260],
@@ -23,6 +28,12 @@
       [3220, 2750],
       [3520, 2320],
       [3860, 2600]
+    ],
+    "stations": [
+      { "id": "tram_solar_basin", "name": "Solar Basin Station", "E": 1350, "N": 3850 },
+      { "id": "tram_valley_junction", "name": "Valley Overlook Station", "E": 2300, "N": 3050 },
+      { "id": "tram_downtown_north", "name": "Downtown Central Station", "E": 2720, "N": 2900 },
+      { "id": "tram_salt_coast", "name": "Salt Flats Overlook Station", "E": 3860, "N": 2600 }
     ]
   }
 }

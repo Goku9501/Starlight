@@ -15,7 +15,64 @@
     ]
   },
   "planned5km": {
-    "status": "pending-T3",
-    "bridges": []
+    "status": "T3-implemented",
+    "bridges": [
+      {
+        "id": "bridge_lighthouse_south",
+        "name": "Lighthouse Archipelago Truss Bridge",
+        "roadId": "lighthouse_south_causeway",
+        "style": "truss",
+        "from": [1270, 1020],
+        "to": [815, 585]
+      },
+      {
+        "id": "bridge_lighthouse_interisland",
+        "name": "Archipelago Channel Arch Bridge",
+        "roadId": "lighthouse_north_loop",
+        "style": "arch",
+        "from": [535, 540],
+        "to": [395, 720]
+      },
+      {
+        "id": "bridge_archipelago_north",
+        "name": "North Island Mainland Causeway Bridge",
+        "roadId": "lighthouse_north_loop",
+        "style": "causeway",
+        "from": [370, 1010],
+        "to": [555, 1410]
+      },
+      {
+        "id": "bridge_coastal_river_mouth",
+        "name": "Old Town River Mouth Arch Bridge",
+        "roadId": "ochre_coastal_highway",
+        "style": "arch",
+        "from": [3390, 1150],
+        "to": [3560, 1245]
+      },
+      {
+        "id": "bridge_oasis_river",
+        "name": "Oasis to Wind-Mesa River Bridge",
+        "roadId": "oasis_windmesa_link",
+        "style": "arch",
+        "from": [3115, 1700],
+        "to": [3260, 1665]
+      },
+      {
+        "id": "bridge_windmesa_river",
+        "name": "Downtown to Wind-Mesa River Viaduct",
+        "roadId": "wind_mesa_arterial",
+        "style": "arch",
+        "from": [3175, 2130],
+        "to": [3325, 2010]
+      },
+      {
+        "id": "bridge_olive_upper_river",
+        "name": "Olive Valleys Upper River Bridge",
+        "roadId": "olive_west_arterial",
+        "style": "stone",
+        "from": [2785, 4520],
+        "to": [2945, 4545]
+      }
+    ]
   }
 }

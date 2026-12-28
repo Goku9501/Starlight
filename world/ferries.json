@@ -64,7 +64,15 @@
     ]
   },
   "planned5km": {
+    "status": "T3-implemented",
     "minLegacyClearanceM": 250,
+    "speedMps": 18,
+    "landings": [
+      { "id": "pier_harbor_main", "name": "Turquoise Harbor Ferry Pier", "E": 2450, "N": 560, "yaw": 0.15 },
+      { "id": "pier_lighthouse", "name": "Lighthouse Island Ferry Pier", "E": 890, "N": 510, "yaw": -1.1 },
+      { "id": "pier_west_archipelago", "name": "West Archipelago Pier", "E": 490, "N": 1340, "yaw": 0.45 },
+      { "id": "pier_east_oldtown", "name": "East Old Town Cove Pier", "E": 3520, "N": 990, "yaw": -0.55 }
+    ],
     "routes": [
       {
         "id": "ferry_harbor_lighthouse",

@@ -25,6 +25,7 @@ import {
   draw5kmRoadsOnCanvas,
   get5kmRoadStats,
 } from './roads5km.js';
+import { build5kmConnections, draw5kmConnectionsOnCanvas } from './connections5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -108,6 +109,11 @@ export function boot5kmWorld() {
   const roadGroup = build5kmRoadNetworkMeshes();
   scene.add(roadGroup);
 
+  // 5 km Waterways (River, Oasis Canal, Salt Pans), Elevated Teal Tram, Bridge Arches & Live Ferries
+  const connections = build5kmConnections();
+  const connStats = connections.stats();
+  scene.add(connections.group);
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -168,7 +174,8 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
-  // Draw 5 km spline road network & junctions onto map canvas
+  // Draw 5 km river, canal, tram, ferry routes & spline roads onto map canvas
+  draw5kmConnectionsOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -194,12 +201,12 @@ export function boot5kmWorld() {
   }
 
   // Update UI badges & 12 district fast-travel buttons
-  document.title = 'Aurelia — 5 km × 5 km World (Stage T2 Roads)';
+  document.title = 'Aurelia — 5 km × 5 km World (Stage T3 Connections)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T2 ROADS)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T3 CONNECTIONS)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `${roadStats.roadCount} Roads (${roadStats.totalLengthKm} km) · ${roadStats.junctionCount} Junctions · 400 Chunks (250 m)`;
+    statsEl.textContent = `${roadStats.totalLengthKm} km Roads · ${connStats.tramLengthKm} km Teal Tram · ${connStats.bridgeCount} Bridges · ${connStats.ferryRoutes} Ferries`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -248,6 +255,7 @@ export function boot5kmWorld() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     sea.uniforms.uTime.value = clock.elapsedTime;
+    connections.update(clock.elapsedTime);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -301,6 +309,7 @@ export function boot5kmWorld() {
       liveChunks: terrain.live.size,
       bounds,
       roadStats,
+      connStats,
       modalZoom: modalView.state().zoom,
     }),
   };

@@ -44,8 +44,63 @@
     }
   },
   "planned5km": {
-    "status": "pending-T3",
-    "rivers": [],
-    "canals": []
+    "status": "T3-implemented",
+    "rivers": [
+      {
+        "id": "aurelia_mountain_river",
+        "name": "Aurelia Mountain River",
+        "widthM": 54,
+        "samples": 260,
+        "waterSurfaceOffsetM": 1.4,
+        "controls": [
+          [2960, 4995, 62],
+          [2860, 4640, 54],
+          [2780, 4240, 47],
+          [2740, 3840, 41],
+          [2780, 3480, 36],
+          [3140, 3200, 30],
+          [3340, 2860, 24],
+          [3360, 2480, 19],
+          [3240, 2060, 14],
+          [3160, 1680, 10],
+          [3320, 1340, 5],
+          [3460, 1080, 0.3],
+          [3525, 955, -0.4]
+        ]
+      }
+    ],
+    "canals": [
+      {
+        "id": "oasis_circular_canal",
+        "name": "Oasis Market Circular Canal",
+        "type": "ring",
+        "E": 2800,
+        "N": 1720,
+        "innerRadius": 176,
+        "outerRadius": 214,
+        "waterY": 13.0
+      }
+    ],
+    "pools": [
+      {
+        "id": "downtown_plaza_fountain",
+        "name": "Downtown Round Plaza Reflection Pool",
+        "E": 2700,
+        "N": 2500,
+        "radius": 38,
+        "waterY": 44.35
+      }
+    ],
+    "saltPans": [
+      { "id": "salt_pan_nw", "E": 3740, "N": 3440, "w": 170, "d": 150, "rot": 0.04, "tint": "rose" },
+      { "id": "salt_pan_nc", "E": 3930, "N": 3460, "w": 170, "d": 150, "rot": -0.02, "tint": "aqua" },
+      { "id": "salt_pan_ne", "E": 4110, "N": 3420, "w": 150, "d": 140, "rot": 0.03, "tint": "white" },
+      { "id": "salt_pan_cw", "E": 3720, "N": 3250, "w": 175, "d": 155, "rot": -0.03, "tint": "aqua" },
+      { "id": "salt_pan_cc", "E": 3920, "N": 3250, "w": 180, "d": 155, "rot": 0.02, "tint": "rose" },
+      { "id": "salt_pan_ce", "E": 4110, "N": 3240, "w": 155, "d": 150, "rot": -0.04, "tint": "aqua" },
+      { "id": "salt_pan_sw", "E": 3760, "N": 3060, "w": 170, "d": 145, "rot": 0.02, "tint": "white" },
+      { "id": "salt_pan_sc", "E": 3950, "N": 3050, "w": 175, "d": 145, "rot": -0.02, "tint": "rose" },
+      { "id": "salt_pan_se", "E": 4110, "N": 3060, "w": 140, "d": 135, "rot": 0.04, "tint": "aqua" }
+    ]
   }
 }
