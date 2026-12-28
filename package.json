@@ -12,6 +12,7 @@
     "test:lighting": "LIGHTING=1 node tools/hill-check.cjs",
     "test:hill": "node tools/hill-check.cjs",
     "test:perf": "node tools/perf-check.cjs",
+    "bench:gpu": "node tools/expansion-bench.cjs",
     "test:quality": "node tools/quality-check.cjs",
     "test:live": "node tools/live-game.cjs",
     "test:districts": "node tools/district-check.cjs",
