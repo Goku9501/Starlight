@@ -7,7 +7,8 @@ import { getTerrainHeight } from './terrain.js';
 export function createCollisionWorld(infra, water) {
   const grid = new Map(),
     large = [],
-    actors = [];
+    actors = [],
+    chunkEntries = new Map();
   const cell = (x) => Math.floor(x / 8);
   const key = (i, j) => i * 4096 + j;
   const material = new T.MeshBasicMaterial({ side: T.DoubleSide });
@@ -32,25 +33,74 @@ export function createCollisionWorld(infra, water) {
     mesh.matrixWorld.copy(matrix);
     return { mesh, floor, box: geo.boundingBox.clone().applyMatrix4(matrix), seen: 0 };
   }
-  function add(geo, matrix, floor = true) {
+  function add(geo, matrix, floor = true, chunkKey = null) {
     const obj = collider(geo, matrix, floor);
     const { min, max } = obj.box;
-    if ((cell(max.x) - cell(min.x) + 1) * (cell(max.z) - cell(min.z) + 1) > 512) return large.push(obj);
-    for (let i = cell(min.x); i <= cell(max.x); i++)
-      for (let j = cell(min.z); j <= cell(max.z); j++) {
-        const k = key(i, j);
-        if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push(obj);
+    const isLarge = (cell(max.x) - cell(min.x) + 1) * (cell(max.z) - cell(min.z) + 1) > 512;
+    let cells = null;
+    if (isLarge) {
+      large.push(obj);
+    } else {
+      if (chunkKey != null) cells = [];
+      for (let i = cell(min.x); i <= cell(max.x); i++)
+        for (let j = cell(min.z); j <= cell(max.z); j++) {
+          const k = key(i, j);
+          if (!grid.has(k)) grid.set(k, []);
+          grid.get(k).push(obj);
+          if (cells) cells.push(k);
+        }
+    }
+    if (chunkKey != null) {
+      let bucket = chunkEntries.get(chunkKey);
+      if (!bucket) {
+        bucket = [];
+        chunkEntries.set(chunkKey, bucket);
       }
+      bucket.push({ obj, cells, isLarge });
+    }
   }
-  function register(id, transforms, draws) {
+  function register(id, transforms, draws, chunkKey = null) {
     if (id.startsWith('F') && id !== 'F04') return;
     if (id.startsWith('TR') || id === 'K06') {
-      for (const matrix of transforms) add(trunk, matrix, false);
+      for (const matrix of transforms) add(trunk, matrix, false, chunkKey);
       return;
     }
     for (const { mesh, matrices } of draws)
-      for (const matrix of matrices) add(mesh.geometry, matrix, !/^(P|K10|F)/.test(id));
+      for (const matrix of matrices) add(mesh.geometry, matrix, !/^(P|K10|F)/.test(id), chunkKey);
+  }
+  function unregisterChunk(chunkKey) {
+    const bucket = chunkEntries.get(chunkKey);
+    if (!bucket) return 0;
+    for (const { obj, cells, isLarge } of bucket) {
+      if (isLarge) {
+        const idx = large.indexOf(obj);
+        if (idx >= 0) large.splice(idx, 1);
+      } else if (cells) {
+        for (const k of cells) {
+          const list = grid.get(k);
+          if (!list) continue;
+          const idx = list.indexOf(obj);
+          if (idx >= 0) list.splice(idx, 1);
+          if (!list.length) grid.delete(k);
+        }
+      }
+    }
+    const removed = bucket.length;
+    chunkEntries.delete(chunkKey);
+    return removed;
+  }
+  function hasChunk(chunkKey) {
+    return chunkEntries.has(chunkKey);
+  }
+  function stats() {
+    let chunkColliders = 0;
+    for (const list of chunkEntries.values()) chunkColliders += list.length;
+    return {
+      activeChunks: chunkEntries.size,
+      chunkColliders,
+      gridCells: grid.size,
+      largeColliders: large.length,
+    };
   }
   const skip = new Set([infra.tramCar, infra.lighthouseBeam, ...infra.turbineRotors]);
   infra.group.updateMatrixWorld(true);
@@ -224,5 +274,5 @@ export function createCollisionWorld(infra, water) {
     if (distance(source.set(x, y + 1.9, z), down, 1.55) < 1.55) return null;
     return { x, y, z };
   }
-  return { register, distance, ground, wet, track, occupied, actorContact, safe };
+  return { register, unregisterChunk, hasChunk, stats, distance, ground, wet, track, occupied, actorContact, safe };
 }

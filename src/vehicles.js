@@ -108,7 +108,14 @@ export const VEHICLE_SPECS = {
 /** Planned, neatly parked drivable fleet across Aurelia's key roads, plazas, and docks (loaded from world/zones.json) */
 export const DRIVABLE_SPAWNS = ZONES_DATA.legacyDrivableSpawns;
 
-export function createVehicleSystem({ scene, camera, controls, physics, gltfCache }) {
+export function createVehicleSystem({
+  scene,
+  camera,
+  controls,
+  physics,
+  gltfCache,
+  onBeforeTeleport = null,
+}) {
   const fleetGroup = new THREE.Group();
   fleetGroup.name = 'AureliaDrivableFleet';
   scene.add(fleetGroup);
@@ -767,6 +774,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       root.add(marker);
 
       const w = mapToWorld(sp.mx, sp.my);
+      onBeforeTeleport?.(w.x, w.z);
       const y = spec.kind === 'water' ? -0.28 : sampleSurfaceY(w.x, w.z, getTerrainHeight(w.x, w.z) + 1.5);
       root.position.set(w.x, y, w.z);
       fleetGroup.add(root);
@@ -924,6 +932,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     const v = activeVehicle;
     if (!v || v.motion.free) return false;
     const { x, z } = mapToWorld(mx, my);
+    onBeforeTeleport?.(x, z);
     if (!park(v, x, z, v.yaw, getTerrainHeight(x, z) + 2.1)) return false;
     snapChaseCamera(v);
     return true;
@@ -931,7 +940,9 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   function restore(saved) {
     const v = vehicles.find((v) => v.id === saved.id);
-    if (!v || !park(v, saved.x, saved.z, saved.yaw, saved.y)) return false;
+    if (!v) return false;
+    onBeforeTeleport?.(saved.x, saved.z);
+    if (!park(v, saved.x, saved.z, saved.yaw, saved.y)) return false;
     return enterVehicle(v);
   }
 

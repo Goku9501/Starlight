@@ -563,3 +563,257 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
     }
   };
 }
+
+// Chunk-aware InstancedMesh pool: one shared GPU draw pool per asset across all
+// 250 m chunks, with O(visible chunks) culling and dynamic chunk mount/unmount.
+export function createChunkedAssetPool(
+  file,
+  gltf,
+  initialCapacity,
+  parent,
+  manifest,
+  inspectable,
+  nature,
+  lighting,
+) {
+  const name = file.split('/').pop().slice(0, -4),
+    id = name.split('_')[0];
+  const size = Math.max(...(manifest?.dimensions_m || [10]));
+  const small = /^(P|F)/.test(id),
+    tree = /^(TR|K06)/.test(id);
+  const building = /^(H|B(?!03)|K0[1-5])/.test(id);
+  const nearLimit = small ? 68 : tree ? 48 : building ? Math.max(58, size * 6) : Math.max(135, size * 15);
+  const farLimit = small ? 195 : tree ? 650 : 1450;
+  const meshes = [];
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((obj) => {
+    if (!obj.isMesh) return;
+    const geometry = installedGeometry(id, obj.geometry);
+    if (!geometry) return;
+    meshes.push({ geometry, material: obj.material, localMat: obj.matrixWorld.clone() });
+  });
+  const preserve = /^(G|T\d|K07|B03)/.test(id);
+  const reduced = proxy(meshes, preserve ? 0.008 : Math.max(0.055, size / (tree ? 18 : building ? 62 : 45)));
+  const distant = tree || building ? proxy(meshes, size / (tree ? 9 : 25)) : null;
+  const plant = /^F0[123568]/.test(id);
+  const flatGround = /^G0[1-7]/.test(id);
+  const nearParts = mergeUntexturedParts(meshes);
+
+  let capacity = Math.max(1, initialCapacity);
+
+  function buildBucket(parts, isNear) {
+    const visible = [];
+    const draws = parts.map(({ geometry, material, localMat }) => {
+      let surface =
+        nature && (tree || plant) ? nature.material(material.clone(), tree ? 'tree' : 'plant') : material;
+      if (lighting && material.name === 'Mat_Window_Glass') surface = litWindows(material, lighting.mood);
+      const mesh = new T.InstancedMesh(geometry, surface, capacity);
+      mesh.count = 0;
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.receiveShadow = isNear;
+      mesh.castShadow = isNear && !flatGround && !plant;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.userData.instancedMeta = { name, placements: visible, manifest };
+      parent.add(mesh);
+      inspectable?.push(mesh);
+      return { mesh, localMat };
+    });
+    return { visible, draws, isNear, count: 0, dirty: false };
+  }
+
+  const near = buildBucket(nearParts, true);
+  const far = reduced
+    ? buildBucket([{ geometry: reduced, material: farMaterial, localMat: new T.Matrix4() }], false)
+    : null;
+  const horizon = distant
+    ? buildBucket([{ geometry: distant, material: farMaterial, localMat: new T.Matrix4() }], false)
+    : null;
+  const buckets = [near, far, horizon].filter(Boolean);
+
+  function ensureCapacity(needed) {
+    if (needed <= capacity) return;
+    capacity = Math.max(needed, Math.ceil(capacity * 1.5));
+    for (const bucket of buckets) {
+      for (const draw of bucket.draws) {
+        const old = draw.mesh;
+        const next = new T.InstancedMesh(old.geometry, old.material, capacity);
+        next.count = 0;
+        next.visible = false;
+        next.frustumCulled = false;
+        next.receiveShadow = old.receiveShadow;
+        next.castShadow = old.castShadow;
+        next.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        next.userData.instancedMeta = old.userData.instancedMeta;
+        parent.add(next);
+        parent.remove(old);
+        old.dispose();
+        if (inspectable) {
+          const idx = inspectable.indexOf(old);
+          if (idx >= 0) inspectable[idx] = next;
+        }
+        draw.mesh = next;
+      }
+      bucket.visible.length = 0;
+    }
+  }
+
+  // chunkKey -> { ring, sphere, placements, transforms, nearMatrices, previous }
+  const chunks = new Map();
+  let totalMounted = 0;
+
+  function setChunk(chunkKey, placements, ring, boundsSphere) {
+    let entry = chunks.get(chunkKey);
+    if (!entry) {
+      const transforms = placements.map((p) => {
+        pivot.position.set(p.x, p.y, p.z);
+        pivot.rotation.set(0, p.rotY, 0);
+        pivot.scale.setScalar(p.scale);
+        pivot.updateMatrix();
+        return pivot.matrix.clone();
+      });
+      const nearMatrices = near.draws.map(({ localMat }) => transforms.map((m) => m.clone().multiply(localMat)));
+      entry = {
+        ring,
+        sphere: boundsSphere.clone(),
+        placements,
+        transforms,
+        nearMatrices,
+        previous: new Int8Array(placements.length),
+      };
+      chunks.set(chunkKey, entry);
+      totalMounted += placements.length;
+      ensureCapacity(totalMounted);
+    } else {
+      entry.ring = ring;
+    }
+    return entry;
+  }
+
+  function setChunkRing(chunkKey, ring) {
+    const entry = chunks.get(chunkKey);
+    if (entry) entry.ring = ring;
+  }
+
+  function removeChunk(chunkKey) {
+    const entry = chunks.get(chunkKey);
+    if (!entry) return;
+    totalMounted -= entry.placements.length;
+    chunks.delete(chunkKey);
+  }
+
+  function getColliderData(chunkKey) {
+    const entry = chunks.get(chunkKey);
+    if (!entry) return null;
+    return {
+      id,
+      transforms: entry.transforms,
+      draws: near.draws.map((d, idx) => ({ mesh: d.mesh, matrices: entry.nearMatrices[idx] })),
+    };
+  }
+
+  const chunkSphere = new T.Sphere();
+  function update(camera, activeFrustum = frustum) {
+    for (const b of buckets) {
+      b.count = 0;
+      b.dirty = false;
+    }
+    const full = nearLimit * graphics.detail;
+    const outer = (tree ? 160 : 220) * graphics.detail;
+    const limit = farLimit * Math.max(graphics.range, Math.min(1, camera.position.y / 300));
+    const camPos = camera.position;
+
+    for (const chunk of chunks.values()) {
+      if (chunk.ring === 'unloaded') continue;
+      chunkSphere.copy(chunk.sphere);
+      const chunkDist = camPos.distanceTo(chunkSphere.center) - chunkSphere.radius;
+      if (chunkDist > limit) continue;
+      const chunkInFrustum = activeFrustum.intersectsSphere(chunkSphere);
+      if (
+        !chunkInFrustum &&
+        !(lighting && (tree || building) && chunkDist < Math.min(72, full) && castsIntoView(chunkSphere, lighting.sunDir))
+      ) {
+        continue;
+      }
+
+      const forceProxy = chunk.ring !== 'active' && (far || horizon);
+      const { placements, transforms, nearMatrices, previous } = chunk;
+      for (let i = 0; i < placements.length; i++) {
+        const p = placements[i];
+        sphere.center.set(p.x, p.y + size * p.scale * 0.36, p.z);
+        sphere.radius = size * p.scale * 1.1;
+        const distance = camPos.distanceTo(sphere.center);
+        if (distance > limit) continue;
+        if (
+          !activeFrustum.intersectsSphere(sphere) &&
+          !(
+            !forceProxy &&
+            lighting &&
+            (tree || building) &&
+            distance < Math.min(72, full) &&
+            castsIntoView(sphere, lighting.sunDir)
+          )
+        ) {
+          continue;
+        }
+        let tier;
+        if (forceProxy) {
+          tier = horizon && distance > outer ? 2 : far ? 1 : 0;
+        } else {
+          tier =
+            horizon && distance > outer * (previous[i] === 1 ? 1.08 : 1)
+              ? 2
+              : far && distance > full * (previous[i] === 0 ? 1.08 : 1)
+                ? 1
+                : 0;
+        }
+        previous[i] = tier;
+        const bucket = tier === 2 ? horizon : tier === 1 ? far : near;
+        const slot = bucket.count++;
+        if (bucket.visible[slot] === p) continue;
+        bucket.visible[slot] = p;
+        bucket.dirty = true;
+        if (bucket === near) {
+          for (let d = 0; d < near.draws.length; d++) near.draws[d].mesh.setMatrixAt(slot, nearMatrices[d][i]);
+        } else {
+          bucket.draws[0].mesh.setMatrixAt(slot, transforms[i]);
+        }
+      }
+    }
+
+    for (const bucket of buckets) {
+      if (
+        bucket.visible.length === bucket.count &&
+        !bucket.dirty &&
+        bucket.draws[0]?.mesh.count === bucket.count
+      )
+        continue;
+      bucket.visible.length = bucket.count;
+      for (const { mesh } of bucket.draws) {
+        mesh.count = bucket.count;
+        mesh.visible = !!mesh.count;
+        if (bucket.dirty) mesh.instanceMatrix.needsUpdate = true;
+        mesh.boundingSphere = null;
+      }
+    }
+  }
+
+  return {
+    id,
+    name,
+    setChunk,
+    setChunkRing,
+    removeChunk,
+    getColliderData,
+    update,
+    get chunkCount() {
+      return chunks.size;
+    },
+    get totalMounted() {
+      return totalMounted;
+    },
+    get drawCount() {
+      return buckets.reduce((s, b) => s + b.draws.length, 0);
+    },
+  };
+}

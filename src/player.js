@@ -26,7 +26,15 @@ function shortestAngleDiff(cur, tgt) {
  * Shift sprint, Space jump, surface/bridge/stair grounding, obstacle sliding,
  * and idle/walk/run skeletal animation blending.
  */
-export function createPlayerController({ scene, camera, controls, physics, characterRoutes, gltfCache }) {
+export function createPlayerController({
+  scene,
+  camera,
+  controls,
+  physics,
+  characterRoutes,
+  gltfCache,
+  onBeforeTeleport = null,
+}) {
   const root = new THREE.Group();
   root.name = 'AureliaPlayer';
   root.visible = false;
@@ -216,6 +224,7 @@ export function createPlayerController({ scene, camera, controls, physics, chara
 
   function teleportToMap(mx, my, refY, yawAtDestination = yaw) {
     const w = mapToWorld(mx, my);
+    onBeforeTeleport?.(w.x, w.z);
     for (const r of [0, 1.3, 2.8, 4.5]) {
       for (let i = 0; i < (r ? 12 : 1); i++) {
         const x = w.x + r * Math.cos((i * Math.PI) / 6),

@@ -22,7 +22,8 @@ import { createCollisionWorld } from './collision.js';
 import { createLocomotion } from './locomotion.js';
 import { installWheels } from './wheels.js';
 import { createPath, samplePath, seatVehicle } from './routes.js';
-import { batch, residentDetail, vehicleDetail, updateVisibility } from './lod.js';
+import { createChunkedAssetPool, residentDetail, vehicleDetail, updateVisibility } from './lod.js';
+import { createChunkManager } from './chunks.js';
 import { drawMaps } from './cartography.js';
 import { createPlayerController } from './player.js';
 import { createVehicleSystem, VEHICLE_SPECS } from './vehicles.js';
@@ -259,10 +260,18 @@ const boatControllers = [];
 const characterEntries = new Map();
 
 const physics = createCollisionWorld(infra, riverAndCanals);
+const chunkManager = createChunkManager({ physics });
+chunkManager.partitionLegacy1km(design.instancesByFile, (file) => {
+  const type = file.split('/').at(-1).slice(0, 3);
+  return VEHICLE_SPECS[type]?.kind === 'land';
+});
+// Warm up chunks around the initial camera target so Harbor is ready immediately.
+chunkManager.syncAround(initTgtW.x, initTgtW.z, camera.position.y);
 visibility.push(
   addHillLandscape(scene, terrainSource, physics, sky.uniforms.uMood, sea.uniforms.uTime, nature),
 );
 for (const road of ROAD_NETWORK) grade(infra.group.getObjectByName(road.name).material, sky.uniforms.uMood);
+const syncChunksAt = (x, z) => chunkManager.syncAround(x, z, camera.position.y);
 const player = createPlayerController({
   scene,
   camera,
@@ -270,6 +279,7 @@ const player = createPlayerController({
   physics,
   characterRoutes: design.characterRoutes,
   gltfCache,
+  onBeforeTeleport: syncChunksAt,
 });
 
 const vehicleSystem = createVehicleSystem({
@@ -278,6 +288,7 @@ const vehicleSystem = createVehicleSystem({
   controls,
   physics,
   gltfCache,
+  onBeforeTeleport: syncChunksAt,
 });
 
 function enableShadows(root) {
@@ -337,19 +348,18 @@ async function populate1kmWorld() {
       totalPlaced += placements.length;
       return;
     }
-    visibility.push(
-      batch(
-        file,
-        gltf,
-        placements,
-        worldGroup,
-        manifestByFile.get(file),
-        inspectableObjects,
-        physics,
-        nature,
-        lighting,
-      ),
+    const pool = createChunkedAssetPool(
+      file,
+      gltf,
+      placements.length,
+      worldGroup,
+      manifestByFile.get(file),
+      inspectableObjects,
+      nature,
+      lighting,
     );
+    chunkManager.registerAssetPool(file, pool);
+    visibility.push((cam, frustum) => pool.update(cam, frustum));
     totalPlaced += placements.length;
   }
 
@@ -764,6 +774,7 @@ function setPlayMode(enable) {
     cameraTween = null;
     activeFollowId = null;
     updateFollowUI();
+    chunkManager.syncAround(player.root.position.x, player.root.position.z, camera.position.y);
     if (player.enterPlayMode()) updatePlayUI();
   } else {
     checkpoint.save();
@@ -1687,6 +1698,10 @@ function animate() {
     pathWalkers,
     mapOpen,
   );
+  const focusPos = player.isActive()
+    ? vehicleSystem.getActiveVehicle()?.root.position || player.root.position
+    : controls.target;
+  chunkManager.update(focusPos.x, focusPos.z, { cameraY: camera.position.y });
   updateVisibility(camera, visibility);
   renderer.render(scene, camera);
   const now = performance.now();
