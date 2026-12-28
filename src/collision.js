@@ -1,10 +1,11 @@
 import * as T from 'three';
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh';
 import { getTerrainHeight } from './terrain.js';
+import { getWorldBounds } from './worldData.js';
 
 // Index immutable world transforms once. Visible instance buffers are repacked
 // for each view and cannot describe what's behind the camera.
-export function createCollisionWorld(infra, water) {
+export function createCollisionWorld(infra, water, { worldLimit = getWorldBounds().playerLimit } = {}) {
   const grid = new Map(),
     large = [],
     actors = [],
@@ -261,7 +262,7 @@ export function createCollisionWorld(infra, water) {
   function safe(x, z, refY, ignore, radius = 0.45, staticOnly = false) {
     const y = ground(x, z, refY);
     if (
-      Math.max(Math.abs(x), Math.abs(z)) > 492 ||
+      Math.max(Math.abs(x), Math.abs(z)) > worldLimit ||
       wet(x, z, y) ||
       (!staticOnly && occupied(x, y, z, radius, ignore))
     )

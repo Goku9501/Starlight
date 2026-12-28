@@ -25,6 +25,7 @@ import { createPath, samplePath, seatVehicle } from './routes.js';
 import { createChunkedAssetPool, residentDetail, vehicleDetail, updateVisibility } from './lod.js';
 import { createChunkManager } from './chunks.js';
 import { createChunkedTerrainFromSource } from './terrainChunks.js';
+import { getWorldBounds } from './worldData.js';
 import { drawMaps } from './cartography.js';
 import { createPlayerController } from './player.js';
 import { createVehicleSystem, VEHICLE_SPECS } from './vehicles.js';
@@ -118,13 +119,14 @@ const initPosW = mapToWorld(...initPreset.mapPos);
 const initTgtW = mapToWorld(...initPreset.mapTarget);
 camera.position.set(initPosW.x, initPreset.y, initPosW.z);
 
+const worldBounds = getWorldBounds(WORLD_SIZE);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(initTgtW.x, initPreset.ty, initTgtW.z);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.maxPolarAngle = Math.PI * 0.488;
 controls.minDistance = 2.0;
-controls.maxDistance = 1200;
+controls.maxDistance = worldBounds.orbitMaxDistance;
 controls.update();
 
 // ---------------------------------------------------------------------------
@@ -748,7 +750,7 @@ function updatePlayUI() {
   }
 
   controls.minDistance = driving ? 4.5 : playing ? 2.4 : 2.0;
-  controls.maxDistance = driving ? 28 : playing ? 22 : 1200;
+  controls.maxDistance = driving ? 28 : playing ? 22 : worldBounds.orbitMaxDistance;
   if (playing) {
     for (const btn of presetButtons.values()) btn.classList.remove('active');
     for (const btn of charButtons.values()) btn.classList.remove('active');
@@ -927,11 +929,65 @@ stopFollowBtn.addEventListener('click', () => {
 });
 
 function bindMapTeleport(wrapEl, closeModal = false) {
+  let dragging = false,
+    moved = false,
+    lastX = 0,
+    lastY = 0;
+
+  if (closeModal) {
+    wrapEl.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const rect = wrapEl.getBoundingClientRect();
+        const u = THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const v = THREE.MathUtils.clamp((e.clientY - rect.top) / rect.height, 0, 1);
+        radar.zoomModal(e.deltaY < 0 ? 1.25 : 0.8, u, v);
+      },
+      { passive: false },
+    );
+    wrapEl.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || !mapOpen) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      moved = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const rect = wrapEl.getBoundingClientRect();
+      radar.panModal(dx / rect.width, dy / rect.height);
+    });
+    window.addEventListener('pointerup', () => {
+      dragging = false;
+    });
+  } else {
+    wrapEl.addEventListener(
+      'wheel',
+      (e) => {
+        if (!player.isActive()) return;
+        e.preventDefault();
+        radar.zoomRadar(e.deltaY < 0 ? 0.8 : 1.25);
+      },
+      { passive: false },
+    );
+  }
+
   wrapEl.addEventListener('click', (e) => {
+    if (moved) {
+      moved = false;
+      return;
+    }
     const rect = wrapEl.getBoundingClientRect();
     const u = THREE.MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
     const v = THREE.MathUtils.clamp((e.clientY - rect.top) / rect.height, 0, 1);
-    const [mx, my] = closeModal ? [u * WORLD_SIZE, (1 - v) * WORLD_SIZE] : radar.point(u, v);
+    const [mx, my] = closeModal ? radar.modalPoint(u, v) : radar.point(u, v);
     if (e.shiftKey && player.isActive()) {
       radar.mark(mx, my);
       if (closeModal) setMap(false);
@@ -946,6 +1002,9 @@ function bindMapTeleport(wrapEl, closeModal = false) {
 const mapModal = document.getElementById('map-modal');
 bindMapTeleport(document.getElementById('minimap-wrap'), false);
 bindMapTeleport(document.getElementById('modal-map-wrap'), true);
+document.getElementById('map-zoom-in')?.addEventListener('click', () => radar.zoomModal(1.4));
+document.getElementById('map-zoom-out')?.addEventListener('click', () => radar.zoomModal(1 / 1.4));
+document.getElementById('map-zoom-reset')?.addEventListener('click', () => radar.resetModal());
 
 const todButtons = document.querySelectorAll('[data-tod]');
 function applyTimeOfDay(val) {
@@ -1624,12 +1683,12 @@ function animate() {
 
   checkpoint.save(false);
   controls.update();
-  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -497, 720);
-  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -497, 720);
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, worldBounds.cameraMin, worldBounds.cameraMax);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, worldBounds.cameraMin, worldBounds.cameraMax);
   camera.position.y = THREE.MathUtils.clamp(
     camera.position.y,
     Math.max(0, getTerrainHeight(camera.position.x, camera.position.z)) + 1.25,
-    950,
+    worldBounds.cameraMaxY,
   );
   if (player.isActive() || (activeFollowId && characterEntries.has(activeFollowId))) {
     constrainFollowCamera(dt);

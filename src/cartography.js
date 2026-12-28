@@ -1,8 +1,10 @@
 import { landings } from './littoral.js';
 import { ROAD_NETWORK, RIVER } from './routes.js';
-import { getTerrainHeight, SALT_PANS } from './terrain.js';
+import { getTerrainHeight, SALT_PANS, WORLD_SIZE } from './terrain.js';
+import { createMapViewport } from './worldData.js';
 
-export function drawMaps(design, presets) {
+export function drawMaps(design, presets, { worldSize = WORLD_SIZE } = {}) {
+  const halfWorld = worldSize * 0.5;
   const map = document.createElement('canvas');
   map.width = map.height = 1000;
   const ctx = map.getContext('2d');
@@ -164,27 +166,79 @@ export function drawMaps(design, presets) {
     canvas.getContext('2d').drawImage(map, 0, 0);
   }
   // In play, magnify the local road network. Store the inverse transform
-  // for map clicks and leave the full travel map at its original extent.
+  // for map clicks and support wheel zoom + click-drag pan on the full travel map.
   const mini = document.querySelector('#minimap-wrap canvas');
+  const modalCanvas = document.querySelector('#modal-map-wrap canvas');
+  const zoomLabel = document.querySelector('#map-zoom-label');
   const header = document.querySelector('.minimap-header span');
   const draw = mini.getContext('2d');
-  let extent = 1000,
+  const modalDraw = modalCanvas?.getContext('2d');
+  const modalView = createMapViewport(worldSize, { minZoom: 1, maxZoom: 8 });
+  const scaleToCanvas = 1000 / worldSize;
+  let extent = worldSize,
     left = 0,
-    top = 0;
+    top = 0,
+    radarZoomScale = 1;
   let marker;
+
+  function renderModal() {
+    if (!modalDraw) return;
+    const st = modalView.state();
+    modalDraw.fillStyle = '#258c9b';
+    modalDraw.fillRect(0, 0, 1000, 1000);
+    modalDraw.drawImage(
+      map,
+      st.left * scaleToCanvas,
+      st.top * scaleToCanvas,
+      st.span * scaleToCanvas,
+      st.span * scaleToCanvas,
+      0,
+      0,
+      1000,
+      1000,
+    );
+    if (marker) {
+      const [u, v] = modalView.mapToUv(marker[0], marker[1]);
+      if (u >= 0 && u <= 1 && v >= 0 && v <= 1) {
+        modalDraw.fillStyle = '#ffec65';
+        modalDraw.strokeStyle = '#132f36';
+        modalDraw.lineWidth = 4;
+        modalDraw.beginPath();
+        modalDraw.arc(u * 1000, v * 1000, 12, 0, Math.PI * 2);
+        modalDraw.fill();
+        modalDraw.stroke();
+      }
+    }
+    if (zoomLabel) zoomLabel.textContent = `${st.zoom.toFixed(1)}× · ${Math.round(st.span)} m`;
+  }
+  renderModal();
+
   function update(hero, driving, vehicles, actors) {
-    if (!hero && extent === 1000) return;
-    extent = !hero ? 1000 : driving ? 240 : 126;
+    if (!hero && extent === worldSize) return;
+    const baseExtent = !hero ? worldSize : driving ? 240 : 126;
+    extent = !hero ? worldSize : Math.max(80, Math.min(worldSize, Math.round(baseExtent * radarZoomScale)));
     left = hero ? hero.mx - extent / 2 : 0;
-    top = hero ? 1000 - hero.my - extent / 2 : 0;
-    header.textContent = hero ? 'N ↑   ·   ' + extent + ' m' : '1km Sector Radar';
+    top = hero ? worldSize - hero.my - extent / 2 : 0;
+    header.textContent = hero
+      ? 'N ↑   ·   ' + extent + ' m'
+      : (worldSize >= 5000 ? '5km' : '1km') + ' Sector Radar';
     draw.fillStyle = '#258c9b';
     draw.fillRect(0, 0, 1000, 1000);
-    draw.drawImage(hero ? local : map, left, top, extent, extent, 0, 0, 1000, 1000);
+    draw.drawImage(
+      hero ? local : map,
+      left * scaleToCanvas,
+      top * scaleToCanvas,
+      extent * scaleToCanvas,
+      extent * scaleToCanvas,
+      0,
+      0,
+      1000,
+      1000,
+    );
     if (!hero) return;
     const dot = (obj, color, r) => {
-      const x = ((obj.position.x + 500 - left) * 1000) / extent,
-        y = ((obj.position.z + 500 - top) * 1000) / extent;
+      const x = ((obj.position.x + halfWorld - left) * 1000) / extent,
+        y = ((obj.position.z + halfWorld - top) * 1000) / extent;
       if (x < 0 || y < 0 || x > 1000 || y > 1000) return;
       draw.fillStyle = color;
       draw.strokeStyle = '#213f40';
@@ -202,7 +256,7 @@ export function drawMaps(design, presets) {
       if (d < 3) marker = null;
       else {
         const f = Math.min(1, (0.44 * extent) / d);
-        dot({ position: { x: hero.mx - 500 + dx * f, z: 500 - hero.my + dz * f } }, '#ffec65', 39);
+        dot({ position: { x: hero.mx - halfWorld + dx * f, z: halfWorld - hero.my + dz * f } }, '#ffec65', 39);
         header.textContent = 'N ↑  ·  ◆ ' + Math.round(d) + ' m';
       }
     }
@@ -212,7 +266,29 @@ export function drawMaps(design, presets) {
     update,
     mark(x, n) {
       marker = [x, n];
+      renderModal();
     },
-    point: (u, v) => [left + u * extent, 1000 - top - v * extent],
+    point: (u, v) => [left + u * extent, worldSize - top - v * extent],
+    modalPoint: (u, v) => modalView.uvToMap(u, v),
+    zoomModal(factor, u = 0.5, v = 0.5) {
+      modalView.zoomAt(factor, u, v);
+      renderModal();
+      return modalView.state();
+    },
+    panModal(du, dv) {
+      modalView.panByUv(du, dv);
+      renderModal();
+      return modalView.state();
+    },
+    resetModal() {
+      modalView.reset();
+      renderModal();
+      return modalView.state();
+    },
+    zoomRadar(factor) {
+      radarZoomScale = Math.max(0.5, Math.min(4, radarZoomScale * factor));
+      return radarZoomScale;
+    },
+    modalState: () => modalView.state(),
   };
 }

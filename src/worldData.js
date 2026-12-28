@@ -162,3 +162,108 @@ export function checkFerryClearance(routes = FERRIES_DATA.planned5km.routes, box
   }
   return { minClearanceM: +minClearanceM.toFixed(1), details };
 }
+
+/** Compute active play/vehicle/camera/orbit bounds for either 1 km legacy or 5 km world size. */
+export function getWorldBounds(size = WORLD_CONFIG.activeMode === '5km' ? WORLD_5KM : WORLD_CONFIG.legacy.size) {
+  const half = size * 0.5;
+  const is5km = size >= WORLD_5KM;
+  return {
+    size,
+    half,
+    playerLimit: half - 8,
+    vehicleLimit: half - 10,
+    boatLimit: half - 10,
+    cameraMin: -(half - 3),
+    cameraMax: half + (is5km ? 600 : 220),
+    cameraMaxY: is5km ? 2800 : 950,
+    orbitMaxDistance: is5km ? 4600 : 1200,
+    maxElevation: is5km ? 450 : 150,
+  };
+}
+
+/**
+ * Pure zoom/pan viewport math for a square world map of span `worldSize` metres.
+ * Zoom 1 shows [0..worldSize]; higher zooms focus around (cx, cy) in map metres (E, N).
+ */
+export function createMapViewport(worldSize = 1000, { minZoom = 1, maxZoom = 8 } = {}) {
+  let zoom = 1;
+  let cx = worldSize * 0.5;
+  let cy = worldSize * 0.5;
+
+  function clampState() {
+    zoom = Math.max(minZoom, Math.min(maxZoom, zoom));
+    const halfSpan = (worldSize / zoom) * 0.5;
+    cx = Math.max(halfSpan, Math.min(worldSize - halfSpan, cx));
+    cy = Math.max(halfSpan, Math.min(worldSize - halfSpan, cy));
+  }
+
+  function span() {
+    return worldSize / zoom;
+  }
+
+  /** Normalized canvas UV (u: 0..1 left->right, v: 0..1 top->bottom) -> map metres [mx, my]. */
+  function uvToMap(u, v) {
+    const s = span();
+    const minX = cx - s * 0.5;
+    const maxY = cy + s * 0.5;
+    return [minX + u * s, maxY - v * s];
+  }
+
+  /** Map metres (mx, my) -> normalized canvas UV [u, v]. */
+  function mapToUv(mx, my) {
+    const s = span();
+    const minX = cx - s * 0.5;
+    const maxY = cy + s * 0.5;
+    return [(mx - minX) / s, (maxY - my) / s];
+  }
+
+  /** Zoom by factor around normalized cursor (u, v) keeping the point under cursor anchored. */
+  function zoomAt(factor, u = 0.5, v = 0.5) {
+    const [anchorX, anchorY] = uvToMap(u, v);
+    zoom = Math.max(minZoom, Math.min(maxZoom, zoom * factor));
+    const s = span();
+    cx = anchorX + (0.5 - u) * s;
+    cy = anchorY + (v - 0.5) * s;
+    clampState();
+    return state();
+  }
+
+  /** Pan by normalized canvas delta (du, dv) where positive du moves the map right (decreases cx). */
+  function panByUv(du, dv) {
+    const s = span();
+    cx -= du * s;
+    cy += dv * s;
+    clampState();
+    return state();
+  }
+
+  function set({ zoom: z, cx: nx, cy: ny } = {}) {
+    if (Number.isFinite(z)) zoom = z;
+    if (Number.isFinite(nx)) cx = nx;
+    if (Number.isFinite(ny)) cy = ny;
+    clampState();
+    return state();
+  }
+
+  function reset() {
+    zoom = 1;
+    cx = worldSize * 0.5;
+    cy = worldSize * 0.5;
+    return state();
+  }
+
+  function state() {
+    const s = span();
+    return {
+      worldSize,
+      zoom,
+      cx,
+      cy,
+      span: s,
+      left: cx - s * 0.5,
+      top: worldSize - (cy + s * 0.5),
+    };
+  }
+
+  return { uvToMap, mapToUv, zoomAt, panByUv, set, reset, state };
+}

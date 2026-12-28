@@ -153,8 +153,14 @@
   <div id="map-modal" class="map-modal hidden">
     <div class="map-card">
       <div class="map-header">
-        <span>Aurelia · 1 km × 1 km · Click to travel · Shift-click to mark a destination</span>
-        <button id="close-map" class="icon-btn">×</button>
+        <span>Aurelia · Scroll to zoom · Drag to pan · Click to travel · Shift-click to mark</span>
+        <div class="btn-row">
+          <span id="map-zoom-label" class="chip">1.0× · 1000 m</span>
+          <button id="map-zoom-in" class="icon-btn" title="Zoom in">+</button>
+          <button id="map-zoom-out" class="icon-btn" title="Zoom out">−</button>
+          <button id="map-zoom-reset" class="chip" title="Reset view">Reset</button>
+          <button id="close-map" class="icon-btn">×</button>
+        </div>
       </div>
       <div class="map-modal-img-wrap" id="modal-map-wrap">
         <canvas data-world-map aria-label="Aurelia 1 km sector map"></canvas>

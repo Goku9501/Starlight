@@ -18,9 +18,8 @@ import * as THREE from 'three';
 import { hillWeight } from './hillRoad.js';
 import { graphics } from './quality.js';
 import { getTerrainHeight, mapToWorld } from './terrain.js';
-import { ZONES_DATA } from './worldData.js';
+import { ZONES_DATA, getWorldBounds } from './worldData.js';
 
-const WORLD_LIMIT = 490;
 const MIN_LAND_Y = 0.25;
 const MAX_WATER_DEPTH_Y = -0.55; // Boats require water deeper than -0.55m
 
@@ -115,7 +114,13 @@ export function createVehicleSystem({
   physics,
   gltfCache,
   onBeforeTeleport = null,
+  worldSize = getWorldBounds().size,
 }) {
+  const bounds = getWorldBounds(worldSize);
+  const worldLimit = bounds.vehicleLimit;
+  const boatLimit = bounds.boatLimit;
+  const halfWorld = bounds.half;
+  const toWorld = (mx, my) => (worldSize === 1000 ? mapToWorld(mx, my) : { x: mx - halfWorld, z: halfWorld - my });
   const fleetGroup = new THREE.Group();
   fleetGroup.name = 'AureliaDrivableFleet';
   scene.add(fleetGroup);
@@ -273,7 +278,8 @@ export function createVehicleSystem({
         oz = -lane * halfW * sx;
       const px = x + ox + sign * sx * halfL,
         pz = z + oz + sign * cz * halfL;
-      if (Math.max(Math.abs(px), Math.abs(pz)) > WORLD_LIMIT) return false;
+      const limit = water ? boatLimit : worldLimit;
+      if (Math.max(Math.abs(px), Math.abs(pz)) > limit) return false;
       if (water) {
         if (getTerrainHeight(px, pz) >= MAX_WATER_DEPTH_Y) return false;
       } else {
@@ -472,7 +478,7 @@ export function createVehicleSystem({
       z = p.z + u.z * STEP;
     const floor = sampleSurfaceY(x, z, p.y);
     if (
-      Math.max(Math.abs(x), Math.abs(z)) > WORLD_LIMIT - halfL ||
+      Math.max(Math.abs(x), Math.abs(z)) > worldLimit - halfL ||
       physics.wet(x, z, floor) ||
       floor < MIN_LAND_Y ||
       protectedWalk(x, z)
@@ -713,7 +719,8 @@ export function createVehicleSystem({
     const { halfL, halfW, kind } = v.spec;
     const water = kind === 'water';
     const y = water ? -0.28 : sampleSurfaceY(x, z, refY);
-    if (Math.max(Math.abs(x), Math.abs(z)) > WORLD_LIMIT || (!water && protectedWalk(x, z))) return false;
+    const limit = water ? boatLimit : worldLimit;
+    if (Math.max(Math.abs(x), Math.abs(z)) > limit || (!water && protectedWalk(x, z))) return false;
     for (const d of [0, halfL - halfW, halfW - halfL]) {
       const px = x + Math.sin(yaw) * d,
         pz = z + Math.cos(yaw) * d;
@@ -931,7 +938,7 @@ export function createVehicleSystem({
   function teleportActiveToMap(mx, my) {
     const v = activeVehicle;
     if (!v || v.motion.free) return false;
-    const { x, z } = mapToWorld(mx, my);
+    const { x, z } = toWorld(mx, my);
     onBeforeTeleport?.(x, z);
     if (!park(v, x, z, v.yaw, getTerrainHeight(x, z) + 2.1)) return false;
     snapChaseCamera(v);
@@ -1165,8 +1172,8 @@ export function createVehicleSystem({
       result.x = activeVehicle.root.position.x;
       result.y = activeVehicle.root.position.y;
       result.z = activeVehicle.root.position.z;
-      result.mx = result.x + 500;
-      result.my = 500 - result.z;
+      result.mx = result.x + halfWorld;
+      result.my = halfWorld - result.z;
       return result;
     },
     findNearestVehicle,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { getTerrainHeight, mapToWorld } from './terrain.js';
+import { getWorldBounds } from './worldData.js';
 import { ladders } from './harbor.js';
 import { driverRig } from './driver.js';
 import { createLocomotion } from './locomotion.js';
@@ -11,7 +12,6 @@ const JUMP_VELOCITY = 6.55;
 const GRAVITY = -22.5;
 const STEP_UP_MAX = 0.46;
 const PLAYER_RADIUS = 0.42;
-const WORLD_LIMIT = 492;
 
 function shortestAngleDiff(cur, tgt) {
   let diff = ((tgt - cur + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -34,7 +34,12 @@ export function createPlayerController({
   characterRoutes,
   gltfCache,
   onBeforeTeleport = null,
+  worldSize = getWorldBounds().size,
 }) {
+  const bounds = getWorldBounds(worldSize);
+  const worldLimit = bounds.playerLimit;
+  const halfWorld = bounds.half;
+  const toWorld = (mx, my) => (worldSize === 1000 ? mapToWorld(mx, my) : { x: mx - halfWorld, z: halfWorld - my });
   const root = new THREE.Group();
   root.name = 'AureliaPlayer';
   root.visible = false;
@@ -223,7 +228,7 @@ export function createPlayerController({
   }
 
   function teleportToMap(mx, my, refY, yawAtDestination = yaw) {
-    const w = mapToWorld(mx, my);
+    const w = toWorld(mx, my);
     onBeforeTeleport?.(w.x, w.z);
     for (const r of [0, 1.3, 2.8, 4.5]) {
       for (let i = 0; i < (r ? 12 : 1); i++) {
@@ -400,8 +405,8 @@ export function createPlayerController({
       const dz = velocity.z * dt;
 
       const tryMove = (mx, mz) => {
-        const nx = THREE.MathUtils.clamp(root.position.x + mx, -WORLD_LIMIT, WORLD_LIMIT);
-        const nz = THREE.MathUtils.clamp(root.position.z + mz, -WORLD_LIMIT, WORLD_LIMIT);
+        const nx = THREE.MathUtils.clamp(root.position.x + mx, -worldLimit, worldLimit);
+        const nz = THREE.MathUtils.clamp(root.position.z + mz, -worldLimit, worldLimit);
         const nextGround = sampleGroundY(nx, nz, root.position.y);
         // Prevent walking into deep sea or up near-vertical cliff faces
         if (nextGround >= -0.06 && physics.wet(nx, nz, nextGround)) return false;
@@ -508,8 +513,8 @@ export function createPlayerController({
       result.x = root.position.x;
       result.y = root.position.y;
       result.z = root.position.z;
-      result.mx = result.x + 500;
-      result.my = 500 - result.z;
+      result.mx = result.x + halfWorld;
+      result.my = halfWorld - result.z;
       result.yaw = yaw;
       result.speed = speed;
       result.grounded = grounded;
