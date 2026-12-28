@@ -31,6 +31,11 @@ import {
   draw5kmHarborOnCanvas,
   createHarbor5kmAudio,
 } from './harbor5km.js';
+import {
+  build5kmOldTownDistrict,
+  draw5kmOldTownOnCanvas,
+  createOldTown5kmAudio,
+} from './oldTown5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -125,6 +130,12 @@ export function boot5kmWorld() {
   scene.add(harbor.group);
   const harborAudio = createHarbor5kmAudio();
 
+  // Stage D2: District 2 — Terraced Old Town & Coastal Promenade (dense terracotta houses, Campanile, stairs & NPCs)
+  const oldTown = build5kmOldTownDistrict();
+  const oldTownStats = oldTown.stats();
+  scene.add(oldTown.group);
+  const oldTownAudio = createOldTown5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -185,9 +196,10 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
-  // Draw 5 km river, canal, tram, ferry routes, spline roads & D01 Harbor onto map canvas
+  // Draw 5 km river, canal, tram, ferry routes, spline roads, D01 Harbor & D02 Old Town onto map canvas
   draw5kmConnectionsOnCanvas(mctx, 500);
   draw5kmHarborOnCanvas(mctx, 500);
+  draw5kmOldTownOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -212,13 +224,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01 Harbor Quay hero view)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D1 Harbor)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01/D02 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D2 Old Town)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D1 HARBOR)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D2 OLD TOWN)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1 Harbor (${harborStats.piers} Piers · ${harborStats.warehouses} Warehouses · ${harborStats.boats} Boats · ${harborStats.npcs} NPCs) · ${roadStats.totalLengthKm} km Roads`;
+    statsEl.textContent = `D1 Harbor · D2 Old Town (${oldTownStats.houses} Houses · Campanile · ${oldTownStats.npcs} NPCs) · ${roadStats.totalLengthKm} km Roads`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -233,7 +245,9 @@ export function boot5kmWorld() {
   const allPresets = [
     ...PRESETS_5KM.slice(0, 3),
     { id: 'D01_harbor_quay', label: '1b. Harbor Quay', E: 2155, N: 755, y: 38, tE: 2355, tN: 955, ty: 10 },
-    ...PRESETS_5KM.slice(3),
+    PRESETS_5KM[3],
+    { id: 'D02_old_town_piazza', label: '2b. Old Town Steps', E: 2955, N: 1010, y: 42, tE: 2988, tN: 1255, ty: 26 },
+    ...PRESETS_5KM.slice(4),
   ];
 
   function jumpToPreset(p) {
@@ -246,6 +260,7 @@ export function boot5kmWorld() {
     controls.update();
     terrain.update(controls.target.x, controls.target.z);
     harbor.update(clock.elapsedTime, camera.position);
+    oldTown.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -277,6 +292,8 @@ export function boot5kmWorld() {
     connections.update(clock.elapsedTime);
     harbor.update(clock.elapsedTime, camera.position);
     harborAudio.update(dt, camera.position, clock.elapsedTime);
+    oldTown.update(clock.elapsedTime, camera.position);
+    oldTownAudio.update(dt, camera.position);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -332,6 +349,7 @@ export function boot5kmWorld() {
       roadStats,
       connStats,
       harborStats,
+      oldTownStats,
       modalZoom: modalView.state().zoom,
     }),
   };

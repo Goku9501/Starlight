@@ -22,6 +22,8 @@ const SHOTS = [
   'topdown-5km',
   'D01_harbor',
   'D01_harbor_quay',
+  'D02_old_town',
+  'D02_old_town_piazza',
   'D03_oasis_market',
   'D04_downtown',
   'D06_quarry',
