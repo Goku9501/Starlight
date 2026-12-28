@@ -1,3 +1,4 @@
+import { trailDistance } from './hillRoad.js';
 import { graphics } from './quality.js';
 import * as T from 'three';
 import { getTerrainHeight } from './terrain.js';
@@ -5,7 +6,7 @@ import { ROAD_NETWORK, RIVER } from './routes.js';
 
 // Small, permeable ground cover. Keep it outside junctions, building
 // footprints and cultivated plots. Batch by tile for inexpensive culling.
-export function addVerges(scene, design) {
+export function addVerges(scene, design, nature) {
   const blocks = [];
   for (const [file, list] of design.instancesByFile) {
     if (!/\/(B|H|K0[1-4]|P|T0[48])/.test(file)) continue;
@@ -41,10 +42,11 @@ export function addVerges(scene, design) {
   grass.computeVertexNormals();
   function put(x, n, kind, r, h, color) {
     const key = Math.floor(x / 118) * 100 + Math.floor(n / 118) + kind * 1000;
-    if (!tiles.has(key)) tiles.set(key, { geo: kind ? grass : pebble, items: [] });
+    if (!tiles.has(key)) tiles.set(key, { geo: kind === 1 ? grass : pebble, kind, items: [] });
     unit.position.set(x - 500, getTerrainHeight(x - 500, 500 - n), 500 - n);
     unit.scale.set(r, h, r * (0.6 + rand() * 0.5));
     unit.rotation.y = rand() * 6.28;
+    if (trailDistance(x, n) < 2.5) return;
     unit.updateMatrix();
     tiles.get(key).items.push([unit.matrix.clone(), color]);
   }
@@ -93,7 +95,7 @@ export function addVerges(scene, design) {
         put(
           u,
           v,
-          0,
+          stone ? 0 : 2,
           r,
           r * (stone ? 0.39 : 0.67),
           stone ? ['#c4aa81', '#aa8b64', '#ccb08c'][i] : colors[green + i],
@@ -112,10 +114,15 @@ export function addVerges(scene, design) {
   const group = new T.Group();
   group.name = 'Wild thyme, dune grasses and scree';
   scene.add(group);
-  for (const { geo, items } of tiles.values()) {
-    const mesh = new T.InstancedMesh(geo, mat, items.length);
+  const foliage = nature.material(mat.clone(), 'plant');
+  const stems = nature.material(mat.clone(), 'grass');
+  for (const { geo, items, kind } of tiles.values()) {
+    if (!items.length) continue;
+    const mesh = new T.InstancedMesh(geo, kind === 0 ? mat : kind === 1 ? stems : foliage, items.length);
+    mesh.name = kind === 0 ? 'Loose scree' : kind === 1 ? 'Dune grass' : 'Wild thyme';
     items.forEach(([m, c], i) => {
       mesh.setMatrixAt(i, m);
+      if (!kind) nature.stone(mesh, i, m);
       mesh.setColorAt(i, new T.Color(c));
     });
     mesh.receiveShadow = true;

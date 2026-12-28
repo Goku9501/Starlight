@@ -176,7 +176,7 @@ export function updateVisibility(camera, sets) {
   frustum.setFromProjectionMatrix(
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
   );
-  for (const update of sets) update(camera);
+  for (const update of sets) update(camera, frustum);
 }
 // Shared by the renderer and the walking-route checks. Work on a copy
 // for the intersection so the GLB remains usable on straight streets.
@@ -219,7 +219,48 @@ export function installedGeometry(id, geometry) {
   }
   return geometry;
 }
-export function batch(file, gltf, placements, parent, manifest, inspectable, physics) {
+// Test the shadow's sweep against the camera planes before discarding
+// an offscreen tree or building. Its silhouette can still cross the street.
+function castsIntoView(bounds, direction) {
+  const reach = Math.min(82, bounds.radius / Math.max(0.1, direction.y));
+  for (const plane of frustum.planes) {
+    const sweep = Math.max(0, -plane.normal.dot(direction) * reach);
+    if (plane.distanceToPoint(bounds.center) < -bounds.radius - sweep) return false;
+  }
+  return true;
+}
+
+// Vary occupancy by building and floor, keeping a window's state stable
+// when the instance list is repacked while driving.
+function litWindows(source, mood) {
+  const mat = source.clone();
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.clockMood = mood;
+    shader.vertexShader =
+      'varying vec2 room;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      room=vec2(dot(instanceMatrix[3].xz,vec2(.237,.417)),position.y);
+    `,
+      );
+    shader.fragmentShader =
+      'uniform vec3 clockMood; varying vec2 room;\n' +
+      shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `
+      #include <emissivemap_fragment>
+      float roomSeed=fract(room.x+floor(room.y/2.9)*.61);
+      float glow=step(.34,roomSeed)*clockMood.x*(1.-smoothstep(30.,60.,length(vViewPosition)));
+      totalEmissiveRadiance+=vec3(1.,.47,.135)*glow*(.53+.62*roomSeed);
+    `,
+      );
+  };
+  return mat;
+}
+
+export function batch(file, gltf, placements, parent, manifest, inspectable, physics, nature, lighting) {
   const name = file.split('/').pop().slice(0, -4),
     id = name.split('_')[0];
   const size = Math.max(...(manifest?.dimensions_m || [10]));
@@ -246,10 +287,14 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
     pivot.updateMatrix();
     return pivot.matrix.clone();
   });
+  const plant = /^F0[123568]/.test(id);
   function make(parts, near) {
     const visible = [];
     const draws = parts.map(({ geometry, material, localMat }) => {
-      const mesh = new T.InstancedMesh(geometry, material, placements.length);
+      let surface =
+        nature && (tree || plant) ? nature.material(material.clone(), tree ? 'tree' : 'plant') : material;
+      if (lighting && material.name === 'Mat_Window_Glass') surface = litWindows(material, lighting.mood);
+      const mesh = new T.InstancedMesh(geometry, surface, placements.length);
       mesh.frustumCulled = false;
       mesh.receiveShadow = near;
       mesh.castShadow = near;
@@ -285,7 +330,17 @@ export function batch(file, gltf, placements, parent, manifest, inspectable, phy
       sphere.center.set(p.x, p.y + size * p.scale * 0.36, p.z);
       sphere.radius = size * p.scale * 1.1;
       const distance = camera.position.distanceTo(sphere.center);
-      if (distance > limit || !frustum.intersectsSphere(sphere)) continue;
+      if (distance > limit) continue;
+      if (
+        !frustum.intersectsSphere(sphere) &&
+        !(
+          lighting &&
+          (tree || building) &&
+          distance < Math.min(72, full) &&
+          castsIntoView(sphere, lighting.sunDir)
+        )
+      )
+        continue;
       const tier =
         horizon && distance > outer * (previous[i] === 1 ? 1.08 : 1)
           ? 2

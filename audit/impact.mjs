@@ -4,7 +4,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createVehicleSystem, VEHICLE_SPECS } from '../src/vehicles.js';
 import { createCollisionWorld } from '../src/collision.js';
-import { damageAt } from '../src/damage.js';
+import { damageAt, damageShaders } from '../src/damage.js';
 import { release } from '../src/rigid.js';
 import { STEP } from '../src/dynamics.js';
 
@@ -179,6 +179,12 @@ stage('V02', -30);
 const peer = fleet.vehicles.find((v) => v !== car && v.type === car.type);
 const sibling = peer.cabin.panels.map((o) => o.geometry.attributes.position.array.slice());
 const originals = car.cabin.panels.map((o) => [o.geometry, o.material]);
+const prepared = new Set(damageShaders([car, peer]).children.map((mesh) => mesh.material));
+assert.ok(prepared.size > 0);
+for (const material of prepared) {
+  assert.ok(material.vertexColors);
+  material.addEventListener('dispose', () => assert.fail('Repair disposed a shared paint shader'));
+}
 const prior = car.cabin.doorFor(1);
 for (let i = 0; i < 600 && !car.damage; i++) tick(throttle);
 assert.ok(car.damage?.parts.size > 0 && car.root.position.z < -11.5);
@@ -186,6 +192,9 @@ const { level, parts } = car.damage;
 let dent = 0,
   back = 0;
 for (const [mesh, original] of parts) {
+  assert.ok(original.material.vertexColors || prepared.has(mesh.material));
+  assert.notEqual(mesh.geometry.attributes.position, original.geometry.attributes.position);
+  assert.notEqual(mesh.geometry.attributes.color, original.geometry.attributes.color);
   const a = mesh.geometry.attributes.position,
     b = original.geometry.attributes.position;
   for (let i = 0; i < a.count; i++) {

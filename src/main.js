@@ -9,6 +9,12 @@ import { installCabin } from './cabin.js';
 import { buildFountain } from './quayside.js';
 import { createCitizens } from './citizens.js';
 import { createBoarding, playLens } from './boarding.js';
+import { plantHill, addHillLandscape } from './hillLandscape.js';
+import { damageShaders } from './damage.js';
+import { hillDrive, trafficLamps } from './hillDrive.js';
+import { grade } from './hillLight.js';
+import { grassland } from './groundCover.js';
+import { createNature } from './nature.js';
 import { addVerges } from './verges.js';
 import { createCheckpoint } from './checkpoint.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
@@ -38,7 +44,12 @@ import {
   createMediterraneanSea,
   createLightingSystem,
 } from './terrain.js';
-import { SECTOR_PRESETS, generatePlanned1kmWorld, buildRegionalInfrastructure } from './worldDesigner.js';
+import {
+  ROAD_NETWORK,
+  SECTOR_PRESETS,
+  generatePlanned1kmWorld,
+  buildRegionalInfrastructure,
+} from './worldDesigner.js';
 
 // ---------------------------------------------------------------------------
 // 1. Renderer, Scene, Camera, Controls (tuned for dense 1km × 1km exploration)
@@ -119,6 +130,7 @@ controls.update();
 // 2. Sky, Aegean Sea, 1km Sculpted Terrain, River/Canals/Salt Pans, Lighting
 // ---------------------------------------------------------------------------
 const design = generatePlanned1kmWorld();
+plantHill(design);
 const radar = drawMaps(design, SECTOR_PRESETS);
 const sky = createSkyDome();
 scene.add(sky.mesh);
@@ -133,7 +145,8 @@ scene.add(terrainMesh, buildHorizon(terrainSource));
 const riverAndCanals = buildRiverAndCanals();
 scene.add(riverAndCanals);
 
-const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms);
+const updateHillDrive = hillDrive(scene, sky.uniforms.uMood.value);
+const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms, camera);
 lighting.sun.shadow.mapSize.setScalar(graphics.shadow);
 const todLabel = document.getElementById('tod-label');
 const todSlider = document.getElementById('tod-slider');
@@ -180,7 +193,11 @@ const uniqueFiles = new Set([
   ...design.characterRoutes.map((c) => c.file),
 ]);
 
-const visibility = [addVerges(scene, design)],
+const nature = createNature();
+const visibility = [
+    addVerges(scene, design, nature),
+    grassland(scene, terrainSource, design, nature, sky.uniforms.uMood),
+  ],
   failed = new Set();
 let loadedCount = 0;
 const totalUnique = uniqueFiles.size;
@@ -231,6 +248,10 @@ const boatControllers = [];
 const characterEntries = new Map();
 
 const physics = createCollisionWorld(infra, riverAndCanals);
+visibility.push(
+  addHillLandscape(scene, terrainSource, physics, sky.uniforms.uMood, sea.uniforms.uTime, nature),
+);
+for (const road of ROAD_NETWORK) grade(infra.group.getObjectByName(road.name).material, sky.uniforms.uMood);
 const player = createPlayerController({
   scene,
   camera,
@@ -306,7 +327,17 @@ async function populate1kmWorld() {
       return;
     }
     visibility.push(
-      batch(file, gltf, placements, worldGroup, manifestByFile.get(file), inspectableObjects, physics),
+      batch(
+        file,
+        gltf,
+        placements,
+        worldGroup,
+        manifestByFile.get(file),
+        inspectableObjects,
+        physics,
+        nature,
+        lighting,
+      ),
     );
     totalPlaced += placements.length;
   }
@@ -319,7 +350,10 @@ async function populate1kmWorld() {
     player.spawnDefault();
     updatePlayUI();
   }
-  await renderer.compileAsync(scene, camera);
+  await Promise.all([
+    renderer.compileAsync(scene, camera),
+    renderer.compileAsync(damageShaders(vehicleSystem.vehicles), camera, scene),
+  ]);
   togglePlayBtn.disabled = !playerReady;
   statsEl.textContent = 'Harbor ready · Streaming districts…';
   document.getElementById('loader').classList.add('spawn-ready');
@@ -391,6 +425,7 @@ async function populate1kmWorld() {
       runningGear: installWheels(obj, type),
       pace: 0,
     });
+    trafficLamps(obj, type, lighting);
     obj.userData.assetMeta = {
       name: vspec.id,
       district: vspec.district,
@@ -1543,6 +1578,8 @@ function animate() {
   }
   camera.lookAt(controls.target);
   lighting.updateShadowFocus(controls.target);
+  updateHillDrive(vehicleSystem.getActiveVehicle(), dt);
+  nature.update(mapOpen ? 0 : dt, player, vehicleSystem.getActiveVehicle());
 
   hudTick += dt;
   if (hudTick > 0.1) {

@@ -1,7 +1,41 @@
 // Plastic strain stays with the individual car. These zones use the model's
 // original metre coordinates, including meshes split by material or by axle.
 // A hard hit can fold the ends and outer skin but leaves the seat cell intact.
-import { MathUtils as M, Float32BufferAttribute } from 'three';
+import { MathUtils as M, BufferAttribute, Group, Mesh } from 'three';
+
+// Damage belongs to each panel's private vertex buffers. The shader and
+// paint settings can be reused across impacts, repairs and matching cars.
+const paints = new WeakMap();
+function scuffedPaint(source) {
+  if (source.vertexColors) return source;
+  if (!paints.has(source)) {
+    const material = source.clone();
+    material.vertexColors = true;
+    paints.set(source, material);
+    source.addEventListener('dispose', function release() {
+      material.dispose();
+      paints.delete(source);
+      source.removeEventListener('dispose', release);
+    });
+  }
+  return paints.get(source);
+}
+
+// Compile the vertex-colour variant against the real scene lights during
+// loading. No extra objects enter the rendered scene or collision world.
+export function damageShaders(vehicles) {
+  const group = new Group();
+  const seen = new Set();
+  for (const v of vehicles) {
+    if (!v.runningGear) continue;
+    for (const { material, geometry, visible } of v.cabin.panels) {
+      if (!visible || material.vertexColors || seen.has(material)) continue;
+      seen.add(material);
+      group.add(new Mesh(geometry, scuffedPaint(material)));
+    }
+  }
+  return group;
+}
 
 function deform(v, hit, amount) {
   const { halfW: w, halfL: l } = v.spec;
@@ -17,6 +51,7 @@ function deform(v, hit, amount) {
     if (!mesh.visible) continue;
     const orig = damaged.get(mesh)?.geometry || mesh.geometry;
     const base = orig.attributes.position;
+    const lens = /Lamp|Light|Indicator/i.test(mesh.material.name);
     let g = mesh.geometry,
       p = g.attributes.position;
     let changed = false;
@@ -37,16 +72,12 @@ function deform(v, hit, amount) {
         // Preserve the original paint and material sharing on the rest
         // of the fleet. Only the struck vertices acquire abrasion.
         if (!g.attributes.color)
-          g.setAttribute('color', new Float32BufferAttribute(new Float32Array(base.count * 3).fill(1), 3));
-        if (!mesh.material.vertexColors) {
-          mesh.material = mesh.material.clone();
-          mesh.material.vertexColors = true;
-        }
+          g.setAttribute('color', new BufferAttribute(new Float32Array(base.count * 3).fill(1), 3));
+        mesh.material = scuffedPaint(mesh.material);
         p = g.attributes.position;
       }
       const crush = amount * depth * weight;
       const paint = g.attributes.color;
-      const lens = /Lamp|Light|Indicator/i.test(mesh.material.name);
       const scuff = M.smoothstep(amount * weight, 0.045, lens ? 0.38 : 0.84);
       const shade = 1 - scuff * (lens ? 0.91 : 0.54 + 0.21 * Math.cos(46 * y + 31 * offset));
       paint.setXYZ(i, paint.getX(i) * shade, paint.getY(i) * shade, paint.getZ(i) * shade);
@@ -98,7 +129,6 @@ export function repair(v) {
   v.cabin.invalidateDoors();
   for (const [mesh, original] of v.damage.parts) {
     mesh.geometry.dispose();
-    if (mesh.material !== original.material) mesh.material.dispose();
     mesh.geometry = original.geometry;
     mesh.material = original.material;
   }

@@ -1,4 +1,5 @@
 import { N, height, prepareTerrain } from './earthworks.js';
+import { ridgeSky, createAtmosphere } from './hillLight.js';
 import { RIVER } from './routes.js';
 import * as THREE from 'three';
 
@@ -347,7 +348,12 @@ export function build1kmTerrainMesh() {
   const colors = new Float32Array(pos.count * 3);
   const col = new THREE.Color();
 
+  // Density, greenery and sand are sampled again by the grass streamer.
+  const cover = new Uint8Array(pos.count * 3);
   const PAL = {
+    meadow: new THREE.Color('#939343'),
+    scrubGreen: new THREE.Color('#657d3d'),
+    sand: new THREE.Color('#e5ba79'),
     seabed: new THREE.Color('#2d7c86'),
     beach: new THREE.Color('#e8d3a5'),
     sandstone: new THREE.Color('#d3b384'),
@@ -412,6 +418,23 @@ export function build1kmTerrainMesh() {
       col.lerp(PAL.oliveGreen, moss * 0.57);
       col.lerp(PAL.cliff, 0.2 * (1 - moss));
     }
+    // The distant terrain keeps the same patch colours when individual
+    // blades fade out. Salt pans, cliffs and paved districts retain their own materials.
+    const dry = Math.max(s.solarMask, s.quarryMask*.81, s.windMesaMask*.63,
+      (1-smoothstep(.7,2.8,s.y))*(1-s.downtownMask)*(1-s.oldTownMask));
+    const sand = smoothstep(.33,.91,dry+scrub*.24) * (1-smoothstep(.18,.55,slope)) *
+      (1-smoothstep(.23,.42,s.saltMask))*smoothstep(-.2,.35,s.y);
+    const green = smoothstep(-.23,.49,scrub + s.oliveMask*.28 + s.riverMask*.4);
+    const growth = smoothstep(1.1,2.6,s.y)*(1-smoothstep(.38,.84,slope))*
+      (1-smoothstep(55,93,s.y))*(1-smoothstep(.17,.4,s.saltMask))*
+      (1-smoothstep(.23,.64,s.quarryMask))*(1-Math.max(sand*.97,s.solarMask*.97,s.windMesaMask*.56));
+    const meadow = growth*(1-smoothstep(.48,.89, Math.max(s.downtownMask,s.oldTownMask,s.oasisMask)));
+    col.lerp(PAL.meadow,meadow*.82);
+    col.lerp(PAL.scrubGreen,meadow*green*.78);
+    col.lerp(PAL.sand,sand*(1-.46*s.quarryMask));
+    cover[i*3]=Math.round(255*growth);
+    cover[i*3+1]=Math.round(255*green);
+    cover[i*3+2]=Math.round(255*sand);
     if (s.y > 1.2 && slope > 0.42 && s.quarryMask < 0.4) {
       col.lerp(
         PAL.cliff,
@@ -429,6 +452,7 @@ export function build1kmTerrainMesh() {
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('cover', new THREE.BufferAttribute(cover, 3, true));
   geo.computeVertexNormals();
 
   const mat = new THREE.MeshStandardMaterial({
@@ -583,6 +607,8 @@ export function buildRiverAndCanals() {
 export function createSkyDome() {
   const skyGeo = new THREE.SphereGeometry(2200, 32, 24);
   const uniforms = {
+    uFogColor: { value: new THREE.Color() },
+    uMood: { value: new THREE.Vector3() },
     uTopColor: { value: new THREE.Color('#196ba6') },
     uMidColor: { value: new THREE.Color('#4098c6') },
     uHorizonColor: { value: new THREE.Color('#cbe0e6') },
@@ -603,12 +629,15 @@ export function createSkyDome() {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uFogColor;
+      uniform vec3 uMood;
       uniform vec3 uTopColor;
       uniform vec3 uMidColor;
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       varying vec3 vWorldDir;
+      ${ridgeSky}
       void main() {
         vec3 d = normalize(vWorldDir);
         float h = clamp(d.y, 0.0, 1.0);
@@ -617,8 +646,11 @@ export function createSkyDome() {
         float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
         col += uSunColor * pow(sunAmt, 12.0) * 0.25;
         col += uSunColor * pow(sunAmt, 260.0) * 1.25;
+        col=headlands(col,d,sunAmt,uMood);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
+        // Match the far edge of the sea even from the mountain pass.
+        gl_FragColor.rgb = mix(uFogColor, gl_FragColor.rgb, smoothstep(0., .085, d.y));
         #include <colorspace_fragment>
       }
     `,
@@ -712,10 +744,10 @@ export function createMediterraneanSea() {
 
         float camDist = length(cameraPosition - vWorldPos);
         float fogF = smoothstep(uFogNear, uFogFar, camDist);
-        waterCol = mix(waterCol, uFogColor, fogF);
-
         gl_FragColor = vec4(waterCol, 0.95);
         #include <tonemapping_fragment>
+        // Standard materials blend fog after tone mapping. Match that space.
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogColor, fogF);
         #include <colorspace_fragment>
       }
     `,
@@ -726,8 +758,8 @@ export function createMediterraneanSea() {
   return { mesh, uniforms };
 }
 
-/** Sun, Hemisphere, Fog, Crisp Camera-Following 150m Shadow Frustum, and Night Lights */
-export function createLightingSystem(scene, skyUniforms, seaUniforms) {
+/** Sun, hemisphere, haze, camera-following shadows and a fixed pool of night lights. */
+export function createLightingSystem(scene, skyUniforms, seaUniforms, camera) {
   const hemi = new THREE.HemisphereLight('#bfe6ff', '#d4a373', 0.9);
   scene.add(hemi);
 
@@ -736,11 +768,12 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 10;
   sun.shadow.camera.far = 750;
-  const d = 92; // Ultra-crisp shadow frustum tracking wherever you explore!
+  const d = 92;
   sun.shadow.camera.left = -d;
   sun.shadow.camera.right = d;
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
+  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00015;
   sun.shadow.normalBias = 0.04;
   scene.add(sun);
@@ -750,6 +783,7 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
   scene.fog = fog;
 
   const sunDir = new THREE.Vector3(0.5, 0.7, 0.4).normalize();
+  const atmosphere = createAtmosphere(sun, hemi, fog, skyUniforms, seaUniforms, sunDir);
   const nightLights = [];
   // Keep a fixed shader budget instead of evaluating every lantern in the
   // kilometre on every fragment, including in direct sunlight.
@@ -764,9 +798,17 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
   const lightAnchor = new THREE.Vector3(Infinity, Infinity, Infinity);
   let refreshLights = true,
     lampsOn = false;
+  function setNightIntensity(light, amount) {
+    if (light.emissive) light.emissiveIntensity = amount;
+    else if (light.isMaterial) {
+      light.opacity = amount;
+      light.visible = amount > 0;
+    } else light.intensity = amount;
+  }
   function registerNightLight(light, maxIntensity) {
     refreshLights = true;
     nightLights.push({ light, maxIntensity });
+    setNightIntensity(light, maxIntensity * skyUniforms.uMood.value.x);
     if (light.isPointLight) {
       light.visible = false;
       lamps.push({ light, p: new THREE.Vector3(), dist: 0 });
@@ -774,6 +816,7 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
   }
 
   function updateShadowFocus(targetPos) {
+    atmosphere.focus(targetPos, camera ? camera.position.distanceTo(targetPos) : 0);
     if (refreshLights || (lampsOn && lightAnchor.distanceToSquared(targetPos) >= 4)) {
       lightAnchor.copy(targetPos);
       nearest.fill(null);
@@ -804,11 +847,6 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
       }
       refreshLights = false;
     }
-    const sx = Math.round(targetPos.x / 2) * 2;
-    const sy = Math.round(targetPos.y / 2) * 2;
-    const sz = Math.round(targetPos.z / 2) * 2;
-    sun.target.position.set(sx, sy, sz);
-    sun.position.set(sx, sy, sz).addScaledVector(sunDir, 280);
   }
 
   function updateTimeOfDay(hour) {
@@ -824,52 +862,12 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
       )
       .normalize();
 
-    skyUniforms.uSunDir.value.copy(sunDir);
-    seaUniforms.uSunDir.value.copy(sunDir);
-
-    const elev = sunDir.y;
-    const duskFactor = clamp((0.26 - elev) / 0.22, 0, 1);
-    const goldenFactor =
-      smoothstep(0.02, 0.31, elev) * (1 - smoothstep(0.31, 0.65, elev)) * (hour < 12 ? 0.66 : 1);
-
-    const topCol = new THREE.Color('#196ba6')
-      .lerp(new THREE.Color('#27477a'), goldenFactor * 0.55)
-      .lerp(new THREE.Color('#0c1730'), duskFactor);
-    const midCol = new THREE.Color('#4098c6')
-      .lerp(new THREE.Color('#d9886a'), goldenFactor * 0.65)
-      .lerp(new THREE.Color('#1f2f52'), duskFactor);
-    const horCol = new THREE.Color('#cbe0e6')
-      .lerp(new THREE.Color('#ff9d5c'), goldenFactor * 0.85)
-      .lerp(new THREE.Color('#3d3a5c'), duskFactor);
-    const sunCol = new THREE.Color('#fff5e0')
-      .lerp(new THREE.Color('#ffaa5b'), goldenFactor * 0.83)
-      .lerp(new THREE.Color('#ff7b54'), duskFactor);
-
-    skyUniforms.uTopColor.value.copy(topCol);
-    skyUniforms.uMidColor.value.copy(midCol);
-    skyUniforms.uHorizonColor.value.copy(horCol);
-    skyUniforms.uSunColor.value.copy(sunCol);
-    seaUniforms.uSunColor.value.copy(sunCol);
-    seaUniforms.uFogColor.value.copy(horCol);
-    seaUniforms.uShallowColor.value.set('#1bb8b3').lerp(new THREE.Color('#225571'), duskFactor);
-    seaUniforms.uDeepColor.value.set('#0a4d78').lerp(new THREE.Color('#0a1e37'), duskFactor);
-    fog.color.copy(horCol);
-
-    sun.color.copy(sunCol);
-    sun.intensity = mix(2.5 - goldenFactor * 0.56, 0.38, duskFactor);
-    hemi.color
-      .copy(midCol)
-      .lerp(new THREE.Color('#cee3ff'), 0.45)
-      .lerp(new THREE.Color('#92abd9'), duskFactor);
-    hemi.groundColor.set('#dfb589').lerp(new THREE.Color('#776985'), duskFactor);
-    hemi.intensity = mix(1.45, 1.06, duskFactor);
-
-    const lampStrength = smoothstep(0.22, 0.92, duskFactor + goldenFactor * 0.38);
+    const lampStrength = atmosphere.palette(hour);
+    atmosphere.focus(sun.target.position, camera ? camera.position.distanceTo(sun.target.position) : 0);
     lampsOn = lampStrength > 0;
     refreshLights = true;
     for (const nl of nightLights) {
-      if (nl.light.isMaterial) nl.light.opacity = nl.maxIntensity * lampStrength;
-      else nl.light.intensity = nl.maxIntensity * lampStrength;
+      setNightIntensity(nl.light, nl.maxIntensity * lampStrength);
     }
 
     const hh = Math.floor(hour);
@@ -880,11 +878,18 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms) {
     else if (hour < 12.2) mood = 'Sunlit Morning';
     else if (hour < 16.0) mood = 'High Noon';
     else if (hour < 18.8) mood = 'Golden Hour';
-    else mood = 'Lantern Twilight';
+    else if (hour < 20.1) mood = 'Lantern Twilight';
+    else mood = 'Mediterranean Night';
     return `${timeStr} · ${mood}`;
   }
 
-  return { sun, hemi, fog, registerNightLight, updateShadowFocus, updateTimeOfDay };
+  return {
+    sun, hemi, fog, sunDir,
+    mood: skyUniforms.uMood,
+    registerNightLight,
+    updateShadowFocus,
+    updateTimeOfDay,
+  };
 }
 
 // Continue the two inland edges into a low-detail mountain backdrop. The

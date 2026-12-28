@@ -1,0 +1,44 @@
+{
+  viewport: { width: 1280, height: 832 },
+  deviceScaleFactor: 2,
+  browser: '151.0.7922.34',
+  routes: { town: [ 472, 190, 1.73 ], country: [ 868, 604, 12 ] },
+  gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)',
+  timer: true
+}
+town-normal-first 60.00 fps, 0 slow frames, peak ms 19
+country-normal-first 59.99 fps, 0 slow frames, peak ms 18.899999999441206
+town 60.00247432883841 {
+  n: 485,
+  mean: 16.665979381443268,
+  min: 12.7,
+  p50: 16.7,
+  p95: 17.8,
+  max: 19
+} 0 [ 1839, 1195 ] [ 1839, 1195 ] [
+  '60 fps · 727 draws · 1.96 M triangles',
+  '60 fps · 741 draws · 1.94 M triangles',
+  '60 fps · 733 draws · 1.88 M triangles',
+  '60 fps · 702 draws · 1.82 M triangles',
+  '60 fps · 649 draws · 1.75 M triangles',
+  '60 fps · 654 draws · 1.68 M triangles',
+  '60 fps · 604 draws · 1.68 M triangles',
+  '60 fps · 547 draws · 1.65 M triangles'
+]
+country 59.99208351887599 {
+  n: 485,
+  mean: 16.66886597938141,
+  min: 14.4,
+  p50: 16.7,
+  p95: 17.7,
+  max: 18.9
+} 0 [ 1839, 1195 ] [ 1839, 1195 ] [
+  '60 fps · 205 draws · 0.73 M triangles',
+  '60 fps · 202 draws · 0.72 M triangles',
+  '60 fps · 195 draws · 0.72 M triangles',
+  '60 fps · 193 draws · 0.72 M triangles',
+  '60 fps · 190 draws · 0.72 M triangles',
+  '60 fps · 188 draws · 0.72 M triangles',
+  '60 fps · 180 draws · 0.70 M triangles',
+  '60 fps · 177 draws · 0.70 M triangles'
+]

@@ -13,6 +13,10 @@ npm start
 
 Open [the local viewer](http://127.0.0.1:5173). Drag to orbit, scroll to zoom, use WASD to fly and Q/E to change altitude. Hold Shift to move faster. Click an asset to inspect it. Click either map to travel, or choose a resident to follow.
 
+## Island lighting, Harbor Hill and vegetation
+
+[Compare the playable views](audit/harbor-hill/compare.html) or read the [ground cover and driving results](audit/ground/REPORT.md). Drive west on Harbor Boulevard in the buggy and take the right fork near 362 m E, 189 m N. Choose **Golden** for low sunlight or move the clock to **20:30** for night driving anywhere on the island. Land vehicles switch their lamps on automatically. [Compare island lighting and drive times](audit/lighting/REPORT.md). Terrain-based vegetation, sand and moving ground cover apply across the island.
+
 ## Graphics and loading
 
 Harbor Boulevard becomes playable while the remaining models stream in. Press **P** to walk or drive. The remaining districts, residents, traffic, fast travel in Play and saved-game resume become available when loading finishes. The local server encodes the original GLBs losslessly with Meshopt on first request and caches them until the source file changes. A static server can still serve the uncompressed originals.
@@ -45,7 +49,7 @@ Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move,
 - The last hero, position, heading and active vehicle are saved locally during play. Reopen the same URL in the same browser profile and choose **Resume** at the top of the panel. A new play session can replace the checkpoint. The game needs browser storage to retain it across visits.
 - Press **P** or **Esc** to return to the viewer before closing the tab. When recording on macOS, pin the game tab, keep Firefox visible and use the arrow keys or cruise. Release W before pressing Command. [Firefox assigns ⌘W to Close Tab](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly).
 
-See the [rollover and crash tests](audit/IMPACT.md), [recorded physics course](audit/impact/fleet/impacts.webm), [driving measurements](audit/HANDLING.md) and [driving test replay](audit/handling/road/driving.webm).
+See the [steering and chase camera comparison](audit/performance/PHASE2.md), [rollover and crash tests](audit/IMPACT.md), [recorded physics course](audit/impact/fleet/impacts.webm), [driving measurements](audit/HANDLING.md) and [driving test replay](audit/handling/road/driving.webm).
 
 Read the [17-phase review and recording notes](audit/ROUTE.md) or watch the latest [harbor and lighthouse](audit/route/live/play.webm) and [tram, water and district](audit/route/journey/route.webm) gameplay tests.
 
@@ -64,6 +68,10 @@ npm run test:districts
 npm run test:live
 npm run test:journey
 npm run test:driving
+npm run test:steering
+npm run test:hill
+npm run test:lighting
+npm run test:ground
 npm run test:impact
 ```
 
@@ -72,6 +80,10 @@ The first command checks script syntax, geometry, placement, navigation, bridge 
 The live test uses Playwright keyboard and pointer input with the normal render loop on port 19748. Set `RECORD=1` to save the silent gameplay recording to `audit/live/play.webm`. Allow about one minute on a machine with hardware graphics acceleration.
 
 The journey test runs on port 19753. It stages each starting point, then uses gameplay controls at normal speed to test the tram, emergency braking, boarding, mooring, ladders and service road. Use `RECORD=1` to save a silent WebM. Set `CAPTURE_DIR` to preserve the existing journey evidence.
+
+The steering test measures response at 20, 50 and 80 km/h where reachable. It also drives the five land vehicles through lane changes in Chromium on port 19768. Use `CAPTURE_DIR` to save individual frame traces and screenshots elsewhere.
+
+The hill, lighting and ground tests share Chromium port 19774. Run them separately. The lighting test measures six drives with the live meter. Use `TWILIGHT=1 CAPTURE_DIR=audit/lighting/dusk-check npm run test:lighting` to measure the first evening transition in town. Use `LIGHT_IMPACT=1 CAPTURE_DIR=audit/lighting/crash-check npm run test:lighting` to time the first collision on a fresh page. Set `CAPTURE_DIR` to choose where to save the captures. `ENTRY=1 npm run test:hill` checks the first night approach. `TRAIL=1 CRUISE=1 npm run test:hill` steers a buggy over the switchbacks with cruise control.
 
 The impact test uses port 19776. It drives over an existing hillside, then adds temporary ramps and a barrier for repeatable measurements. Set `RECORD=1` to capture a silent replay and `CAPTURE_DIR` to select the output directory.
 

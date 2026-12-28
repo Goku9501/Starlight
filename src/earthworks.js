@@ -1,4 +1,5 @@
 import { ROAD_NETWORK, RIVER } from './routes.js';
+import { trailDistance } from './hillRoad.js';
 import { MathUtils } from 'three';
 export const N = 400;
 const step = 1000 / N,
@@ -114,6 +115,15 @@ export function prepareTerrain(sample) {
       return blend(h, y - 0.12, fade(d, r + 3, 9));
     });
   }
+  // Cut a shallow bench across the steep side slope at the first dirt bend.
+  // Keep the existing road decks and the surrounding hillside intact.
+  patch(334, 204, 20, 18, (x, n, h, k) => {
+    if (dryRoad[k]) return h;
+    const edge = trailDistance(334 + x, 204 + n);
+    const weight = fade(edge, 2.5, 4) * fade(Math.abs(x), 10, 9) * fade(Math.abs(n), 12, 6);
+    const bed = Math.min(8.08, 5.93 + 0.161 * n - 0.033 * x);
+    return blend(h, bed, weight);
+  });
   // The water profile always wins at a crossing. Road decks span the cut.
   corridor(RIVER, 21, (d, y, h, k) => {
     waterDistance[k] = d;

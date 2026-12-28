@@ -1,0 +1,34 @@
+{
+ "bend": {
+  "tufts": 10157,
+  "tiles": 30
+ },
+ "pines": {
+  "tufts": 13730,
+  "tiles": 31
+ },
+ "orchard": {
+  "tufts": 12889,
+  "tiles": 33
+ },
+ "quarry": {
+  "tufts": 5669,
+  "tiles": 25
+ },
+ "solar": {
+  "tufts": 783,
+  "tiles": 22
+ },
+ "upland": {
+  "tufts": 12375,
+  "tiles": 33
+ },
+ "coast": {
+  "tufts": 8497,
+  "tiles": 23
+ },
+ "salt": {
+  "tufts": 6492,
+  "tiles": 10
+ }
+}

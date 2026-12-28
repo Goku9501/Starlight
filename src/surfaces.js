@@ -1,3 +1,4 @@
+import { puddle, trailDistance } from './hillRoad.js';
 import { ROAD_NETWORK } from './routes.js';
 const grid = new Map();
 const cell = (x) => Math.floor(x / 16);
@@ -41,6 +42,8 @@ export function tireSpray(T, scene) {
   const positions = new T.Float32BufferAttribute(new Float32Array(count * 3), 3);
   const ages = new T.Float32BufferAttribute(new Float32Array(count), 1);
   const velocity = new Float32Array(count * 3);
+  const plume = new T.Float32BufferAttribute(new Float32Array(count), 1);
+  geo.setAttribute('plume', plume);
   geo.setAttribute('position', positions);
   geo.setAttribute('life', ages);
   const spray = new T.Points(
@@ -48,9 +51,11 @@ export function tireSpray(T, scene) {
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      vertexShader: `attribute float life;varying float a;
+      vertexShader: `attribute float life; attribute float plume; varying float a;
       void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
-        gl_PointSize=clamp(410.*(.97-life)/max(.1,-p.z),1.,72.);a=life;}`,
+        float diameter=mix(410.*(.97-life),940.*(1.16-life),plume);
+        gl_PointSize=clamp(diameter/max(.1,-p.z),1.,72.+plume*110.);
+        a=life*(1.+plume*.32);}`,
       fragmentShader: `varying float a;
       void main(){float f=1.-smoothstep(.12,.5,length(gl_PointCoord-.5));
       gl_FragColor=vec4(.8,.63,.44,.33*f*a);
@@ -68,15 +73,20 @@ export function tireSpray(T, scene) {
   const point = new T.Vector3();
   return (v, dt, density = 1) => {
     if (v?.runningGear && !v.motion.free && (v.surface === 'earth' || v.surface === 'gravel') && Math.abs(v.speed) > 3) {
-      amount += Math.min(61, Math.abs(v.speed) * 2.2) * dt * density;
+      const p = v.root.position;
+      const trail = v.surface === 'earth' && trailDistance(p.x + 500, 500 - p.z) < 2.55;
+      amount += Math.min(61, Math.abs(v.speed) * (trail ? 6.5 : 2.2)) * dt * density;
       const gear = v.runningGear;
       while (amount >= 1) {
         amount--;
         const k = cursor++ % count;
         const wheel = gear.wheels.at(k % 2 ? -1 : -2);
         wheel.getWorldPosition(point);
+        if (puddle(point.x + 500, 500 - point.z)) continue;
         positions.setXYZ(k, point.x, point.y - gear.radius + 0.11, point.z);
         ages.setX(k, 0.89);
+        plume.setX(k, trail ? 1 : 0);
+        plume.needsUpdate = true;
         velocity[k * 3] = (Math.random() - 0.5) * 1.45;
         velocity[k * 3 + 1] = 0.52 + Math.random() * 0.71;
         velocity[k * 3 + 2] = Math.random() - 0.5;

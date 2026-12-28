@@ -15,6 +15,7 @@ import { installCabin } from './cabin.js';
 import { installWheels } from './wheels.js';
 import { bridgeContact } from './routes.js';
 import * as THREE from 'three';
+import { hillWeight } from './hillRoad.js';
 import { graphics } from './quality.js';
 import { getTerrainHeight, mapToWorld } from './terrain.js';
 
@@ -177,10 +178,11 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
   const rayOrigin = new THREE.Vector3();
   const probeDir = new THREE.Vector3();
 
-  const chaseArm = new THREE.Vector3(),
-    desiredArm = new THREE.Vector3();
+  const chaseArm = new THREE.Vector3();
   let orbiting = false,
-    manualTime = 0;
+    manualTime = 0,
+    previousYaw = 0,
+    lookAhead = 0;
   controls.addEventListener?.('start', () => {
     orbiting = true;
   });
@@ -264,10 +266,14 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     }
     const sy = Math.sin(v.yaw),
       cy = Math.cos(v.yaw);
-    const pitch = THREE.MathUtils.clamp(m.pitch, m.grade - 0.08, m.grade + 0.08);
-    const roll = THREE.MathUtils.clamp(m.roll, m.bank - 0.105, m.bank + 0.105);
-    fwdVec.set(sy, pitch, cy).normalize();
-    rightVec.set(cy, roll, -sy).normalize();
+    // Amplify only sprung motion above the road plane for the hill preview.
+    // Tire forces, yaw and the independent hub contacts remain physical.
+    const f = v === activeVehicle ? hillWeight(v.root.position.x, v.root.position.z) : 0;
+    const pitch = m.pitch + 0.3 * f * (m.pitch - m.grade);
+    const roll = m.roll + 0.55 * f * (m.roll - m.bank);
+    const limit = 0.105 + 0.022 * f;
+    fwdVec.set(sy, THREE.MathUtils.clamp(pitch, m.grade - 0.08, m.grade + 0.08), cy).normalize();
+    rightVec.set(cy, THREE.MathUtils.clamp(roll, m.bank - limit, m.bank + limit), -sy).normalize();
     surfNormal.crossVectors(fwdVec, rightVec).normalize();
     rightVec.crossVectors(surfNormal, fwdVec).normalize();
     v.root.position.y = m.height;
@@ -880,6 +886,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   function snapChaseCamera(v) {
     const { camDist, camHeight } = v.spec;
+    previousYaw = v.yaw;
+    lookAhead = 0;
     controls.target.set(v.root.position.x, v.root.position.y + 1.18, v.root.position.z);
     camera.position.set(
       v.root.position.x - Math.sin(v.yaw) * camDist,
@@ -1115,11 +1123,11 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       manualTime = Math.max(0, manualTime - dt);
       const follow = !m.free?.inverted && !orbiting && manualTime <= 0 && Math.abs(v.speed) > 0.65;
       const fast = THREE.MathUtils.smoothstep(Math.abs(v.speed), 1, spec.maxSpeed);
-      const ahead = follow ? fast * 1.25 * dirSign : 0;
+      lookAhead = THREE.MathUtils.damp(lookAhead, follow ? fast * 1.25 * dirSign : 0, 8, dt);
       chaseArm.subVectors(camera.position, controls.target);
       const pos = m.free?.centre || v.root.position;
       controls.target.set(
-        pos.x + Math.sin(v.yaw) * ahead,
+        pos.x + Math.sin(v.yaw) * lookAhead,
         THREE.MathUtils.damp(
           controls.target.y,
           pos.y -
@@ -1128,17 +1136,35 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
           12,
           dt,
         ),
-        pos.z + Math.cos(v.yaw) * ahead,
+        pos.z + Math.cos(v.yaw) * lookAhead,
       );
       if (follow) {
-        const length = spec.camDist + fast * 1.45;
-        desiredArm.set(
-          -Math.sin(v.yaw) * length,
-          spec.camHeight - 1.12 + fast * 0.35,
-          -Math.cos(v.yaw) * length,
+        // Carry most of the measured turn immediately, then ease out the
+        // remaining error. Rotate around the car so an orbit return cannot
+        // take a shortcut through the cabin. Keep impact spins rate-limited.
+        const turn = v.yaw - previousYaw;
+        const carry = THREE.MathUtils.clamp(
+          Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.84,
+          -2 * dt,
+          2 * dt,
         );
-        chaseArm.lerp(desiredArm, 1 - Math.exp(-7.5 * dt));
+        const current = Math.atan2(-chaseArm.x, -chaseArm.z);
+        const error = v.yaw - current - carry;
+        const correction = Math.atan2(Math.sin(error), Math.cos(error)) * (1 - Math.exp(-7.5 * dt));
+        const heading = current + THREE.MathUtils.clamp(carry + correction, -3.6 * dt, 3.6 * dt);
+        const length = THREE.MathUtils.damp(
+          Math.hypot(chaseArm.x, chaseArm.z),
+          spec.camDist + fast * 1.45,
+          6,
+          dt,
+        );
+        chaseArm.set(
+          -Math.sin(heading) * length,
+          THREE.MathUtils.damp(chaseArm.y, spec.camHeight - 1.12 + fast * 0.35, 6, dt),
+          -Math.cos(heading) * length,
+        );
       }
+      previousYaw = v.yaw;
       camera.position.copy(controls.target).add(chaseArm);
     }
 

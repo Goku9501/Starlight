@@ -15,7 +15,7 @@ export function districtDetails(group, { box, beam, add, post }, sign, lighting)
   function lamp(x, n, h) {
     post(ink, x, n, h + 1.64, 0.067, 3.44);
     post(ink, x, n, h + 0.27, 0.137, 0.66);
-    post(chalk, x, n, h + 3.48, 0.204, 0.53);
+    add('lamp', chalk, pt(x, n, h + 3.48), [0.204, 0.53, 0.204]);
     post(teal, x, n, h + 3.81, 0.29, 0.11);
     const lamp = new T.PointLight('#ffd18c', 0, 11, 1.65);
     lamp.position.copy(pt(x, n, h + 3.49));

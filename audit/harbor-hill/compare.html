@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurelia · Ground cover and harbor light</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1500px;background:#101c22;color:#fff5e3;padding:clamp(12px,3vw,38px);font:16px/1.5 system-ui}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2{font-family:Georgia,serif;line-height:1.1;font-weight:400;margin:.2em 0;font-size:clamp(2rem,4vw,4rem)}
+h2{font-size:1.7rem;margin:1.1em 0 .6em}
+small{color:#eeb981;letter-spacing:.16em;text-transform:uppercase;font-weight:bold}
+nav{justify-content:start;margin:18px 0;gap:6px}
+button{border:1px solid #42616a;cursor:pointer;background:#182d34;color:inherit;border-radius:6px;padding:9px 15px;font:inherit}
+button[aria-pressed=true]{color:#152a2d;background:#ffd19c;border-color:transparent}
+section{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{position:relative;margin:0}
+img{width:100%;display:block;border-radius:6px}
+figcaption{position:absolute;top:10px;left:10px;border-radius:5px;padding:4px 11px;background:#111d24dd;font-size:.9rem;pointer-events:none}
+footer,p{color:#c7d7dc;margin-top:14px}
+a{color:#ffd19c}
+@media(max-width:900px){section{grid-template-columns:1fr}button{padding:6px 9px;font-size:14px}}
+</style>
+<header><div><small>Aurelia &nbsp; / &nbsp; Field study</small><h1>Across the island</h1></div><span>High quality · 1920 × 1080 render</span></header>
+<nav aria-label="View"></nav>
+<section id="pair" aria-live="polite"></section>
+<footer><span id="metrics"></span><span>Select an image to open the full capture.</span></footer>
+<h2>Wheel contact</h2>
+<section>
+<figure><a href="../ground/after/impact.jpg"><img src="../ground/after/impact.jpg" alt="Buggy hitting loose scree near the pines"></a><figcaption>Loose stone contact</figcaption></figure>
+<figure><a href="../ground/after/tracks.jpg"><img src="../ground/after/tracks.jpg" alt="Pressed grass behind the tires"></a><figcaption>Fresh tire tracks</figcaption></figure>
+</section>
+<h2>Across the switchbacks</h2>
+<section>
+<figure><a href="../ground/after/splash.jpg"><img src="../ground/after/splash.jpg" alt="Wheels throwing water on the harbor overlook"></a><figcaption>Shallow crossing</figcaption></figure>
+<figure><a href="../ground/after/dust.jpg"><img src="../ground/after/dust.jpg" alt="Dust behind the buggy past the crossing"></a><figcaption>Dry trail</figcaption></figure>
+</section>
+<p>Coastal Dune Buggy · Take the right fork at 362 m E, 189 m N heading west. The track rejoins the asphalt near 321 m E, 230 m N.</p>
+<script>
+const island={bend:'Harbor hillside',pines:'Pine road',orchard:'Olive terraces',quarry:'Quarry',solar:'Solar basin',upland:'Highlands',coast:'Coastal highway',salt:'Salt flats'};
+const views={...island,golden:'Golden hour',night:'Night',day:'Morning',trail:'Ascent',ridge:'Ridgeline',hill:'Harbor bend'};
+const nav=document.querySelector('nav');
+function select(key){
+  for(const b of nav.children)b.setAttribute('aria-pressed',b.value===key);
+  const frames=['Before','After'].map(label=>{
+    const f=document.createElement('figure'),a=document.createElement('a'),img=new Image(),cap=document.createElement('figcaption');
+    const folder=label==='After'||island[key]?'../ground/':'';
+    a.href=img.src=folder+label.toLowerCase()+'/'+key+'.jpg';
+    img.alt=views[key]+' · '+label;
+    cap.textContent=label;
+    a.append(img); f.append(a,cap);return f;
+  });
+  document.querySelector('#pair').replaceChildren(...frames);
+  document.querySelector('#metrics').textContent=island[key]?'Harbor-only planting → Island ground cover':'Original road → Harbor lighting and island ground cover';
+}
+for(const [key,name] of Object.entries(views)){
+  const b=document.createElement('button');
+  b.value=key;b.textContent=name;b.onclick=()=>select(key);
+  nav.append(b);
+}
+select('bend');
+</script>
+</html>

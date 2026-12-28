@@ -25,7 +25,7 @@ const setups = {
     shifts: [8, 15.5, 23],
     ride: 1.55,
     roll: 0.076,
-    steer: [3.2, 14.5, 4.6, 17.5],
+    steer: [3.5, 16, 5, 19],
   },
   V02: {
     mass: 1120,
@@ -40,14 +40,14 @@ const setups = {
     shifts: [],
     ride: 1.88,
     roll: 0.053,
-    steer: [4.5, 20, 5.8, 22],
+    steer: [4.8, 21, 6, 23],
   },
   V03: {
     mass: 570,
     power: 17,
     launch: 1980,
     drag: 0.71,
-    cg: 0.55,
+    cg: 0.49, // Low-mounted cargo keeps steady cornering inside the triangular wheel footprint.
     lock: 0.61,
     brake: 7.7,
     grip: 0.84,
@@ -55,7 +55,7 @@ const setups = {
     shifts: [6.3, 12, 18],
     ride: 1.71,
     roll: 0.083,
-    steer: [4.2, 18.5, 5.4, 21],
+    steer: [4.4, 19.5, 5.6, 22],
   },
   V04: {
     mass: 8450,
@@ -70,7 +70,7 @@ const setups = {
     shifts: [4.7, 8.6, 13, 17, 21],
     ride: 1.24,
     roll: 0.089,
-    steer: [2.5, 11.5, 3.7, 14.5],
+    steer: [2.85, 13, 4, 16],
   },
   V05: {
     mass: 790,
@@ -85,7 +85,7 @@ const setups = {
     shifts: [9, 17, 26, 33],
     ride: 1.46,
     roll: 0.073,
-    steer: [4.8, 21.5, 6.2, 23],
+    steer: [5.4, 24, 6.6, 25],
   },
 };
 const surfaces = {
@@ -266,8 +266,20 @@ export function roadStep(v, input) {
   // Limit keyboard lock at speed, but keep tight maneuvers available
   // at parking speeds. Wheel angle drives yaw through the contact forces.
   const cornering = min(grip, v.type === 'V03' ? 4.85 : v.type === 'V04' ? 5.55 : 8.7);
-  const maxAngle = min(s.lock, atan((L * cornering * 1.11) / max(1, u * u)));
-  const target = input.steer * maxAngle;
+  // Give the rack extra travel while the car turns in. As yaw builds,
+  // taper back to the sustained cornering limit and trim any overshoot.
+  const ratio = (r * u * input.steer) / max(1, cornering);
+  const turnIn = 1 - M.smoothstep(ratio, 0.5, 0.98);
+  const trim = M.smoothstep(ratio, 1.09, 1.25);
+  const gain = 1.11 + 0.24 * turnIn - 0.23 * trim;
+  const maxAngle = min(s.lock, atan((L * cornering * gain) / max(1, u * u)));
+  // Ease power and countersteer progressively as the rear tires saturate.
+  // The narrow trike needs earlier intervention. Leave reverse and deliberate
+  // handbrake slides to the driver. All corrections still use the tire forces.
+  const rearSlip = atan2(b * r - side, max(2.4, speed));
+  const excess = max(0, abs(rearSlip) - (v.type === 'V03' ? 0.036 : 0.073) * m.rearGrip);
+  const assist = input.parking ? 0 : M.smoothstep(u, 1.25, 4.4) * M.smoothstep(excess, 0, 0.058);
+  const target = clamp(input.steer * maxAngle - assist * rearSlip * 1.6, -s.lock, s.lock);
   const [turnRate, turnDamp, centerRate, centerDamp] = s.steer;
   const counter = input.steer * m.roadAngle < 0;
   const steerRate = !input.steer ? centerRate : counter ? centerRate * 1.15 : turnRate;
@@ -277,8 +289,10 @@ export function roadStep(v, input) {
   const c = cos(m.roadAngle),
     d = sin(m.roadAngle);
 
-  const drive = (driveForce(v, input) * (1 - 0.53 * (v.damage?.power || 0))) / s.mass;
-  const braking = sign(u) * m.pressure * min(s.brake, grip * 0.965);
+  const drive = ((1 - 0.85 * assist) * driveForce(v, input) * (1 - 0.53 * (v.damage?.power || 0))) / s.mass;
+  // When sliding under service braking, release some pressure to recover
+  // lateral grip. Full straight-line braking and handbrake lock stay available.
+  const braking = sign(u) * m.pressure * (1 - 0.42 * assist) * min(s.brake, grip * 0.965);
   const frontX = clamp(drive * s.frontDrive - braking * frontShare, -frontLimit, frontLimit);
   let rearX = clamp(drive * (1 - s.frontDrive) - braking * (1 - frontShare), -rearLimit, rearLimit);
   if (input.parking && speed > 0.01) rearX = -sign(u) * rearLimit * 0.99;
@@ -286,7 +300,6 @@ export function roadStep(v, input) {
   // Resolve slip in each axle's own frame, including yaw and reverse.
   const frontV = side + a * r;
   const frontSlip = atan2(u * d - frontV * c, max(2.4, abs(u * c + frontV * d)));
-  const rearSlip = atan2(b * r - side, max(2.4, speed));
   const frontY = cornerForce(frontSlip, frontLoad, frontLimit, frontX);
   const rearY = cornerForce(rearSlip, rearLoad, rearLimit, rearX);
   const fy = frontY * c + frontX * d;
@@ -304,7 +317,7 @@ export function roadStep(v, input) {
   if (speed < 0.04 && input.direction * v.speed < 0) v.speed = 0;
   if ((input.parking || !m.pedal) && speed < 0.06 && abs(v.speed) < 0.06) v.speed = 0;
 
-  const yawInertia = L * L * (v.type === 'V04' ? 0.345 : 0.292);
+  const yawInertia = L * L * (v.type === 'V04' ? 0.325 : v.type === 'V05' ? 0.258 : 0.27);
   const dr = (a * fy - b * rearY) / yawInertia;
   const dynamic = M.smoothstep(Math.hypot(u, side), 1.25, 4.4);
   const lowYaw = (v.speed * tan(m.roadAngle)) / L;

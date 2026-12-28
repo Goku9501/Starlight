@@ -12,7 +12,7 @@ const point = (x, n, h) => new T.Vector3(x - 500, h, 500 - n);
 const ground = (x, n) => getTerrainHeight(x - 500, 500 - n);
 const dye = [brick, '#efa838', sea, '#ffe6af', '#418b98'];
 
-export function streetscape(group, { box, beam, add, post }) {
+export function streetscape(group, { box, beam, add, post }, lighting) {
   const cloth = [],
     colors = [];
   function face(color, ...vertices) {
@@ -81,7 +81,12 @@ export function streetscape(group, { box, beam, add, post }) {
       post(dark, x, n, h + 1.81, 0.08, 3.66);
       post(dark, x, n, h + 0.3, 0.16, 0.64);
       post(bronze, x, n, h + 3.45, 0.14, 0.13);
-      post('#ffca70', x, n, h + 3.82, 0.212, 0.56);
+      const bulb = point(x, n, h + 3.82);
+      add('lamp', '#ffca70', bulb, [0.212, 0.56, 0.212]);
+      const lamp = new T.PointLight('#ffba70', 0, 13, 1.65);
+      lamp.position.copy(bulb);
+      group.add(lamp);
+      lighting.registerNightLight(lamp, 14);
       post(dark, x, n, h + 4.15, 0.29, 0.12);
       post(dark, x, n, h + 4.26, 0.09, 0.23);
       for (const t of [-1, 1]) box(dark, x + t * 0.18, n, h + 3.8, 0.035, 0.16, 0.6);

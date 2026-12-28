@@ -16,7 +16,7 @@ const at = (x, n, h) => new T.Vector3(x - 500, h, 500 - n);
 const land = (x, n) => ground(x - 500, 500 - n);
 
 // Batch repeated details with per-instance tints.
-function kit(group, name) {
+function kit(group, name, lighting) {
   const sets = new Map(),
     dummy = new T.Object3D();
   function add(kind, color, position, size, rotation) {
@@ -47,7 +47,7 @@ function kit(group, name) {
       const geo =
         kind === 'box'
           ? new T.BoxGeometry()
-          : kind === 'round'
+          : kind === 'round' || kind === 'lamp'
             ? new T.CylinderGeometry(1, 1, 1, 16)
             : new T.DodecahedronGeometry(1, 0);
       const mesh = new T.InstancedMesh(geo, material('white'), items.length);
@@ -55,6 +55,11 @@ function kit(group, name) {
         mesh.setMatrixAt(i, matrix);
         mesh.setColorAt(i, color);
       });
+      if (kind === 'lamp') {
+        mesh.name = 'Lantern glass';
+        mesh.material.emissive.set('#ffbc62');
+        lighting.registerNightLight(mesh.material, 2.1);
+      }
       if (kind === 'box' && name) mesh.name = name;
       mesh.receiveShadow = mesh.castShadow = true;
       group.add(mesh);
@@ -304,8 +309,8 @@ export function buildTram(group, design) {
 }
 
 export function buildDetails(group, design, aqGroup, lighting) {
-  const { add, box, post, beam, finish } = kit(group, 'Public works masonry');
-  streetscape(group, { box, beam, add, post });
+  const { add, box, post, beam, finish } = kit(group, 'Public works masonry', lighting);
+  streetscape(group, { box, beam, add, post }, lighting);
   quayside(group, { box, beam, add, post }, lighting);
   const rock = (x, n, h, r) =>
     add('rock', Math.sin(x * 7) > 0 ? '#aa805b' : '#c89f77', at(x, n, h), [r, r * 0.75, r * 0.84], x);
