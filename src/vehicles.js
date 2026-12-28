@@ -1137,7 +1137,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
           spec.camHeight - 1.12 + fast * 0.35,
           -Math.cos(v.yaw) * length,
         );
-        chaseArm.lerp(desiredArm, 1 - Math.exp(-5 * dt));
+        chaseArm.lerp(desiredArm, 1 - Math.exp(-7.5 * dt));
       }
       camera.position.copy(controls.target).add(chaseArm);
     }

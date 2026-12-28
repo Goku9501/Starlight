@@ -25,6 +25,7 @@ const setups = {
     shifts: [8, 15.5, 23],
     ride: 1.55,
     roll: 0.076,
+    steer: [3.2, 14.5, 4.6, 17.5],
   },
   V02: {
     mass: 1120,
@@ -39,6 +40,7 @@ const setups = {
     shifts: [],
     ride: 1.88,
     roll: 0.053,
+    steer: [4.5, 20, 5.8, 22],
   },
   V03: {
     mass: 570,
@@ -53,6 +55,7 @@ const setups = {
     shifts: [6.3, 12, 18],
     ride: 1.71,
     roll: 0.083,
+    steer: [4.2, 18.5, 5.4, 21],
   },
   V04: {
     mass: 8450,
@@ -67,6 +70,7 @@ const setups = {
     shifts: [4.7, 8.6, 13, 17, 21],
     ride: 1.24,
     roll: 0.089,
+    steer: [2.5, 11.5, 3.7, 14.5],
   },
   V05: {
     mass: 790,
@@ -81,6 +85,7 @@ const setups = {
     shifts: [9, 17, 26, 33],
     ride: 1.46,
     roll: 0.073,
+    steer: [4.8, 21.5, 6.2, 23],
   },
 };
 const surfaces = {
@@ -234,7 +239,7 @@ function driveForce(v, input) {
 // brake or accelerate uses part of the grip available to corner.
 function cornerForce(slip, load, limit, longitudinal) {
   const remaining = sqrt(max(0, limit * limit - longitudinal * longitudinal));
-  return remaining * tanh((11 * load * slip) / max(1, remaining));
+  return remaining * tanh((16.5 * load * slip) / max(1, remaining));
 }
 
 export function roadStep(v, input) {
@@ -263,8 +268,11 @@ export function roadStep(v, input) {
   const cornering = min(grip, v.type === 'V03' ? 4.85 : v.type === 'V04' ? 5.55 : 8.7);
   const maxAngle = min(s.lock, atan((L * cornering * 1.11) / max(1, u * u)));
   const target = input.steer * maxAngle;
-  const steerRate = input.steer ? 1.95 : 3.1;
-  m.roadAngle = approach(m.roadAngle, M.damp(m.roadAngle, target, input.steer ? 7.5 : 10.5, STEP), steerRate);
+  const [turnRate, turnDamp, centerRate, centerDamp] = s.steer;
+  const counter = input.steer * m.roadAngle < 0;
+  const steerRate = !input.steer ? centerRate : counter ? centerRate * 1.15 : turnRate;
+  const steerDamp = !input.steer ? centerDamp : counter ? centerDamp * 1.15 : turnDamp;
+  m.roadAngle = approach(m.roadAngle, M.damp(m.roadAngle, target, steerDamp, STEP), steerRate);
   v.steerAngle = m.roadAngle / s.lock;
   const c = cos(m.roadAngle),
     d = sin(m.roadAngle);
@@ -337,14 +345,14 @@ export function waterStep(v, input) {
     side = m.lateral;
   const speed = abs(u),
     limit = m.pedal < 0 ? v.spec.reverseSpeed : input.full ? v.spec.boostSpeed : v.spec.maxSpeed;
-  v.steerAngle = M.damp(v.steerAngle, input.steer, 4.4, STEP);
+  v.steerAngle = M.damp(v.steerAngle, input.steer, 6.2, STEP);
   const thrust =
     v.braking || m.pressure > 0
       ? -sign(u) * m.pressure * 4.35
       : m.pedal * (m.pedal < 0 ? 2.65 : 4.6) * (1 - M.smoothstep(speed, limit * 0.85, limit * 1.08));
   const drag = u * (0.13 + 0.007 * speed);
   const turn = (v.steerAngle * u) / (7.3 + 0.78 * speed);
-  m.yawRate = M.damp(m.yawRate, turn, 2.35, STEP);
+  m.yawRate = M.damp(m.yawRate, turn, 3.0, STEP);
   m.lateral = M.damp(side, -u * m.yawRate * 0.41, 2.8, STEP);
   velocity(v, opposing, u + (thrust - drag + m.yawRate * side) * STEP);
   m.ax = M.damp(m.ax, thrust - drag, 4, STEP);

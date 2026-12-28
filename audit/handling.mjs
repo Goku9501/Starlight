@@ -177,3 +177,176 @@ assert.ok(boat.motion.yawRate > 0.1 && boat.motion.lateral < -0.1 && boat.speed 
 for (let i = 0; i < 360; i++) waterStep(boat, brake);
 assert.equal(boat.speed, 0);
 console.log('Surface grip, rear-wheel lock, skid recovery, water drag and rudder passed.');
+
+// Steering response-time, turning-radius, short-tap and 72 km/h lane-change checks.
+// Yaw 50% and 90% are defined as percentages of the settled yaw rate (last 0.5 s of a 3 s hold).
+function prepAsphalt(type, speedMs) {
+  const car = start(type, speedMs);
+  car.surface = 'asphalt';
+  [car.motion.frontGrip, car.motion.rolling] = tireMaterial(type, 'asphalt');
+  car.motion.rearGrip = car.motion.frontGrip;
+  car.motion.cruise = speedMs;
+  return car;
+}
+const steerLimits = {
+  V01: { r18: 4.6, r50: 24.0, w50: 65, w90: 195, y50: 170, y90: 360, revZero: 165, rev90: 400, lcMin: 2.2 },
+  V02: { r18: 3.2, r50: 24.7, w50: 50, w90: 135, y50: 135, y90: 280, revZero: 140, rev90: 360, lcMin: 2.2 },
+  V03: { r18: 4.7, r50: 40.0, w50: 55, w90: 160, y50: 145, y90: 300, revZero: 140, rev90: 360, lcMin: 1.2 },
+  V04: { r18: 6.3, r50: 32.0, w50: 85, w90: 255, y50: 215, y90: 490, revZero: 200, rev90: 560, lcMin: 1.2 },
+  V05: { r18: 3.4, r50: 24.9, w50: 50, w90: 135, y50: 135, y90: 280, revZero: 140, rev90: 360, lcMin: 2.2 },
+};
+const responseRows = [];
+const w90At50 = {};
+for (const type of ['V01', 'V02', 'V03', 'V04', 'V05']) {
+  const lim = steerLimits[type];
+  // 1. Turning radius at 18 km/h (5 m/s) and step response + turning radius at 50 km/h (14 m/s)
+  const radii = {};
+  let step50;
+  for (const speedMs of [5, 14]) {
+    const car = prepAsphalt(type, speedMs);
+    const inp = controlsFor(new Set(['cruise', 'a']));
+    const trace = [];
+    for (let i = 1; i <= 360; i++) {
+      roadStep(car, inp);
+      trace.push({
+        t: i * STEP * 1000,
+        ang: car.motion.roadAngle,
+        r: car.motion.yawRate,
+        lat: car.motion.lateral,
+        spd: car.speed,
+      });
+    }
+    const tail = trace.slice(-60);
+    const settledYaw = tail.reduce((s, x) => s + x.r, 0) / tail.length;
+    const settledAng = tail.reduce((s, x) => s + x.ang, 0) / tail.length;
+    const settledSpd = tail.reduce((s, x) => s + x.spd, 0) / tail.length;
+    const peakYaw = Math.max(...trace.map((x) => x.r));
+    const maxSlipDeg = Math.max(
+      ...trace.map((x) => Math.abs((Math.atan2(x.lat, Math.max(0.5, x.spd)) * 180) / Math.PI)),
+    );
+    const find = (fn) => {
+      const s = trace.find(fn);
+      return s ? Math.round(s.t) : Infinity;
+    };
+    const radiusM = settledSpd / Math.abs(settledYaw);
+    radii[speedMs] = +radiusM.toFixed(1);
+    if (speedMs === 5) {
+      assert.ok(radiusM <= lim.r18, `${type} 18 km/h turning radius ${radiusM.toFixed(1)} m > ${lim.r18} m`);
+    } else {
+      const w50 = find((x) => x.ang >= 0.5 * settledAng);
+      const w90 = find((x) => x.ang >= 0.9 * settledAng);
+      const y50 = find((x) => x.r >= 0.5 * settledYaw);
+      const y90 = find((x) => x.r >= 0.9 * settledYaw);
+      assert.ok(radiusM <= lim.r50, `${type} 50 km/h turning radius ${radiusM.toFixed(1)} m > ${lim.r50} m`);
+      assert.ok(maxSlipDeg < 6, `${type} excessive slip at 50 km/h: ${maxSlipDeg.toFixed(1)}°`);
+      assert.ok(peakYaw / settledYaw < 1.2, `${type} yaw overshoot ${(peakYaw / settledYaw).toFixed(2)}`);
+      assert.ok(w50 <= lim.w50 && w90 <= lim.w90, `${type} wheel lag ${w50}/${w90} ms`);
+      assert.ok(y50 <= lim.y50 && y90 <= lim.y90, `${type} yaw lag ${y50}/${y90} ms`);
+      w90At50[type] = w90;
+      step50 = { w50, w90, y50, y90 };
+    }
+  }
+  // 2. Left-to-right reversal at 50 km/h
+  const revCar = prepAsphalt(type, 14);
+  const leftC = controlsFor(new Set(['cruise', 'a'])),
+    rightC = controlsFor(new Set(['cruise', 'd']));
+  for (let i = 0; i < 240; i++) roadStep(revCar, leftC);
+  const revTrace = [];
+  for (let i = 1; i <= 360; i++) {
+    roadStep(revCar, rightC);
+    revTrace.push({ t: i * STEP * 1000, r: revCar.motion.yawRate });
+  }
+  const revSettled = revTrace.slice(-60).reduce((s, x) => s + x.r, 0) / 60;
+  const revZero = Math.round(revTrace.find((x) => x.r <= 0)?.t ?? Infinity);
+  const rev90 = Math.round(revTrace.find((x) => x.r <= 0.9 * revSettled)?.t ?? Infinity);
+  assert.ok(revZero <= lim.revZero && rev90 <= lim.rev90, `${type} L->R reversal ${revZero}/${rev90} ms`);
+
+  // 3. Short 60 ms key taps at 50 and 72 km/h (responsive, not twitchy, settles cleanly)
+  let tap72Deg = 0;
+  for (const speedMs of [14, 20]) {
+    const tapCar = prepAsphalt(type, speedMs);
+    const tapIn = controlsFor(new Set(['cruise', 'a'])),
+      holdIn = controlsFor(new Set(['cruise']));
+    let heading = 0;
+    for (let i = 0; i < Math.round(0.06 / STEP); i++) {
+      roadStep(tapCar, tapIn);
+      heading += tapCar.motion.yawRate * STEP;
+    }
+    const afterTapAng = Math.abs(tapCar.motion.roadAngle);
+    let settleMs = Infinity;
+    for (let i = 1; i <= 180; i++) {
+      roadStep(tapCar, holdIn);
+      heading += tapCar.motion.yawRate * STEP;
+      if (
+        settleMs === Infinity &&
+        Math.abs(tapCar.motion.roadAngle) <= 0.1 * afterTapAng &&
+        Math.abs(tapCar.motion.yawRate) < 0.05
+      ) {
+        settleMs = Math.round(i * STEP * 1000);
+      }
+    }
+    const deg = (heading * 180) / Math.PI;
+    const [lo, hi, maxSettle] = speedMs === 14 ? [0.8, 3.2, 260] : [0.5, 2.5, 240];
+    assert.ok(deg >= lo && deg <= hi, `${type} 60ms tap@${Math.round(speedMs * 3.6)}km/h: ${deg.toFixed(1)}°`);
+    assert.ok(settleMs <= maxSettle && Math.abs(tapCar.motion.yawRate) < 0.01, `${type} tap settle ${settleMs}ms`);
+    if (speedMs === 20) tap72Deg = +deg.toFixed(1);
+  }
+
+  // 4. 72 km/h lane change (0.55 s left -> 0.55 s right -> 1.5 s settle)
+  const lcCar = prepAsphalt(type, 20);
+  const lcL = controlsFor(new Set(['w', 'shift', 'a'])),
+    lcR = controlsFor(new Set(['w', 'shift', 'd'])),
+    lc0 = controlsFor(new Set(['w', 'shift']));
+  let latShift = 0,
+    lcYaw = 0,
+    lcSlip = 0;
+  for (const [sec, inp] of [
+    [0.55, lcL],
+    [0.55, lcR],
+    [1.5, lc0],
+  ]) {
+    for (let i = 0; i < Math.round(sec / STEP); i++) {
+      roadStep(lcCar, inp);
+      lcYaw += lcCar.motion.yawRate * STEP;
+      latShift += (lcCar.speed * Math.sin(lcYaw) + lcCar.motion.lateral * Math.cos(lcYaw)) * STEP;
+      lcSlip = Math.max(
+        lcSlip,
+        Math.abs((Math.atan2(lcCar.motion.lateral, Math.max(0.5, lcCar.speed)) * 180) / Math.PI),
+      );
+    }
+  }
+  const lcEndDeg = Math.abs((lcYaw * 180) / Math.PI);
+  assert.ok(latShift >= lim.lcMin, `${type} 72 km/h lane change shift ${latShift.toFixed(2)} m < ${lim.lcMin} m`);
+  assert.ok(lcEndDeg <= 3.0 && lcSlip < 6 && Math.abs(lcCar.motion.yawRate) < 0.01, `${type} 72 km/h LC unstable`);
+
+  responseRows.push({
+    type,
+    r18m: radii[5],
+    r50m: radii[14],
+    w50ms: step50.w50,
+    w90ms: step50.w90,
+    y50ms: step50.y50,
+    y90ms: step50.y90,
+    revZeroMs: revZero,
+    tap72Deg,
+    lc72m: +latShift.toFixed(2),
+  });
+}
+// Heavier classes must have visibly heavier racks than agile compacts.
+assert.ok(w90At50.V04 > w90At50.V01 && w90At50.V01 > w90At50.V02, 'Heavy rack class separation');
+
+// 5. Boat helm response at 29 km/h (8 m/s): responsive yet distinctly nautical.
+const bCar = start('V06', 8);
+const bTrace = [];
+for (let i = 1; i <= 360; i++) {
+  bCar.speed = 8;
+  waterStep(bCar, helm);
+  bTrace.push({ t: i * STEP * 1000, ang: bCar.steerAngle, r: bCar.motion.yawRate });
+}
+const bYaw = bTrace.slice(-60).reduce((s, x) => s + x.r, 0) / 60;
+const bW90 = Math.round(bTrace.find((x) => x.ang >= 0.9)?.t ?? Infinity);
+const bY50 = Math.round(bTrace.find((x) => x.r >= 0.5 * bYaw)?.t ?? Infinity);
+const bY90 = Math.round(bTrace.find((x) => x.r >= 0.9 * bYaw)?.t ?? Infinity);
+assert.ok(bW90 <= 420 && bY50 >= 250 && bY50 <= 440 && bY90 <= 1050, `V06 helm lag ${bW90}/${bY50}/${bY90} ms`);
+console.table(responseRows);
+console.log('Steering response, turning radius, short taps, 72 km/h lane change and boat helm passed.');
