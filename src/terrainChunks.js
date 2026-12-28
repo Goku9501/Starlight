@@ -264,10 +264,17 @@ export function buildTerrainChunkGeometry({
   const totalVerts = gridVertCount + vertsPerSide * 4;
 
   const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
   const col = new Float32Array(totalVerts * 3);
   const uv = new Float32Array(totalVerts * 2);
+  const heights = new Float32Array(gridVertCount);
   const box = new THREE.Box3();
   const tmpV = new THREE.Vector3();
+
+  const heightAt = (wx, wz) => {
+    const s = sampleFn(wx, wz);
+    return typeof s === 'number' ? s : s.y;
+  };
 
   for (let j = 0; j <= cells; j++) {
     const lz = -half + j * step;
@@ -278,21 +285,45 @@ export function buildTerrainChunkGeometry({
       const idx = j * vertsPerSide + i;
       const s = sampleFn(wx, wz);
       const y = typeof s === 'number' ? s : s.y;
+      heights[idx] = y;
       pos[idx * 3] = lx;
       pos[idx * 3 + 1] = y;
       pos[idx * 3 + 2] = lz;
-      uv[idx * 2] = i / cells;
-      uv[idx * 2 + 1] = 1 - j / cells;
+      uv[idx * 2] = wx / 250;
+      uv[idx * 2 + 1] = wz / 250;
       if (s && s.color) {
         col[idx * 3] = s.color[0];
         col[idx * 3 + 1] = s.color[1];
         col[idx * 3 + 2] = s.color[2];
       } else {
-        col[idx * 3] = 0.68;
-        col[idx * 3 + 1] = 0.72;
-        col[idx * 3 + 2] = 0.48;
+        col[idx * 3] = 0.45;
+        col[idx * 3 + 1] = 0.5;
+        col[idx * 3 + 2] = 0.25;
       }
       box.expandByPoint(tmpV.set(lx, y, lz));
+    }
+  }
+
+  // Compute smooth surface-only normals so downward perimeter skirts never crease chunk seams.
+  // Boundary vertices sample across the chunk edge at a fixed spacing so adjacent LODs match seamlessly.
+  const edgeEps = step <= 25 ? 2.5 : step * 0.5;
+  for (let j = 0; j <= cells; j++) {
+    const wz = centerZ - half + j * step;
+    for (let i = 0; i <= cells; i++) {
+      const wx = centerX - half + i * step;
+      const idx = j * vertsPerSide + i;
+      let dhdx, dhdz;
+      if (i > 0 && i < cells && j > 0 && j < cells) {
+        dhdx = (heights[idx + 1] - heights[idx - 1]) / (2 * step);
+        dhdz = (heights[idx + vertsPerSide] - heights[idx - vertsPerSide]) / (2 * step);
+      } else {
+        dhdx = (heightAt(wx + edgeEps, wz) - heightAt(wx - edgeEps, wz)) / (2 * edgeEps);
+        dhdz = (heightAt(wx, wz + edgeEps) - heightAt(wx, wz - edgeEps)) / (2 * edgeEps);
+      }
+      const inv = 1 / Math.hypot(-dhdx, 1, -dhdz);
+      norm[idx * 3] = -dhdx * inv;
+      norm[idx * 3 + 1] = inv;
+      norm[idx * 3 + 2] = -dhdz * inv;
     }
   }
 
@@ -321,6 +352,9 @@ export function buildTerrainChunkGeometry({
       pos[skirtCursor * 3] = pos[src * 3];
       pos[skirtCursor * 3 + 1] = pos[src * 3 + 1] - skirtDepth;
       pos[skirtCursor * 3 + 2] = pos[src * 3 + 2];
+      norm[skirtCursor * 3] = norm[src * 3];
+      norm[skirtCursor * 3 + 1] = norm[src * 3 + 1];
+      norm[skirtCursor * 3 + 2] = norm[src * 3 + 2];
       col[skirtCursor * 3] = col[src * 3];
       col[skirtCursor * 3 + 1] = col[src * 3 + 1];
       col[skirtCursor * 3 + 2] = col[src * 3 + 2];
@@ -369,10 +403,10 @@ export function buildTerrainChunkGeometry({
 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(new THREE.BufferAttribute(indices, 1));
-  g.computeVertexNormals();
   box.min.y -= skirtDepth;
   g.boundingBox = box;
   g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
@@ -404,12 +438,10 @@ export function buildFarTerrainMesh({
       vertexColors: true,
       roughness: 0.94,
       metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: 2,
-      polygonOffsetUnits: 2,
     });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'AureliaFarTerrain5km';
+  mesh.position.y = -0.35;
   mesh.receiveShadow = false;
   mesh.castShadow = false;
   return mesh;
@@ -440,7 +472,7 @@ export function createStreamingTerrain({
       metalness: 0.02,
     });
 
-  const farMesh = buildFarTerrainMesh({ worldSize, cellStepM: 40, sampleFn });
+  const farMesh = buildFarTerrainMesh({ worldSize, cellStepM: 40, sampleFn, material: sharedMat });
   group.add(farMesh);
 
   const live = new Map();

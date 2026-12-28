@@ -1,0 +1,288 @@
+// Live 5 km x 5 km world explorer & Stage T1 terrain preview (?world=5km).
+// Renders the 5 km chunked streaming terrain (LOD0-LOD3 + skirts + coarse far mesh),
+// 14 km Mediterranean sea with 5 km shore depth map, 5 km sky/fog, 12 district fast-travel
+// presets, zoom/pan 5 km map, SE legacy staging footprint marker, and 5 km ferry route arcs.
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  WORLD_5KM,
+  HALF_5KM,
+  LEGACY_BOUNDS,
+  FERRIES_DATA,
+  WORLD_CONFIG,
+  map5kmToWorld,
+  worldToMap5km,
+  getWorldBounds,
+  createMapViewport,
+} from './worldData.js';
+import { createSkyDome, createMediterraneanSea, createLightingSystem, createTerrainDetailTexture } from './terrain.js';
+import { createStreamingTerrain } from './terrainChunks.js';
+import { sampleTerrain5km, getTerrainHeight5km, build5kmSeaDepthTexture, PRESETS_5KM } from './terrain5km.js';
+import { graphics, profiles, pixelRatio } from './quality.js';
+
+export function boot5kmWorld() {
+  const bounds = getWorldBounds(WORLD_5KM);
+  const container = document.getElementById('canvas-container');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  Object.assign(graphics, profiles.high);
+
+  function resize() {
+    renderer.setDrawingBufferSize(
+      innerWidth,
+      innerHeight,
+      pixelRatio(devicePixelRatio, innerWidth, innerHeight, false, 1),
+    );
+  }
+  resize();
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.5, 16500);
+  const init = PRESETS_5KM[0];
+  const initPos = map5kmToWorld(init.E, init.N);
+  const initTgt = map5kmToWorld(init.tE, init.tN);
+  camera.position.set(initPos.x, init.y, initPos.z);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(initTgt.x, init.ty, initTgt.z);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.maxPolarAngle = Math.PI * 0.492;
+  controls.minDistance = 8;
+  controls.maxDistance = 8500;
+  controls.update();
+
+  // Sky, 18 km Sea with baked 5 km shoreline depth map, and Lighting
+  const sky = createSkyDome(12000);
+  scene.add(sky.mesh);
+
+  const sea = createMediterraneanSea({
+    extent: 18000,
+    segments: 160,
+    depthOrigin: [-HALF_5KM, -HALF_5KM],
+    depthSize: WORLD_5KM,
+  });
+  sea.uniforms.uDepth.value.dispose();
+  sea.uniforms.uDepth.value = build5kmSeaDepthTexture(512);
+  scene.add(sea.mesh);
+
+  const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms, camera);
+  lighting.updateTimeOfDay(10.5);
+  lighting.updateShadowFocus(controls.target);
+
+  // 5 km Chunked Streaming Terrain (LOD0-LOD3 + skirts + 1-draw 5 km far mesh)
+  const detailTex = createTerrainDetailTexture();
+  detailTex.repeat.set(14, 14);
+  const terrainMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: detailTex,
+    roughness: 0.92,
+    metalness: 0.02,
+  });
+  const terrain = createStreamingTerrain({
+    worldSize: WORLD_5KM,
+    chunkSize: 250,
+    visibleRadius: 1500,
+    sampleFn: sampleTerrain5km,
+    material: terrainMat,
+  });
+  scene.add(terrain.group);
+
+  // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
+  // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
+  const overlayGroup = new THREE.Group();
+  overlayGroup.name = 'Aurelia5kmPlanOverlay';
+  const lb = LEGACY_BOUNDS;
+  const corners = [
+    map5kmToWorld(lb.minE, lb.minN),
+    map5kmToWorld(lb.maxE, lb.minN),
+    map5kmToWorld(lb.maxE, lb.maxN),
+    map5kmToWorld(lb.minE, lb.maxN),
+    map5kmToWorld(lb.minE, lb.minN),
+  ].map((p) => new THREE.Vector3(p.x, 2.5, p.z));
+  overlayGroup.add(
+    new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(corners),
+      new THREE.LineBasicMaterial({ color: '#ffd166' }),
+    ),
+  );
+  for (const route of FERRIES_DATA.planned5km.routes) {
+    const pts = route.waypoints.map(([E, N]) => {
+      const w = map5kmToWorld(E, N);
+      return new THREE.Vector3(w.x, 1.8, w.z);
+    });
+    overlayGroup.add(
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: '#9cf6ff' }),
+      ),
+    );
+  }
+  scene.add(overlayGroup);
+
+  // Bake 5 km 2D minimap / modal map canvas
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.width = mapCanvas.height = 500;
+  const mctx = mapCanvas.getContext('2d');
+  const img = mctx.createImageData(500, 500);
+  for (let py = 0; py < 500; py++) {
+    const N = WORLD_5KM - (py + 0.5) * 10;
+    const wz = HALF_5KM - N;
+    for (let px = 0; px < 500; px++) {
+      const E = (px + 0.5) * 10;
+      const wx = E - HALF_5KM;
+      const s = sampleTerrain5km(wx, wz);
+      const off = (py * 500 + px) * 4;
+      if (s.y <= 0) {
+        img.data[off] = 35;
+        img.data[off + 1] = 136;
+        img.data[off + 2] = 158;
+        img.data[off + 3] = 255;
+      } else {
+        // Convert linear RGB terrain vertex colors back to sRGB for 2D map canvas
+        img.data[off] = Math.round(Math.pow(Math.min(1, s.color[0]), 1 / 2.2) * 255);
+        img.data[off + 1] = Math.round(Math.pow(Math.min(1, s.color[1]), 1 / 2.2) * 255);
+        img.data[off + 2] = Math.round(Math.pow(Math.min(1, s.color[2]), 1 / 2.2) * 255);
+        img.data[off + 3] = 255;
+      }
+    }
+  }
+  mctx.putImageData(img, 0, 0);
+  // Draw district anchor dots on 5 km map
+  mctx.fillStyle = '#132f36';
+  mctx.strokeStyle = '#fff3d6';
+  mctx.lineWidth = 2;
+  for (const d of WORLD_CONFIG.districts) {
+    const u = (d.anchorKm[0] / 5) * 500;
+    const v = (1 - d.anchorKm[1] / 5) * 500;
+    mctx.beginPath();
+    mctx.arc(u, v, 4, 0, Math.PI * 2);
+    mctx.fill();
+    mctx.stroke();
+  }
+  // Draw SE legacy staging block box
+  mctx.strokeStyle = '#ffd166';
+  mctx.lineWidth = 2;
+  mctx.strokeRect(400, 400, 99, 99);
+
+  const modalView = createMapViewport(WORLD_5KM, { minZoom: 1, maxZoom: 8 });
+  for (const c of document.querySelectorAll('[data-world-map]')) {
+    c.width = c.height = 500;
+    c.getContext('2d').drawImage(mapCanvas, 0, 0);
+  }
+
+  // Update UI badges & 12 district fast-travel buttons
+  document.title = 'Aurelia — 5 km × 5 km Terrain (Stage T1)';
+  const brandTitle = document.querySelector('.brand-title');
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (T1 TERRAIN)';
+  const statsEl = document.getElementById('world-stats');
+  if (statsEl) statsEl.textContent = '400 Chunks (250 m) · 12 Districts · SE Legacy Block (4–5km E, 0–1km N)';
+  const liveCoords = document.getElementById('live-coords');
+  const presetsEl = document.getElementById('camera-presets');
+  const todSlider = document.getElementById('tod-slider');
+  const todLabel = document.getElementById('tod-label');
+  if (todSlider && todLabel) {
+    todSlider.oninput = () => {
+      todLabel.textContent = lighting.updateTimeOfDay(Number(todSlider.value));
+    };
+  }
+
+  function jumpToPreset(p) {
+    const pos = map5kmToWorld(p.E, p.N);
+    const tgt = map5kmToWorld(p.tE, p.tN);
+    camera.position.set(pos.x, p.y, pos.z);
+    camera.near = Math.max(0.8, p.y * 0.012);
+    camera.updateProjectionMatrix();
+    controls.target.set(tgt.x, p.ty, tgt.z);
+    controls.update();
+    terrain.update(controls.target.x, controls.target.z);
+    lighting.updateShadowFocus(controls.target);
+  }
+
+  if (presetsEl) {
+    presetsEl.innerHTML = '';
+    for (const p of PRESETS_5KM) {
+      const btn = document.createElement('button');
+      btn.className = 'chip';
+      btn.textContent = p.label;
+      btn.onclick = () => jumpToPreset(p);
+      presetsEl.appendChild(btn);
+    }
+  }
+
+  // Hide loading overlay immediately once 5 km terrain & far mesh are ready
+  terrain.update(controls.target.x, controls.target.z);
+  const loader = document.getElementById('loader');
+  loader?.classList.add('spawn-ready', 'fade-out');
+
+  const meter = document.getElementById('meter');
+  const clock = new THREE.Clock();
+  let frames = 0,
+    lastSample = performance.now();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    sea.uniforms.uTime.value = clock.elapsedTime;
+    controls.update();
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
+    camera.position.y = THREE.MathUtils.clamp(
+      camera.position.y,
+      Math.max(2, getTerrainHeight5km(camera.position.x, camera.position.z) + 3),
+      7500,
+    );
+    // Scale camera.near cleanly with altitude so high 5 km overviews have zero sea/terrain z-fighting
+    const desiredNear = Math.max(0.8, camera.position.y * 0.012);
+    if (Math.abs(camera.near - desiredNear) > 0.15) {
+      camera.near = desiredNear;
+      camera.updateProjectionMatrix();
+    }
+    terrain.update(controls.target.x, controls.target.z);
+    lighting.updateShadowFocus(controls.target);
+    renderer.render(scene, camera);
+
+    frames++;
+    const now = performance.now();
+    if (now - lastSample > 1000) {
+      const fps = Math.round((1000 * frames) / (now - lastSample));
+      if (meter && !meter.hidden) {
+        meter.value = `${fps} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M triangles`;
+      }
+      if (liveCoords) {
+        const { E, N } = worldToMap5km(controls.target.x, controls.target.z);
+        const s = sampleTerrain5km(controls.target.x, controls.target.z);
+        liveCoords.textContent = `${s.biome.replaceAll('_', ' ')} · ${(E / 1000).toFixed(2)}km E, ${(N / 1000).toFixed(2)}km N · Alt ${Math.round(camera.position.y)}m`;
+      }
+      frames = 0;
+      lastSample = now;
+    }
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    resize();
+  });
+
+  window.__world5km = {
+    jumpToPreset,
+    presets: PRESETS_5KM,
+    setPhotoMode: (on) => document.body.classList.toggle('photo', !!on),
+    setOverlayVisible: (on) => (overlayGroup.visible = !!on),
+    stats: () => ({
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      liveChunks: terrain.live.size,
+      bounds,
+      modalZoom: modalView.state().zoom,
+    }),
+  };
+}

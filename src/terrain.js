@@ -299,7 +299,7 @@ export function getTerrainSlope(x, z) {
   return Math.hypot(hx, hz);
 }
 
-function createTerrainDetailTexture() {
+export function createTerrainDetailTexture() {
   const sz = 512;
   const c = document.createElement('canvas');
   c.width = sz;

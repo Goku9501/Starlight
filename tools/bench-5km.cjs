@@ -1,0 +1,183 @@
+// Aurelia 5 km x 5 km GPU Benchmark & Visual Silhouette Capture (?world=5km)
+// Single-command usage:
+//   STAGE=T1 npm run bench:5km
+//   STAGE=T2 COMPARE=T1 STRICT=1 npm run bench:5km
+
+const { chromium } = require('playwright');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const stage = process.env.STAGE || 'T1';
+const strict = process.env.STRICT === '1';
+const allowSoftware = process.env.ALLOW_SOFTWARE === '1';
+const headed = process.env.HEADED === '1';
+const port = Number(process.env.BENCH_5KM_PORT || 19797);
+
+const BUDGET = { targetFps: 58, floorFps: 30, maxDraws: 450, maxTriangles: 2_200_000 };
+
+const SHOTS = [
+  'overview-5km',
+  'topdown-5km',
+  'D01_harbor',
+  'D03_oasis_market',
+  'D04_downtown',
+  'D06_quarry',
+  'D07_lighthouse_islands',
+  'D08_wind_mesa',
+  'D09_salt_flats',
+  'D10_olive_valleys',
+  'D12_observatory_peak',
+];
+
+(async () => {
+  const outDir = path.join('audit', 'expansion', stage, '5km');
+  const shotsDir = path.join(outDir, 'shots');
+  fs.mkdirSync(shotsDir, { recursive: true });
+
+  console.log(`\n=== Aurelia 5 km GPU Benchmark · Stage ${stage} ===`);
+  const server = spawn(process.execPath, ['server.mjs'], { env: { ...process.env, PORT: String(port) } });
+  let browser;
+  const errors = [];
+  try {
+    await new Promise((ok, bad) => {
+      server.stdout.once('data', ok);
+      server.once('exit', (c) => bad(Error('Server exited ' + c)));
+    });
+    const args = ['--enable-precise-memory-info'];
+    if (process.platform === 'darwin') args.push('--use-gl=angle', '--use-angle=metal');
+    browser = await chromium.launch({ headless: !headed, args });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+    page.on('pageerror', (e) => { errors.push(e.message); console.error('[pageerror]', e.message); });
+    page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); console.error('[console.error]', m.text()); } });
+
+    const t0 = performance.now();
+    await page.goto(`http://127.0.0.1:${port}/?world=5km`);
+    await page.waitForFunction(() => !!window.__world5km, null, { timeout: 60000 });
+    const bootMs = Math.round(performance.now() - t0);
+
+    const gpu = await page.evaluate(() => {
+      const c = document.querySelector('#canvas-container canvas');
+      const gl = c.getContext('webgl2') || c.getContext('webgl');
+      const dbg = gl?.getExtension('WEBGL_debug_renderer_info');
+      return dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER);
+    });
+    console.log(`GPU: ${gpu} | 5 km boot: ${(bootMs / 1000).toFixed(2)} s`);
+    if (!allowSoftware) {
+      assert.doesNotMatch(gpu || '', /swiftshader|llvmpipe|software/i, 'Software renderer detected: ' + gpu);
+    }
+
+    await page.evaluate(() => window.__world5km.setPhotoMode(true));
+
+    const results = [];
+    for (const id of SHOTS) {
+      await page.evaluate((presetId) => {
+        const p = window.__world5km.presets.find((x) => x.id === presetId);
+        if (!p) throw Error('Unknown preset ' + presetId);
+        window.__world5km.setOverlayVisible(presetId === 'overview-5km' || presetId === 'topdown-5km');
+        window.__world5km.jumpToPreset(p);
+      }, id);
+
+      const sample = await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            let warm = 0;
+            const dts = [];
+            let last = 0;
+            let maxCalls = 0,
+              maxTris = 0,
+              sumCalls = 0,
+              sumTris = 0;
+            function step(now) {
+              if (warm < 15) {
+                warm++;
+                requestAnimationFrame(step);
+                return;
+              }
+              if (last) {
+                dts.push(now - last);
+                const st = window.__world5km.stats();
+                sumCalls += st.calls;
+                sumTris += st.triangles;
+                if (st.calls > maxCalls) maxCalls = st.calls;
+                if (st.triangles > maxTris) maxTris = st.triangles;
+              }
+              last = now;
+              if (dts.length >= 45) {
+                dts.sort((a, b) => a - b);
+                const meanMs = dts.reduce((a, b) => a + b, 0) / dts.length;
+                const st = window.__world5km.stats();
+                const pm = performance.memory;
+                resolve({
+                  fps: +(1000 / meanMs).toFixed(2),
+                  meanMs: +meanMs.toFixed(2),
+                  p95Ms: +dts[Math.floor(dts.length * 0.95)].toFixed(2),
+                  worstMs: +dts[dts.length - 1].toFixed(2),
+                  over33: dts.filter((t) => t > 1000 / 30).length,
+                  meanDraws: Math.round(sumCalls / dts.length),
+                  maxDraws: maxCalls,
+                  meanTris: Math.round(sumTris / dts.length),
+                  maxTris,
+                  liveChunks: st.liveChunks,
+                  jsHeapMB: pm ? +(pm.usedJSHeapSize / 1048576).toFixed(1) : null,
+                });
+                return;
+              }
+              requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+          }),
+      );
+
+      const shotFile = `${id}.jpg`;
+      await page.screenshot({ path: path.join(shotsDir, shotFile), quality: 90, scale: 'css' });
+      const flags = [];
+      if (sample.fps < BUDGET.targetFps) flags.push('fps<60');
+      if (sample.over33 > 0) flags.push('floor<30');
+      if (sample.meanDraws > BUDGET.maxDraws) flags.push('draws>450');
+      if (sample.meanTris > BUDGET.maxTriangles) flags.push('tris>2.2M');
+      const pass = flags.length === 0;
+      console.log(
+        `  ${id.padEnd(23)} ${sample.fps.toFixed(1).padStart(5)} fps | p95 ${sample.p95Ms.toFixed(1)}ms | ${String(sample.meanDraws).padStart(3)} draws | ${(sample.meanTris / 1e6).toFixed(2)}M tris | ${String(sample.liveChunks).padStart(3)} chunks | ${pass ? 'PASS' : 'OVER (' + flags.join(',') + ')'}`,
+      );
+      results.push({ id, shot: shotFile, ...sample, flags, pass });
+    }
+
+    assert.deepEqual(errors, [], '5km runtime errors: ' + errors.join('; '));
+
+    const payload = {
+      meta: { stage, timestamp: new Date().toISOString(), gpu, bootMs },
+      results,
+      errors,
+    };
+    fs.writeFileSync(path.join(outDir, '5km-baseline.json'), JSON.stringify(payload, null, 2));
+
+    const md = [
+      `# Aurelia 5 km × 5 km Benchmark — Stage ${stage}`,
+      '',
+      `- **GPU:** \`${gpu}\``,
+      `- **5 km Boot:** ${(bootMs / 1000).toFixed(2)} s`,
+      `- **Budgets:** ≥ 60 fps target / ≥ 30 fps floor / ≤ 450 draws / ≤ 2.2M tris`,
+      '',
+      '| View | FPS | Mean / p95 / Worst ms | >33.3ms | Draws | Tris | Live Chunks | Heap MB | Status | Shot |',
+      '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |',
+      ...results.map(
+        (r) =>
+          `| ${r.id} | ${r.fps.toFixed(1)} | ${r.meanMs.toFixed(1)} / ${r.p95Ms.toFixed(1)} / ${r.worstMs.toFixed(1)} | ${r.over33} | ${r.meanDraws} | ${(r.meanTris / 1e6).toFixed(2)}M | ${r.liveChunks} | ${r.jsHeapMB ?? '—'} | ${r.pass ? 'PASS' : 'OVER'} | \`shots/${r.shot}\` |`,
+      ),
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(outDir, '5km-report.md'), md);
+
+    const passed = results.filter((r) => r.pass).length;
+    console.log(`\nSaved 5 km report: ${path.join(outDir, '5km-report.md')} (${passed}/${results.length} PASS)`);
+    if (strict && passed < results.length) process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.kill();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

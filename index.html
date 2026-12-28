@@ -168,6 +168,12 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+    if (new URLSearchParams(location.search).get('world') === '5km') {
+      import('./src/world5km.js').then((m) => m.boot5kmWorld());
+    } else {
+      import('./src/main.js');
+    }
+  </script>
 </body>
 </html>

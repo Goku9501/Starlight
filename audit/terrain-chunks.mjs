@@ -125,6 +125,20 @@ const wx = cornerChunk.mesh.position.x + cPos.getX(sampleIdx);
 const wz = cornerChunk.mesh.position.z + cPos.getZ(sampleIdx);
 assert.ok(Math.abs(cPos.getY(sampleIdx) - analytic5km(wx, wz)) < 1e-4, '5km chunk vertex mismatch');
 
+// Verify adjacent 5 km chunks share identical normals across their boundary (no skirt crease)
+const westNeighbor = streaming5km.live.get('18_19');
+assert.ok(westNeighbor, 'Adjacent chunk 18_19 must be loaded');
+const nA = westNeighbor.mesh.geometry.attributes.normal;
+const nB = cornerChunk.mesh.geometry.attributes.normal;
+const sideA = Math.round(Math.sqrt(westNeighbor.mesh.geometry.attributes.position.count - 4 * 0));
+// Check top-east corner of 18_19 vs top-west corner of 19_19 (both at same world point)
+const cellsA = westNeighbor.lod === 0 ? 100 : westNeighbor.lod === 1 ? 50 : westNeighbor.lod === 2 ? 25 : 10;
+const idxA = cellsA; // (i = cellsA, j = 0)
+const idxB = 0; // (i = 0, j = 0)
+const dot = nA.getX(idxA) * nB.getX(idxB) + nA.getY(idxA) * nB.getY(idxB) + nA.getZ(idxA) * nB.getZ(idxB);
+assert.ok(dot > 0.9999, `Adjacent 5km chunk edge normals must match seamlessly (dot=${dot})`);
+assert.ok(nB.getY(idxB) > 0.9, `Chunk edge normal must point upward, not down skirt (ny=${nB.getY(idxB)})`);
+
 // Moving focus to opposite SW corner (-2375, +2375) unloads NE corner cleanly
 streaming5km.update(-2375, 2375);
 assert.equal(streaming5km.live.has('19_19'), false, 'Distant NE chunk must unload');

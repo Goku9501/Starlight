@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "legacy": {
     "size": 1000,
     "gridN": 400,
@@ -7,14 +7,119 @@
     "isolated": true
   },
   "planned5km": {
-    "status": "pending-T1",
+    "status": "T1-implemented",
     "size": 5000,
     "gridN": 2000,
     "cellSizeM": 2.5,
     "seaLevel": 0,
-    "coastline": [],
-    "ridges": [],
-    "terraces": [],
-    "pads": []
+    "coastline": [
+      [0, 5000],
+      [4480, 5000],
+      [4360, 4660],
+      [4240, 4340],
+      [4420, 4020],
+      [4620, 3700],
+      [4520, 3360],
+      [4360, 2980],
+      [4460, 2600],
+      [4360, 2240],
+      [4520, 1780],
+      [4400, 1340],
+      [4140, 940],
+      [3860, 860],
+      [3620, 1080],
+      [3440, 1060],
+      [3200, 820],
+      [2940, 740],
+      [2680, 740],
+      [2560, 960],
+      [2060, 960],
+      [1960, 740],
+      [1720, 740],
+      [1480, 880],
+      [1300, 1180],
+      [1040, 1440],
+      [740, 1440],
+      [440, 1480],
+      [200, 1400],
+      [0, 1440]
+    ],
+    "islands": [
+      { "id": "lighthouse_main", "E": 660, "N": 440, "rx": 240, "ry": 175, "rot": -0.22, "height": 24, "flatTop": 0.45 },
+      { "id": "lighthouse_north", "E": 340, "N": 880, "rx": 145, "ry": 170, "rot": 0.18, "height": 22, "flatTop": 0.35 },
+      { "id": "lighthouse_east_islet", "E": 1120, "N": 260, "rx": 95, "ry": 75, "rot": 0.1, "height": 12, "flatTop": 0.3 },
+      { "id": "lighthouse_shoal", "E": 530, "N": 1130, "rx": 85, "ry": 60, "rot": -0.3, "height": 8, "flatTop": 0.25 },
+      { "id": "east_stack_north", "E": 4780, "N": 3620, "rx": 58, "ry": 44, "rot": 0.2, "height": 16, "flatTop": 0.2 },
+      { "id": "east_stack_upper", "E": 4760, "N": 4200, "rx": 48, "ry": 40, "rot": -0.1, "height": 14, "flatTop": 0.2 }
+    ],
+    "harborBay": {
+      "E": 2310,
+      "N": 735,
+      "rx": 325,
+      "ry": 158,
+      "depth": -6.5
+    },
+    "ridges": [
+      { "id": "observatory_peak", "E": 720, "N": 4560, "rx": 780, "ry": 640, "rot": -0.25, "height": 248, "power": 1.32, "biome": "mountain" },
+      { "id": "nw_shoulder", "E": 280, "N": 4200, "rx": 620, "ry": 680, "rot": 0.1, "height": 162, "power": 1.2, "biome": "mountain" },
+      { "id": "north_olive_ridge", "E": 2700, "N": 4450, "rx": 1450, "ry": 820, "rot": 0.08, "height": 84, "power": 1.15, "biome": "olive_valleys" },
+      { "id": "ne_olive_hills", "E": 3880, "N": 4420, "rx": 640, "ry": 620, "rot": -0.15, "height": 72, "power": 1.15, "biome": "olive_valleys" },
+      { "id": "solar_upland", "E": 1320, "N": 3820, "rx": 640, "ry": 520, "rot": -0.18, "height": 84, "power": 1.1, "biome": "solar_basin" },
+      { "id": "quarry_west_rim", "E": 820, "N": 2440, "rx": 860, "ry": 740, "rot": 0.12, "height": 78, "power": 1.0, "biome": "quarry" },
+      { "id": "canyon_west_wall", "E": 1540, "N": 1820, "rx": 340, "ry": 620, "rot": 0.15, "height": 86, "power": 1.12, "biome": "canyon" },
+      { "id": "canyon_east_wall", "E": 2200, "N": 1960, "rx": 320, "ry": 460, "rot": -0.1, "height": 70, "power": 1.12, "biome": "canyon" },
+      { "id": "downtown_bluff", "E": 2720, "N": 2520, "rx": 680, "ry": 540, "rot": 0.0, "height": 50, "power": 1.0, "biome": "downtown" },
+      { "id": "wind_mesa", "E": 3840, "N": 1680, "rx": 520, "ry": 640, "rot": -0.14, "height": 68, "power": 0.92, "biome": "wind_mesa" },
+      { "id": "east_coastal_ridge", "E": 4380, "N": 3350, "rx": 290, "ry": 1080, "rot": 0.06, "height": 36, "power": 1.1, "biome": "coastal_hills" }
+    ],
+    "quarry": {
+      "E": 820,
+      "N": 2420,
+      "rx": 610,
+      "ry": 510,
+      "rot": 0.14,
+      "rimY": 68,
+      "floorY": 12,
+      "benches": 6
+    },
+    "basins": [
+      { "id": "oasis_valley", "E": 2800, "N": 1720, "rx": 410, "ry": 360, "targetY": 14.0, "blend": 0.92, "biome": "oasis" },
+      { "id": "salt_flats_basin", "E": 3920, "N": 3240, "rx": 480, "ry": 560, "targetY": 4.2, "blend": 0.96, "biome": "salt_flats" },
+      { "id": "canyon_gorge_cut", "E": 1880, "N": 1720, "rx": 180, "ry": 520, "targetY": 16.0, "blend": 0.88, "biome": "canyon" }
+    ],
+    "pads": [
+      { "id": "harbor_quay", "E": 2300, "N": 990, "rx": 360, "ry": 100, "targetY": 2.6, "feather": 110, "biome": "harbor" },
+      { "id": "old_town_slope", "E": 2900, "N": 1180, "rx": 360, "ry": 240, "targetY": 13.0, "feather": 160, "biome": "old_town" },
+      { "id": "downtown_plaza", "E": 2700, "N": 2500, "rx": 440, "ry": 340, "targetY": 44.0, "feather": 180, "biome": "downtown" },
+      { "id": "solar_pad", "E": 1300, "N": 3800, "rx": 420, "ry": 300, "targetY": 76.0, "feather": 170, "biome": "solar_basin" },
+      { "id": "observatory_summit", "E": 700, "N": 4600, "rx": 150, "ry": 135, "targetY": 238.0, "feather": 110, "biome": "observatory" }
+    ],
+    "river": {
+      "widthM": 58,
+      "valleyWidthM": 210,
+      "depthM": 9.0,
+      "points": [
+        [2960, 5050, 62],
+        [2860, 4640, 54],
+        [2780, 4240, 47],
+        [2740, 3840, 41],
+        [2780, 3480, 36],
+        [3140, 3200, 30],
+        [3340, 2860, 24],
+        [3360, 2480, 19],
+        [3240, 2060, 14],
+        [3160, 1680, 10],
+        [3320, 1340, 5],
+        [3480, 1040, 0.2],
+        [3560, 860, -2.5]
+      ]
+    },
+    "oasisCanal": {
+      "E": 2800,
+      "N": 1720,
+      "innerR": 175,
+      "outerR": 215,
+      "bedY": 11.2
+    }
   }
 }
