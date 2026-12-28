@@ -269,7 +269,7 @@ export function roadStep(v, input) {
   const c = cos(m.roadAngle),
     d = sin(m.roadAngle);
 
-  const drive = driveForce(v, input) * (1 - 0.53 * (v.damage?.power || 0)) / s.mass;
+  const drive = (driveForce(v, input) * (1 - 0.53 * (v.damage?.power || 0))) / s.mass;
   const braking = sign(u) * m.pressure * min(s.brake, grip * 0.965);
   const frontX = clamp(drive * s.frontDrive - braking * frontShare, -frontLimit, frontLimit);
   let rearX = clamp(drive * (1 - s.frontDrive) - braking * (1 - frontShare), -rearLimit, rearLimit);

@@ -13,6 +13,7 @@ const hubs = {
 export function installWheels(model, type) {
   if (!hubs[type]) return null;
   const [track, radius, axles, parts] = hubs[type];
+  const width = { V01: 0.2, V02: 0.165, V03: 0.09, V04: 0.2, V05: 0.128 }[type];
   const wheels = [];
   for (const z of axles) {
     for (const x of type === 'V03' && z > 0 ? [0] : [-track, track]) {
@@ -37,7 +38,6 @@ export function installWheels(model, type) {
       ix = geo.index.array;
     const pieces = wheels.map(() => []),
       body = [];
-    const width = { V01: 0.2, V02: 0.165, V03: 0.09, V04: 0.2, V05: 0.128 }[type];
     const inside = (j, p) =>
       Math.abs(pos.getX(j) - p.x) <= width &&
       Math.hypot(pos.getY(j) - p.y, pos.getZ(j) - p.z) <= radius * 1.04;
@@ -70,6 +70,7 @@ export function installWheels(model, type) {
   return {
     wheels,
     radius,
+    width,
     front,
     rear,
     wheelbase,

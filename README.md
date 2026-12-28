@@ -19,6 +19,7 @@ Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move,
 
 - Press **F** near a vehicle to walk to a clear door and board. In clear space away from vehicles, **F** summons the buggy. Press **F** once to brake and get out. If both sides are blocked, drive to a clear spot and try again. Boats require a nearby dry landing for the gangway.
 - **W** accelerates and **A / D** steer. Hold **Shift** with the throttle for full power. Release the throttle to coast. **Space** brakes and holds the vehicle. **S** brakes before selecting reverse. The arrows work too. Use **X** for the rear handbrake on land. Ease off X and countersteer to recover a slide.
+- Airborne cars carry their momentum until the tires or body make contact. Release the throttle before touching down. After a rollover, wait for the car to stop, then press **V** to set it upright on clear ground. This keeps the damage. Press **K** while stopped upright to repair the vehicle. Damage lasts for the session.
 - **B** boards the Teal Line at the center doors of a stopped tram. Use the west (306 E, 586 N) or east (596 E, 586 N) platform. You step off automatically at the other end. Use **E** at a station bench to sit or stand.
 - At the helm, approach within 12 m of a pier, slow below 7 km/h and press **B** to moor. Steer or brake to cancel. **F** puts out the gangway when a dry landing is available. When swimming, face a ladder and use **E** for each climb.
 - Hold **Q** while moving to face forward and strafe or back up. **J** sounds the horn. **H** hides or restores the interface. Shift-click the map during play to mark a destination. Expand **Sound & recording** to mix levels, show the performance meter or limit the render buffer to a 720p pixel budget.
@@ -28,7 +29,7 @@ Press **P** for Play. Drag to orbit. Use **WASD** or the **arrow keys** to move,
 - The last hero, position, heading and active vehicle are saved locally during play. Reopen the same URL in the same browser profile and choose **Resume** at the top of the panel. A new play session can replace the checkpoint. The game needs browser storage to retain it across visits.
 - Press **P** or **Esc** to return to the viewer before closing the tab. When recording on macOS, pin the game tab, keep Firefox visible and use the arrow keys or cruise. Release W before pressing Command. [Firefox assigns ⌘W to Close Tab](https://support.mozilla.org/en-US/kb/keyboard-shortcuts-perform-firefox-tasks-quickly).
 
-See the [driving measurements](audit/HANDLING.md) and [driving test replay](audit/handling/road/driving.webm).
+See the [rollover and crash tests](audit/IMPACT.md), [recorded physics course](audit/impact/fleet/impacts.webm), [driving measurements](audit/HANDLING.md) and [driving test replay](audit/handling/road/driving.webm).
 
 Read the [17-phase review and recording notes](audit/ROUTE.md) or watch the latest [harbor and lighthouse](audit/route/live/play.webm) and [tram, water and district](audit/route/journey/route.webm) gameplay tests.
 
@@ -47,6 +48,7 @@ npm run test:districts
 npm run test:live
 npm run test:journey
 npm run test:driving
+npm run test:impact
 ```
 
 The first command checks script syntax, geometry, placement, navigation, bridge approaches, walk clips, grip and garment motion. The browser installation is needed once per Playwright version. The browser test starts its own server on 127.0.0.1 port 19736 and writes views and render counters to `audit/verified/`. Supply a different directory with `npm run test:browser -- /path/to/captures` to preserve the reference captures. See the [verification report](audit/VERIFICATION.md) and [original audit](audit/README.md).
@@ -54,6 +56,8 @@ The first command checks script syntax, geometry, placement, navigation, bridge 
 The live test uses Playwright keyboard and pointer input with the normal render loop on port 19748. Set `RECORD=1` to save the silent gameplay recording to `audit/live/play.webm`. Allow about one minute on a machine with hardware graphics acceleration.
 
 The journey test runs on port 19753. It stages each starting point, then uses gameplay controls at normal speed to test the tram, emergency braking, boarding, mooring, ladders and service road. Use `RECORD=1` to save a silent WebM. Set `CAPTURE_DIR` to preserve the existing journey evidence.
+
+The impact test uses port 19776. It drives over an existing hillside, then adds temporary ramps and a barrier for repeatable measurements. Set `RECORD=1` to capture a silent replay and `CAPTURE_DIR` to select the output directory.
 
 The district suite checks all 16 vehicles, interrupted transfers, alternate doors, braking and two simulated minutes of pedestrian behavior. Use `SHOTS=1 npm run test:districts` to refresh the district images in `audit/live/` or set `CAPTURE_DIR` to change that directory. To regenerate the silent preview, run `node tools/district-preview.cjs` with FFmpeg on PATH or set `FFMPEG` to an executable with MJPEG input and libvpx encoding.
 
@@ -65,6 +69,7 @@ The district suite checks all 16 vehicles, interrupted transfers, alternate door
 - `src/routes.js` defines road elevations, the river and path sampling. `src/earthworks.js` grades the terrain. `src/worldDesigner.js` places assets and defines travel destinations. `src/architecture.js` builds roads, public spaces and structures. `src/streetscape.js` adds planting, shade and signs.
 - `src/fabric.js` moves the skirt, aprons and embroidery on C11, C14 and C17. The garment ranges come from `tools/cast/wardrobe.mjs`.
 - `src/locomotion.js` solves stride, stance, jump and idle poses on the existing rigs. `src/wheels.js` separates wheel and steering parts from the original vehicle meshes. `src/verges.js` adds ground cover.
+- `src/dynamics.js` handles road and water forces. `src/rigid.js` handles wheel lift, flight, body contact and landing. `src/damage.js` deforms the struck vehicle and tracks mechanical damage.
 - `src/boarding.js` coordinates the approach, braking, door, gangway and camera. `src/cabin.js`, `src/driver.js` and `src/grasp.js` fit each driver and pose both arms and hands.
 - `src/citizens.js` plans foot trips and handles local interactions. `src/footpaths.js` computes local detours. `src/littoral.js` builds the landings, market counters, canopies and seabirds. `src/locals.js` varies the seven additional walkers. `src/quayside.js` adds waterfront furnishings, lighting, signs and the plaza fountain.
 - `src/player.js` and `src/vehicles.js` handle play. `src/collision.js` indexes level geometry separately from render visibility. `src/checkpoint.js` handles local recovery. The gameplay suite runs on port 19737 and saves images to `audit/gameplay/`.

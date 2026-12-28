@@ -1,0 +1,23 @@
+npm notice run aurelia-threejs-world@1.0.0 test:impact
+npm notice run node audit/impact.mjs && node tools/impact-check.cjs
+V01 peak 1.89 air 0.725 up 0.961 impact 6.15 road
+V02 peak 2.04 air 0.858 up 0.965 impact 6.35 road
+V03 peak 1.80 air 0.683 up 0.923 impact 5.87 road
+V04 peak 1.77 air 0.625 up 0.961 impact 5.92 road
+V05 peak 2.09 air 0.875 up 0.965 impact 6.48 road
+V01 peak 0.54 air 0.517 up -0.941 impact 7.98 road
+V01 peak 0.08 air 0.175 up -0.128 impact 5.19 overturned
+Split ramp, stable side rest, exit lock and recovery passed.
+Inverted impact, roof deformation, sleep and repair passed.
+Air controls and fixed-step trajectory at 20, 24, 60, 120 and 144 Hz passed.
+Frontal deformation 0.278 m. Rear, sibling, door, reverse, repair and cumulative side limits passed.
+Square airborne wall impact, no tunnelling, spin or suspended wreck.
+Curb crossing under cruise passed.
+hillside 576 frames, peak 76 km/h, air 1.058 s, max gap 1.29 m, up 0.886 damage 0.109 panels 0 impact 7.08
+jump 400 frames, peak 66 km/h, air 0.800 s, max gap 2.00 m, up 0.952 damage 0.000 panels 0 impact 6.25
+hauler 516 frames, peak 34 km/h, air 0.458 s, max gap 1.09 m, up 0.928 damage 0.015 panels 0 impact 6.50
+trike 453 frames, peak 43 km/h, air 0.608 s, max gap 1.74 m, up 0.901 damage 0.000 panels 0 impact 5.75
+crash 264 frames, peak 71 km/h, air 0.000 s, max gap 0.00 m, up 0.999 damage 0.801 panels 6 impact 19.69
+roll 585 frames, peak 44 km/h, air 0.250 s, max gap 0.17 m, up -0.104 damage 0.846 panels 16 impact 6.51
+roof 557 frames, peak 53 km/h, air 0.350 s, max gap 0.41 m, up -0.995 damage 0.648 panels 13 impact 5.30
+Jump, landing, deformation, repair, rollover and drive-away passed.

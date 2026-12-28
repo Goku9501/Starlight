@@ -1,0 +1,29 @@
+npm notice run aurelia-threejs-world@1.0.0 test:journey
+npm notice run node tools/journey.cjs
+Audio, HUD visibility and destination marker passed
+platform frame 57 map 306.95 586.71 33.04 4.45 B  ·  Board tram to East · Downtown 
+transit frame 487 map 342.14 589.36 33.07 14.73 T1  •  East · Downtown   ·   automatic exit 
+arrival frame 1630 map 596.95 586.55 33.04 4.45 B  ·  Board tram to West · Quarry 
+emergency frame 2163 map 564 590 32.4 4.45  
+stair frame 2632 map 306.58 583.34 33.04 4.45  
+landing frame 2707 map 306.73 585.51 33.04 4.09 T1  ·  Wait behind the gold line 
+bench frame 2759 map 312 585.55 32.66 4.43 E  ·  Stand 
+gangway frame 2848 map 497.84 156.04 0.34 4.41  approach
+helm frame 2922 map 497.82 153.07 0.29 4.41  enter
+wash frame 3100 map 498 148.68 -0.15 13.31 Space  ·  Slow for East Pier 
+mooring frame 3362 map 498 152.5 -0.24 13.16 F  ·  Step ashore at East Pier 
+disembark frame 3450 map 497.83 153.04 0.26 4.41  disembark
+swim frame 3626 map 500.63 160.46 -1.18 4.53 E  ·  Climb ladder 
+ladder frame 3692 map 500.65 160.63 0.66 4.53 Climbing 
+lower-deck frame 3728 map 500.65 162.14 0.86 4.53 E  ·  Climb ladder 
+dry frame 3859 map 500.02 165.03 2.2 4.53  
+salt frame 3876 map 762 678 1.66 4.45  
+service-road frame 4141 map 761 636.08 1.66 7.99  
+service-stop frame 4322 map 759.72 644.6 1.66 3.73  
+plaza frame 4339 map 542 549 28.1 4.45  
+causeway frame 4356 map 148 103 6.57 4.45  
+quarry frame 4421 map 153 496 9.18 4.45  
+crossing frame 4489 map 542.78 574 28.13 4.45  
+dusk frame 4589 map 542.7 574 28.13 4.45  
+60 fps · 108 draws · 1.80 M triangles
+Journey passed

@@ -162,7 +162,10 @@ export function createBoarding({
       fleet.getActiveVehicle() ||
       fleet.findNearestVehicle(player.root.position) ||
       fleet.summonNearPlayer(player.root.position, player.root.rotation.y, false);
-    if (v?.motion.free) return notify(v.motion.free.asleep ? 'Press V to right the vehicle first.' : 'Wait for the vehicle to settle.');
+    if (v?.motion.free)
+      return notify(
+        v.motion.free.asleep ? 'Press V to right the vehicle first.' : 'Wait for the vehicle to settle.',
+      );
     if (!v) return notify('No space for a buggy. Move to a clear road.');
     player.cancelJump();
     checkpoint.save();

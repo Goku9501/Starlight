@@ -29,7 +29,7 @@ The separate **in-game** test placed a stopped vehicle at each starting point, t
 - The vehicle solver runs at 120 Hz within the game's frame-time limit. It measures axle geometry from the wheel rig. Each tire samples the ground. Front and rear grip budgets combine steering, acceleration and braking, with load transfer, rolling resistance, air drag and grade forces.
 - The compact uses direct drive and stronger lift-off deceleration. Combustion vehicles have automatic shift points and brief torque reductions. The body springs and dampers respond to terrain, braking and lateral acceleration. Inside and outside wheels steer and roll by different amounts.
 - An oriented footprint checks moving obstacles. Wall probes, bridge constraints and a final search for the contact point limit penetration. Glancing impacts can slide. Aligned impacts between drivable road vehicles exchange linear momentum, with parking resistance slowing the unoccupied vehicle.
-- These are tuned values for fictional vehicles. The model keeps tires near the ground and retains hill hold, ledge protection and pedestrian restrictions. It does not simulate rollovers, crash deformation, airborne stunts, engine internals or full multi-body pileups. Ambient drivers retain their existing route controllers. The long-distance view, world layout and character models are unchanged in this pass.
+- These measurements cover the original handling pass. The [subsequent collision and flight pass](IMPACT.md) adds airborne motion, rollovers, deformation and recovery. The game retains assisted stops near water and pedestrian areas. Ambient drivers still use their route controllers.
 
 ## Verification
 

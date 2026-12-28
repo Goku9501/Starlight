@@ -8,7 +8,7 @@ import {
   tireMaterial,
 } from './dynamics.js';
 import { damageAt, repair } from './damage.js';
-import { freeStep, release, losesSupport } from './rigid.js';
+import { freeStep, release, losesSupport, wallImpulse } from './rigid.js';
 import { nearestBerth, wakeTrail } from './harbor.js';
 import { surfaceAt, protectedWalk, tireSpray } from './surfaces.js';
 import { installCabin } from './cabin.js';
@@ -282,7 +282,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
   const obstacle = new THREE.Vector3();
   const drivable = new Map();
   const rolling = new Set();
-  let laneHit = 0, struck = null,
+  let laneHit = 0,
+    struck = null,
     parkTime = 0;
   const edges = [-1, 0, 1],
     levels = [0.44, 1.08];
@@ -298,7 +299,10 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     obstacle.set(0, 0, 0);
     struck = null;
     laneHit = 0;
-    if (!water && (y - v.motion.ground > 0.49 || y < MIN_LAND_Y || physics.wet(x, z, y) || protectedWalk(x, z)))
+    if (
+      !water &&
+      (y - v.motion.ground > 0.49 || y < MIN_LAND_Y || physics.wet(x, z, y) || protectedWalk(x, z))
+    )
       return false;
     struck = physics.actorContact?.(x, y, z, v.yaw, halfW + 0.04, halfL + 0.05, v.root, obstacle);
     if (struck) return false;
@@ -325,9 +329,9 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
           laneHit = lane * 0.82;
           if (lane) {
             // A flat wall spanning the whole bumper hits both corners.
-            rayOrigin.x -= 2*ox;
-            rayOrigin.z -= 2*oz;
-            if (Math.abs(hit - physics.distance(rayOrigin,probeDir,reach,'wall')) < 0.025) laneHit = 0;
+            rayOrigin.x -= 2 * ox;
+            rayOrigin.z -= 2 * oz;
+            if (Math.abs(hit - physics.distance(rayOrigin, probeDir, reach, 'wall')) < 0.025) laneHit = 0;
           }
           return false;
         }
@@ -337,12 +341,20 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     // Also sweep both sides while the rear swings out in a turn.
     const front = sign * halfL;
     probeDir.set(cz, 0, -sx);
-    rayOrigin.set(x + sx * front - cz * halfW, (water ? y : Math.max(y,v.motion.height)) + 0.48, z + cz * front + sx * halfW);
+    rayOrigin.set(
+      x + sx * front - cz * halfW,
+      (water ? y : Math.max(y, v.motion.height)) + 0.48,
+      z + cz * front + sx * halfW,
+    );
     if (physics.distance(rayOrigin, probeDir, 2 * halfW, 'wall', obstacle) < 2 * halfW) return false;
     if (sideTravel > 0.0001) {
       probeDir.set(sx, 0, cz);
       for (const side of [-1, 1]) {
-        rayOrigin.set(x + side * cz * halfW - sx * halfL, (water ? y : Math.max(y,v.motion.height)) + 0.52, z - side * sx * halfW - cz * halfL);
+        rayOrigin.set(
+          x + side * cz * halfW - sx * halfL,
+          (water ? y : Math.max(y, v.motion.height)) + 0.52,
+          z - side * sx * halfW - cz * halfL,
+        );
         if (physics.distance(rayOrigin, probeDir, 2 * halfL, 'wall', obstacle) < 2 * halfL) return false;
       }
     }
@@ -380,7 +392,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
         if (y - last > 0.75 || physics.wet(x, z, y) || protectedWalk(x, z)) {
           // Keep the pre-existing shore and pedestrian barriers in
           // force through an emergency stop immediately at the boundary.
-          m.guarded = physics.wet(x,z,y) || protectedWalk(x,z);
+          m.guarded = physics.wet(x, z, y) || protectedWalk(x, z);
           m.safeSpeed = Math.sqrt(2 * decel * Math.max(0, d - v.spec.halfL - 0.16 * speed - 1));
           break;
         }
@@ -404,8 +416,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     const mass = v.motion.setup.mass,
       targetMass = other.motion.setup.mass;
     const impulse = (1.06 * relative) / ((a * a) / mass + (b * b) / targetMass);
-    damageAt(v,Math.abs(impulse * a / mass),'end', -Math.sign(a));
-    damageAt(other,Math.abs(impulse * b / targetMass),'end', Math.sign(b));
+    damageAt(v, Math.abs((impulse * a) / mass), 'end', -Math.sign(a));
+    damageAt(other, Math.abs((impulse * b) / targetMass), 'end', Math.sign(b));
     other.speed -= (impulse * b) / targetMass;
     const post = v.speed + (impulse * a) / mass;
     v.speed = Math.abs(post) > 0.12 ? post : 0;
@@ -443,30 +455,31 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   function bodyHit(v, nx, nz, speed, offset = 0) {
     if (!v.runningGear || speed < 2.7) return;
-    const s = Math.sin(v.yaw), c = Math.cos(v.yaw);
-    const across = nx*c - nz*s;
-    const along = nx*s + nz*c;
-    if (Math.abs(across) > Math.abs(along)) damageAt(v,speed,'side',-Math.sign(across),offset);
-    else damageAt(v,speed,'end',-Math.sign(along),offset);
+    const s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw);
+    const across = nx * c - nz * s;
+    const along = nx * s + nz * c;
+    if (Math.abs(across) > Math.abs(along)) damageAt(v, speed, 'side', -Math.sign(across), offset);
+    else damageAt(v, speed, 'end', -Math.sign(along), offset);
   }
 
   // Keep a last dry pose for emergencies. Normal recovery searches for
   // room around the resting hull before trying the approach to the jump.
   function remember(v) {
     const p = v.root.position;
-    v.safePose = { x:p.x, y:p.y, z:p.z, yaw:v.yaw };
+    v.safePose = { x: p.x, y: p.y, z: p.z, yaw: v.yaw };
   }
   function recover(v) {
     const old = v.safePose;
     const p = v.motion.free?.centre || v.root.position;
-    for (const radius of [0,2,4,7,11]) {
-      for(let i=0;i<(radius ? 12 : 1);i++) {
-        const x = p.x + radius*Math.cos(i*Math.PI/6);
-        const z = p.z + radius*Math.sin(i*Math.PI/6);
-        if (park(v,x,z,v.yaw,p.y)) return true;
+    for (const radius of [0, 2, 4, 7, 11]) {
+      for (let i = 0; i < (radius ? 12 : 1); i++) {
+        const x = p.x + radius * Math.cos((i * Math.PI) / 6);
+        const z = p.z + radius * Math.sin((i * Math.PI) / 6);
+        if (park(v, x, z, v.yaw, p.y)) return true;
       }
     }
-    return old && park(v,old.x,old.z,old.yaw,old.y);
+    return old && park(v, old.x, old.z, old.yaw, old.y);
   }
   function service(action) {
     const v = activeVehicle;
@@ -477,7 +490,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       snapChaseCamera(v);
       return 'Vehicle upright. Existing damage retained.';
     }
-    if (v.motion.free || Math.hypot(v.speed,v.motion.lateral)>0.05) return 'Stop upright before repairing.';
+    if (v.motion.free || Math.hypot(v.speed, v.motion.lateral) > 0.05)
+      return 'Stop upright before repairing.';
     if (!v.damage) return 'No repairs needed.';
     repair(v);
     return 'Bodywork and running gear repaired.';
@@ -485,48 +499,72 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
 
   // Sweep through the world at the actual height of the moving hull.
   // Reject water/precinct crossings independently of physical impacts.
-  const wallDir = new THREE.Vector3(), arm = new THREE.Vector3();
-  function constrain(v,b) {
-    const {centre:p, linear:u} = b;
-    const { halfL,halfW } = v.spec;
-    const x=p.x+u.x*STEP,z=p.z+u.z*STEP;
-    const floor = sampleSurfaceY(x,z,p.y);
-    if (Math.max(Math.abs(x),Math.abs(z)) > WORLD_LIMIT-halfL || physics.wet(x,z,floor) ||
-      floor < MIN_LAND_Y || protectedWalk(x,z)) {
-      u.x=u.z=0;
-      return true;
+  const wallDir = new THREE.Vector3(),
+    arm = new THREE.Vector3();
+  const contactArm = new THREE.Vector3(),
+    wallNormal = new THREE.Vector3(),
+    localHit = new THREE.Vector3();
+  const bodyInverse = new THREE.Quaternion();
+  function constrain(v, b) {
+    const { centre: p, linear: u } = b;
+    const { halfL, halfW } = v.spec;
+    const x = p.x + u.x * STEP,
+      z = p.z + u.z * STEP;
+    const floor = sampleSurfaceY(x, z, p.y);
+    if (
+      Math.max(Math.abs(x), Math.abs(z)) > WORLD_LIMIT - halfL ||
+      physics.wet(x, z, floor) ||
+      floor < MIN_LAND_Y ||
+      protectedWalk(x, z)
+    ) {
+      u.x = u.z = 0;
+      return;
     }
-    const speed = Math.hypot(u.x,u.z);
-    if (speed < 0.001) return true;
-    const {cg}=v.motion.setup;
-    obstacle.set(0,0,0);
-    const actor = physics.actorContact?.(x,p.y-cg,z,v.yaw,halfW,halfL,v.root,obstacle);
-    let blocked=!!actor;
-    if(!actor) for (const point of b.contacts) {
-      if(point.wheel) continue;
-      arm.copy(point.local).applyQuaternion(b.q);
-      if (u.x*arm.x+u.z*arm.z < 0) continue;
-      const length = Math.hypot(arm.x,arm.z);
-      if(length < 0.01) continue;
-      rayOrigin.set(x,p.y+arm.y,z);
-      wallDir.set(arm.x/length,0,arm.z/length);
-      if(physics.distance(rayOrigin,wallDir,length,'wall',obstacle)<length) {
-        blocked=true;
-        break;
+    const speed = Math.hypot(u.x, u.z);
+    if (speed < 0.001 && b.omega.lengthSq() < 0.001) return;
+    const { cg } = v.motion.setup;
+    obstacle.set(0, 0, 0);
+    const actor = physics.actorContact?.(x, p.y - cg, z, v.yaw, halfW, halfL, v.root, obstacle);
+    let count = 0;
+    if (actor) {
+      contactArm.copy(obstacle).multiplyScalar(-halfW);
+      count = 1;
+    } else {
+      for (const point of b.contacts) {
+        if (point.wheel) continue;
+        arm.copy(point.local).applyQuaternion(b.q);
+        const length = Math.hypot(arm.x, arm.z);
+        if (length < 0.01) continue;
+        rayOrigin.set(x, p.y + arm.y, z);
+        wallDir.set(arm.x / length, 0, arm.z / length);
+        const d = physics.distance(rayOrigin, wallDir, length, 'wall', wallNormal);
+        if (d >= length) continue;
+        wallNormal.y = 0;
+        wallNormal.normalize();
+        if (wallNormal.dot(arm) > 0) wallNormal.negate();
+        if (!count) {
+          obstacle.copy(wallNormal);
+          contactArm.set(0, 0, 0);
+        }
+        // Average contacts on the same wall. A square landing against
+        // a barrier cannot spin the vehicle just because one ray ran first.
+        if (obstacle.dot(wallNormal) < 0.97) continue;
+        contactArm.add(arm);
+        count++;
       }
     }
-    if (blocked) {
-      obstacle.y=0;
-      obstacle.normalize();
-      if (obstacle.dot(u)>0) obstacle.negate();
-      const into = -obstacle.dot(u);
-      if (into>0) {
-        bodyHit(v,obstacle.x,obstacle.z,into);
-        v.impact=Math.max(v.impact,into);
-        u.addScaledVector(obstacle,1.06*into);
-      }
-    }
-    return true;
+    if (!count) return;
+    contactArm.divideScalar(count);
+    const impulse = wallImpulse(b, contactArm, obstacle);
+    v.impact = Math.max(v.impact, impulse);
+    if (impulse < 2.7) return;
+    bodyInverse.copy(b.q).invert();
+    localHit.copy(obstacle).applyQuaternion(bodyInverse).negate();
+    arm.copy(contactArm).applyQuaternion(bodyInverse);
+    if (localHit.y > 0.72) damageAt(v, impulse, 'roof', 1, arm.z / halfL);
+    else if (Math.abs(localHit.x) > Math.abs(localHit.z))
+      damageAt(v, impulse, 'side', Math.sign(localHit.x), arm.z / halfL);
+    else damageAt(v, impulse, 'end', Math.sign(localHit.z), arm.x / halfW);
   }
 
   function integrate(v, input) {
@@ -538,7 +576,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       oldYaw = v.yaw;
     v.impact = Math.max(0, v.impact - STEP * 22);
     if (m.free) {
-      if (freeStep(v,physics,input,constrain)) {
+      if (freeStep(v, physics, input, constrain)) {
         readContact(v);
         seatLandVehicle(v);
       }
@@ -582,7 +620,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
         z -= rail.nz * rail.push;
         const into = (dx * rail.nx + dz * rail.nz) / STEP;
         if (into > 0) {
-          bodyHit(v,-rail.nx,-rail.nz,into);
+          bodyHit(v, -rail.nx, -rail.nz, into);
           // Preserve the tangential component along a guardrail.
           const dir = Math.sign(Math.cos(v.yaw) * rail.nx - Math.sin(v.yaw) * rail.nz);
           v.yaw -= dir * Math.asin(THREE.MathUtils.clamp(rail.across, -1, 1));
@@ -596,7 +634,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       obstacle.set(0, 0, 0);
       if (hardRail || !canMove(v, x, z, sign, sideTravel)) {
         v.yaw = oldYaw;
-        if (hardRail) obstacle.set(-rail.nx,0,-rail.nz);
+        if (hardRail) obstacle.set(-rail.nx, 0, -rail.nz);
         const length = Math.hypot(dx, dz);
         const n = Math.hypot(obstacle.x, obstacle.z);
         const nx = n ? obstacle.x / n : 0,
@@ -604,9 +642,20 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
         const other = hardRail ? null : drivable.get(struck);
         const dot = dx * nx + dz * nz;
         v.impact = Math.max(v.impact, (n ? Math.abs(dot) : length) / STEP);
-        const hitSpeed = Math.abs(dot)/STEP;
-        const contactOffset = laneHit;
+        const hitSpeed = Math.abs(dot) / STEP;
+        const contactOffset = hardRail ? 0 : laneHit;
         const outward = dot <= 0 ? 1 : -1;
+        const sideStrike = outward * (nx * cz - nz * sx);
+        // A deflected bumper is not a wheel trip. Only the sideways
+        // momentum already present before contact can catch a tire.
+        const crossSpeed = lateral / STEP;
+        const trip = -Math.sign(crossSpeed) * Math.min(Math.abs(crossSpeed), Math.abs(hitSpeed * sideStrike));
+        const tripped =
+          land &&
+          Math.abs(sideStrike) > 0.68 &&
+          crossSpeed * sideStrike < 0 &&
+          Math.abs(trip) > 5.5 &&
+          Math.abs(lateral) > Math.abs(travel) * 0.65;
         const tx = dx - dot * nx,
           tz = dz - dot * nz;
         // Glancing contact removes normal velocity. Re-test the tangent
@@ -617,10 +666,15 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
           Math.abs(dot) < length * 0.72 &&
           canMove(v, pos.x + tx, pos.z + tz, sign, sideTravel)
         ) {
-          bodyHit(v,nx*outward,nz*outward,hitSpeed,contactOffset);
+          bodyHit(v, nx * outward, nz * outward, hitSpeed, contactOffset);
           v.speed = ((tx * sx + tz * cz) / STEP) * 0.991;
           m.lateral = ((tx * cz - tz * sx) / STEP) * 0.991;
           m.yawRate = 0;
+          if (tripped) {
+            seatLandVehicle(v);
+            release(v, 0, trip * 0.56);
+            return;
+          }
         } else {
           // Advance to contact, rather than losing a full 120 Hz step
           // (up to 31 cm) on a fast impact. Keep the original orientation.
@@ -646,13 +700,17 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
             m.probe = 0;
             return;
           }
-          if (n) bodyHit(v,nx*outward,nz*outward,hitSpeed,contactOffset);
-          const sideStrike = outward*(nx*cz-nz*sx);
-          const trip = hitSpeed * sideStrike;
+          if (other && land) {
+            // A side-on parked car resists with its tires. Apportion
+            // deformation by the two masses, including the struck panel.
+            const share = m.setup.mass / (m.setup.mass + other.motion.setup.mass);
+            bodyHit(other, -nx * outward, -nz * outward, hitSpeed * share);
+            bodyHit(v, nx * outward, nz * outward, hitSpeed * (1 - share), contactOffset);
+          } else if (n) bodyHit(v, nx * outward, nz * outward, hitSpeed, contactOffset);
           v.speed = m.lateral = m.yawRate = m.pedal = 0;
-          if (land && Math.abs(sideStrike)>0.68 && Math.abs(trip)>5.5) {
+          if (tripped) {
             seatLandVehicle(v);
-            release(v,0,trip*0.56);
+            release(v, 0, trip * 0.56);
             return;
           }
           // Keep a stopped hull from chattering against a wall on held
@@ -666,14 +724,14 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
       }
       if (land) {
         readContact(v);
-        const launch = !(m.guarded && !m.safeSpeed) && losesSupport(v,oldGround);
+        const launch = !(m.guarded && !m.safeSpeed) && losesSupport(v, oldGround);
         if (launch) {
           // Use the approach attitude. The ground under the leading
           // axle may already be several metres below the departing car.
           m.grade = m.pitch;
           m.bank = m.roll;
           seatLandVehicle(v);
-          release(v,launch.vertical,launch.lift);
+          release(v, launch.vertical, launch.lift);
           return;
         }
         v.runningGear.advance(
@@ -723,8 +781,7 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     if (!water) {
       seatLandVehicle(v, true);
       remember(v);
-    }
-    else v.root.rotation.set(0, yaw, 0, 'YXZ');
+    } else v.root.rotation.set(0, yaw, 0, 'YXZ');
     return true;
   }
 
@@ -853,8 +910,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     if (v.motion.free) {
       if (!force) return null;
       if (!recover(v)) {
-        const { x,y,z,yaw } = v.safePose;
-        v.root.position.set(x,y,z);
+        const { x, y, z, yaw } = v.safePose;
+        v.root.position.set(x, y, z);
         v.yaw = yaw;
         resetDynamics(v);
       }
@@ -988,7 +1045,8 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     // A relocated vehicle must sample the new road before its first tick.
     // Otherwise the previous deck height and steering forces follow it.
     if (
-      v.runningGear && !v.motion.free &&
+      v.runningGear &&
+      !v.motion.free &&
       (v.motion.contactX !== v.root.position.x ||
         v.motion.contactZ !== v.root.position.z ||
         Math.abs(v.root.position.y - v.motion.height) > 0.25)
@@ -1014,7 +1072,18 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
     }
     const dirSign = v.speed < 0 ? -1 : 1;
     if (v.runningGear) {
-      if (!m.free) seatLandVehicle(v);
+      if (!m.free) {
+        seatLandVehicle(v);
+        const p = v.root.position;
+        if (
+          !m.departing &&
+          !m.guarded &&
+          Math.abs(m.grade) < 0.28 &&
+          Math.abs(m.bank) < 0.2 &&
+          (p.x - v.safePose.x) ** 2 + (p.z - v.safePose.z) ** 2 > 25
+        )
+          remember(v);
+      }
     } else {
       const wave = elapsed * 1.7 + v.phase;
       const plane = THREE.MathUtils.smoothstep(Math.abs(v.speed), 1, 15);
@@ -1050,7 +1119,9 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
         pos.x + Math.sin(v.yaw) * ahead,
         THREE.MathUtils.damp(
           controls.target.y,
-          pos.y - (m.free ? m.setup.cg : 0) + (spec.kind === 'water' ? 2.18 : Math.max(1.28, v.cabin.spec.roof * 0.86)),
+          pos.y -
+            (m.free ? m.setup.cg : 0) +
+            (spec.kind === 'water' ? 2.18 : Math.max(1.28, v.cabin.spec.roof * 0.86)),
           12,
           dt,
         ),
@@ -1089,8 +1160,15 @@ export function createVehicleSystem({ scene, camera, controls, physics, gltfCach
         name: activeVehicle.spec.name,
         kind: activeVehicle.spec.kind,
         kmh: Math.round(Math.hypot(activeVehicle.speed, activeVehicle.motion.lateral) * 3.6),
-        state: !activeVehicle.motion.free ? (activeVehicle.runningGear ? 'road' : 'water') :
-          activeVehicle.motion.free.asleep ? 'overturned' : activeVehicle.motion.free.air ? 'airborne' : 'settling',
+        state: !activeVehicle.motion.free
+          ? activeVehicle.runningGear
+            ? 'road'
+            : 'water'
+          : activeVehicle.motion.free.asleep
+            ? 'overturned'
+            : activeVehicle.motion.free.air
+              ? 'airborne'
+              : 'settling',
         damage: activeVehicle.damage?.level || 0,
         vertical: activeVehicle.motion.vertical,
         clearance: activeVehicle.motion.free?.gap ?? 0,

@@ -37,11 +37,18 @@ Driving arrivals [
   [ 'valleys', true ],
   [ 'saltwind', true ]
 ]
-page.evaluate: Error: drove into canal {"id":"drive_harbor_buggy","type":"V05","name":"Coastal Dune Buggy","kind":"land","kmh":2,"state":"settling","damage":0,"vertical":-0.0052182418433261565,"clearance":-0.0036332141728721012,"lateral":-0.6221253594279811,"yawRate":-0.4729712335849775,"roadAngle":0,"surface":"earth","cruiseTarget":0,"yaw":1.5623979629631528,"speed":0.09969311084757194,"x":6.58569153877635,"y":9.461607622361711,"z":137.98622244243276,"mx":506.58569153877636,"my":362.0137775575672}
-    at check (eval at evaluate (:311:30), <anonymous>:5:21)
-    at eval (eval at evaluate (:311:30), <anonymous>:15:5)
-    at UtilityScript.evaluate (<anonymous>:313:16)
-    at UtilityScript.<anonymous> (<anonymous>:1:44)
-    at /Users/sagarkhatri/newGame /tools/gameplay-check.cjs:218:28 {
-  log: []
+Boosted driving, traffic and reversing {
+  canal: 504.951486668621,
+  bridge: 513.8031264075493,
+  stall: 536.4567279002551,
+  traffic: 193.73143766662758,
+  reverse: 193.53601673431814
 }
+16 vehicle exits, reboarding and motion passed
+Visitor mooring, gangway and reboarding at three occupied piers passed
+Pier and open water passed
+Vehicle checkpoint and reload passed
+Camera, rescue, hero checkpoint, small screen and inactive leave passed
+Pedestrians, stops, restarts, traffic distance over 30s [ 25, 25, 25, [ 303, 155, 266, 201 ] ]
+WebGL loss and renderer recovery passed
+No browser exceptions

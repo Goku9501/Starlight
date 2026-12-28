@@ -108,8 +108,13 @@ export function createCollisionWorld(infra, water) {
     const result = base >= top ? base : top - distance(source.set(x, top, z), down, top - base, 'floor', out);
     if (out && result <= base + 1e-6) {
       const e = 0.12;
-      out.set(getTerrainHeight(x-e,z) - getTerrainHeight(x+e,z), 2*e,
-        getTerrainHeight(x,z-e) - getTerrainHeight(x,z+e)).normalize();
+      out
+        .set(
+          getTerrainHeight(x - e, z) - getTerrainHeight(x + e, z),
+          2 * e,
+          getTerrainHeight(x, z - e) - getTerrainHeight(x, z + e),
+        )
+        .normalize();
     }
     return result;
   }

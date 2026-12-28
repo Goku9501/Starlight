@@ -587,7 +587,7 @@ function updatePlayUI() {
 function drivingHint(car) {
   if (car?.state === 'overturned') return 'Overturned · V to right vehicle';
   if (car?.state === 'airborne') return 'Airborne · ' + Math.max(0,car.clearance).toFixed(1) + ' m clearance';
-  if (car?.state === 'settling') return 'Waiting for tire contact';
+  if (car?.state === 'settling') return 'Vehicle settling';
   if (car?.damage > 0.005) return 'Damage ' + Math.round(car.damage * 100) + '% · ' + (car.kmh ? 'Stop to repair' : 'K to repair');
   return '';
 }
