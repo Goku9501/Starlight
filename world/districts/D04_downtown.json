@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "districtId": "D04_downtown",
+  "name": "Downtown Skybridge Plaza & Skyscraper Core",
+  "anchorKm": [2.7, 2.5],
+  "centerEN": [2700, 2500],
+  "plazaRadiusM": 76,
+  "poolRadiusM": 38,
+  "innerPromenadeR": 176,
+  "palette": {
+    "limestone": "#ebe2d2",
+    "warmStone": "#d7cab3",
+    "travertine": "#e0d5c0",
+    "glassTeal": "#2c7b8f",
+    "glassSky": "#4aa2b5",
+    "glassDeep": "#1d5066",
+    "bronze": "#c6964e",
+    "gold": "#eab854",
+    "steel": "#6f7d87",
+    "skyGarden": "#46823e",
+    "tealAccent": "#18949c",
+    "terracottaAccent": "#c25b38"
+  },
+  "landmark": {
+    "id": "aurelia_solar_spire",
+    "name": "Aurelia Solar Spire & Round Plaza",
+    "E": 2700,
+    "N": 2500,
+    "spireHeight": 38
+  },
+  "towers": [
+    { "id": "dt_core_ne", "name": "Aurelia Spire Tower", "E": 2796, "N": 2596, "w": 42, "d": 42, "h": 124, "tiers": 3, "yaw": 0.785, "stone": "limestone", "glass": "glassTeal", "crown": "spire" },
+    { "id": "dt_core_nw", "name": "Helios Sky Tower", "E": 2604, "N": 2596, "w": 42, "d": 40, "h": 112, "tiers": 3, "yaw": -0.785, "stone": "warmStone", "glass": "glassSky", "crown": "spire" },
+    { "id": "dt_core_sw", "name": "Mariner Exchange", "E": 2604, "N": 2404, "w": 40, "d": 40, "h": 98, "tiers": 3, "yaw": 0.785, "stone": "limestone", "glass": "glassDeep", "crown": "garden" },
+    { "id": "dt_core_se", "name": "Meridian Center", "E": 2796, "N": 2404, "w": 42, "d": 40, "h": 106, "tiers": 3, "yaw": -0.785, "stone": "warmStone", "glass": "glassTeal", "crown": "spire" },
+
+    { "id": "dt_inner_n", "name": "North Plaza Terrace", "E": 2700, "N": 2624, "w": 46, "d": 32, "h": 84, "tiers": 2, "yaw": 0.0, "stone": "limestone", "glass": "glassSky", "crown": "garden" },
+    { "id": "dt_inner_e", "name": "East Horizon Tower", "E": 2826, "N": 2500, "w": 32, "d": 46, "h": 90, "tiers": 2, "yaw": 0.0, "stone": "warmStone", "glass": "glassTeal", "crown": "solar" },
+    { "id": "dt_inner_s", "name": "South Gate Arcade", "E": 2700, "N": 2376, "w": 46, "d": 32, "h": 76, "tiers": 2, "yaw": 0.0, "stone": "limestone", "glass": "glassDeep", "crown": "garden" },
+    { "id": "dt_inner_w", "name": "West Canyon Tower", "E": 2574, "N": 2500, "w": 32, "d": 46, "h": 82, "tiers": 2, "yaw": 0.0, "stone": "warmStone", "glass": "glassSky", "crown": "solar" },
+
+    { "id": "dt_outer_n1", "name": "Tramway Forum", "E": 2610, "N": 2742, "w": 48, "d": 34, "h": 54, "tiers": 2, "yaw": 0.12, "stone": "limestone", "glass": "glassSky", "crown": "solar" },
+    { "id": "dt_outer_n2", "name": "Civic Conservatory", "E": 2792, "N": 2742, "w": 48, "d": 34, "h": 62, "tiers": 2, "yaw": -0.12, "stone": "warmStone", "glass": "glassTeal", "crown": "garden" },
+    { "id": "dt_outer_e1", "name": "Riverview Suites", "E": 2956, "N": 2608, "w": 38, "d": 46, "h": 58, "tiers": 2, "yaw": -0.25, "stone": "limestone", "glass": "glassTeal", "crown": "garden" },
+    { "id": "dt_outer_e2", "name": "Saltwind Lofts", "E": 2956, "N": 2392, "w": 38, "d": 46, "h": 52, "tiers": 2, "yaw": 0.25, "stone": "warmStone", "glass": "glassSky", "crown": "solar" },
+    { "id": "dt_outer_s1", "name": "Oasis Overlook Hall", "E": 2792, "N": 2258, "w": 46, "d": 34, "h": 46, "tiers": 2, "yaw": 0.12, "stone": "limestone", "glass": "glassDeep", "crown": "garden" },
+    { "id": "dt_outer_s2", "name": "Mediterranean Arts", "E": 2608, "N": 2258, "w": 46, "d": 34, "h": 48, "tiers": 2, "yaw": -0.12, "stone": "warmStone", "glass": "glassTeal", "crown": "solar" },
+    { "id": "dt_outer_w1", "name": "Gorge Vista Plaza", "E": 2448, "N": 2392, "w": 38, "d": 46, "h": 50, "tiers": 2, "yaw": -0.22, "stone": "limestone", "glass": "glassSky", "crown": "garden" },
+    { "id": "dt_outer_w2", "name": "Solar Tech Campus", "E": 2448, "N": 2608, "w": 38, "d": 46, "h": 60, "tiers": 2, "yaw": 0.22, "stone": "warmStone", "glass": "glassDeep", "crown": "solar" }
+  ],
+  "skybridges": [
+    { "id": "sb_n_ne", "from": "dt_inner_n", "to": "dt_core_ne", "elevationM": 44, "width": 7.5 },
+    { "id": "sb_ne_e", "from": "dt_core_ne", "to": "dt_inner_e", "elevationM": 52, "width": 7.5 },
+    { "id": "sb_e_se", "from": "dt_inner_e", "to": "dt_core_se", "elevationM": 46, "width": 7.5 },
+    { "id": "sb_se_s", "from": "dt_core_se", "to": "dt_inner_s", "elevationM": 40, "width": 7.5 },
+    { "id": "sb_s_sw", "from": "dt_inner_s", "to": "dt_core_sw", "elevationM": 42, "width": 7.5 },
+    { "id": "sb_sw_w", "from": "dt_core_sw", "to": "dt_inner_w", "elevationM": 48, "width": 7.5 },
+    { "id": "sb_w_nw", "from": "dt_inner_w", "to": "dt_core_nw", "elevationM": 50, "width": 7.5 },
+    { "id": "sb_nw_n", "from": "dt_core_nw", "to": "dt_inner_n", "elevationM": 44, "width": 7.5 },
+    { "id": "sb_high_cross_1", "from": "dt_core_nw", "to": "dt_core_ne", "elevationM": 76, "width": 8.5 },
+    { "id": "sb_high_cross_2", "from": "dt_core_sw", "to": "dt_core_se", "elevationM": 68, "width": 8.5 }
+  ],
+  "plantRings": [
+    { "kind": "palm", "radius": 62, "count": 16, "skipAxisDeg": 12, "scale": 1.25 },
+    { "kind": "cypress", "radius": 170, "count": 24, "skipAxisDeg": 9, "scale": 1.2 },
+    { "kind": "shade", "radius": 318, "count": 24, "skipAxisDeg": 10, "scale": 1.25 },
+    { "kind": "palm", "radius": 248, "count": 16, "skipAxisDeg": 12, "scale": 1.2 }
+  ],
+  "npcs": [
+    { "id": "dt_plaza_1", "role": "Architect", "shirt": "#18949c", "pants": "#2b3540", "mode": "orbit", "radius": 52, "speed": 1.45, "dir": 1, "startDeg": 0 },
+    { "id": "dt_plaza_2", "role": "Solar Engineer", "shirt": "#eab854", "pants": "#2c3a47", "mode": "orbit", "radius": 55, "speed": 1.5, "dir": -1, "startDeg": 60 },
+    { "id": "dt_plaza_3", "role": "Courier", "shirt": "#c25b38", "pants": "#364350", "mode": "orbit", "radius": 58, "speed": 1.65, "dir": 1, "startDeg": 120 },
+    { "id": "dt_plaza_4", "role": "City Planner", "shirt": "#ebe2d2", "pants": "#223447", "mode": "orbit", "radius": 54, "speed": 1.35, "dir": -1, "startDeg": 180 },
+    { "id": "dt_plaza_5", "role": "Resident", "shirt": "#4aa2b5", "pants": "#2b3640", "mode": "orbit", "radius": 57, "speed": 1.4, "dir": 1, "startDeg": 240 },
+    { "id": "dt_plaza_6", "role": "Designer", "shirt": "#2c7b8f", "pants": "#e0d5c0", "mode": "orbit", "radius": 53, "speed": 1.3, "dir": -1, "startDeg": 300 },
+    { "id": "dt_ring_1", "role": "Commuter", "shirt": "#2c7b8f", "pants": "#28323d", "mode": "orbit", "radius": 176, "speed": 1.55, "dir": 1, "startDeg": 15 },
+    { "id": "dt_ring_2", "role": "Commuter", "shirt": "#c6964e", "pants": "#28323d", "mode": "orbit", "radius": 179, "speed": 1.5, "dir": -1, "startDeg": 95 },
+    { "id": "dt_ring_3", "role": "Commuter", "shirt": "#18949c", "pants": "#d7cab3", "mode": "orbit", "radius": 175, "speed": 1.45, "dir": 1, "startDeg": 175 },
+    { "id": "dt_ring_4", "role": "Commuter", "shirt": "#c25b38", "pants": "#2b3540", "mode": "orbit", "radius": 178, "speed": 1.5, "dir": -1, "startDeg": 255 },
+    { "id": "dt_ring_5", "role": "Jogger", "shirt": "#46823e", "pants": "#222b33", "mode": "orbit", "radius": 180, "speed": 2.1, "dir": 1, "startDeg": 330 },
+    { "id": "dt_ring_6", "role": "Visitor", "shirt": "#ebe2d2", "pants": "#2c4c68", "mode": "orbit", "radius": 174, "speed": 1.35, "dir": -1, "startDeg": 45 },
+    { "id": "dt_spoke_n1", "role": "Tram Passenger", "shirt": "#18949c", "pants": "#2b3540", "mode": "spoke", "angleDeg": 90, "minR": 68, "maxR": 350, "speed": 1.55, "phase": 0.1 },
+    { "id": "dt_spoke_n2", "role": "Tram Passenger", "shirt": "#eab854", "pants": "#2a3947", "mode": "spoke", "angleDeg": 90, "minR": 68, "maxR": 350, "speed": 1.45, "phase": 0.6 },
+    { "id": "dt_spoke_s1", "role": "Plaza Visitor", "shirt": "#4aa2b5", "pants": "#354350", "mode": "spoke", "angleDeg": -90, "minR": 68, "maxR": 325, "speed": 1.45, "phase": 0.25 },
+    { "id": "dt_spoke_s2", "role": "Plaza Visitor", "shirt": "#c25b38", "pants": "#ebe2d2", "mode": "spoke", "angleDeg": -90, "minR": 68, "maxR": 325, "speed": 1.5, "phase": 0.75 },
+    { "id": "dt_spoke_e1", "role": "East Promenade", "shirt": "#2c7b8f", "pants": "#2b3540", "mode": "spoke", "angleDeg": 0, "minR": 68, "maxR": 340, "speed": 1.5, "phase": 0.2 },
+    { "id": "dt_spoke_e2", "role": "East Promenade", "shirt": "#ebe2d2", "pants": "#2a3b4c", "mode": "spoke", "angleDeg": 0, "minR": 68, "maxR": 340, "speed": 1.4, "phase": 0.7 },
+    { "id": "dt_spoke_w1", "role": "West Promenade", "shirt": "#c6964e", "pants": "#2b3540", "mode": "spoke", "angleDeg": 180, "minR": 68, "maxR": 335, "speed": 1.5, "phase": 0.35 },
+    { "id": "dt_spoke_w2", "role": "West Promenade", "shirt": "#46823e", "pants": "#e0d5c0", "mode": "spoke", "angleDeg": 180, "minR": 68, "maxR": 335, "speed": 1.45, "phase": 0.85 }
+  ]
+}

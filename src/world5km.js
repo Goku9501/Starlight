@@ -41,6 +41,11 @@ import {
   draw5kmOasisOnCanvas,
   createOasis5kmAudio,
 } from './oasis5km.js';
+import {
+  build5kmDowntownDistrict,
+  draw5kmDowntownOnCanvas,
+  createDowntown5kmAudio,
+} from './downtown5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -147,6 +152,12 @@ export function boot5kmWorld() {
   scene.add(oasis.group);
   const oasisAudio = createOasis5kmAudio();
 
+  // Stage D4: District 4 — Downtown Skybridge Plaza & Skyscraper Core (16 towers, 10 skybridges, Round Plaza & NPCs)
+  const downtown = build5kmDowntownDistrict();
+  const downtownStats = downtown.stats();
+  scene.add(downtown.group);
+  const downtownAudio = createDowntown5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -207,11 +218,12 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
-  // Draw 5 km river, canal, tram, ferry routes, spline roads, D01 Harbor, D02 Old Town & D03 Oasis onto map canvas
+  // Draw 5 km river, canal, tram, ferry routes, spline roads & D01–D04 districts onto map canvas
   draw5kmConnectionsOnCanvas(mctx, 500);
   draw5kmHarborOnCanvas(mctx, 500);
   draw5kmOldTownOnCanvas(mctx, 500);
   draw5kmOasisOnCanvas(mctx, 500);
+  draw5kmDowntownOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -236,13 +248,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D03 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D3 Oasis Market)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D04 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D4 Downtown)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D3 OASIS MARKET)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D4 DOWNTOWN)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D3 Built · Oasis (${oasisStats.riads} Riads · ${oasisStats.stalls} Stalls · ${oasisStats.plants} Palms · ${oasisStats.npcs} NPCs)`;
+    statsEl.textContent = `D1–D4 Built · Downtown (${downtownStats.towers} Towers · ${downtownStats.skybridges} Skybridges · ${downtownStats.npcs} NPCs)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -261,7 +273,9 @@ export function boot5kmWorld() {
     { id: 'D02_old_town_piazza', label: '2b. Old Town Steps', E: 2955, N: 1010, y: 42, tE: 2988, tN: 1255, ty: 26 },
     PRESETS_5KM[4],
     { id: 'D03_oasis_bazaar', label: '3b. Oasis Bazaar', E: 2800, N: 1515, y: 36, tE: 2800, tN: 1720, ty: 22 },
-    ...PRESETS_5KM.slice(5),
+    PRESETS_5KM[5],
+    { id: 'D04_downtown_plaza', label: '4b. Skybridge Plaza', E: 2700, N: 2395, y: 68, tE: 2700, tN: 2560, ty: 86 },
+    ...PRESETS_5KM.slice(6),
   ];
 
   function jumpToPreset(p) {
@@ -276,6 +290,7 @@ export function boot5kmWorld() {
     harbor.update(clock.elapsedTime, camera.position);
     oldTown.update(clock.elapsedTime, camera.position);
     oasis.update(clock.elapsedTime, camera.position);
+    downtown.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -311,6 +326,8 @@ export function boot5kmWorld() {
     oldTownAudio.update(dt, camera.position);
     oasis.update(clock.elapsedTime, camera.position);
     oasisAudio.update(dt, camera.position);
+    downtown.update(clock.elapsedTime, camera.position);
+    downtownAudio.update(dt, camera.position);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -368,6 +385,7 @@ export function boot5kmWorld() {
       harborStats,
       oldTownStats,
       oasisStats,
+      downtownStats,
       modalZoom: modalView.state().zoom,
     }),
   };

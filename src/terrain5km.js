@@ -412,7 +412,7 @@ export const PRESETS_5KM = [
   { id: 'D01_harbor', label: '1. Harbor', E: 2300, N: 340, y: 185, tE: 2310, tN: 870, ty: 12 },
   { id: 'D02_old_town', label: '2. Old Town', E: 2995, N: 640, y: 175, tE: 2985, tN: 1210, ty: 18 },
   { id: 'D03_oasis_market', label: '3. Oasis Market', E: 2800, N: 1275, y: 185, tE: 2800, tN: 1720, ty: 18 },
-  { id: 'D04_downtown', label: '4. Downtown', E: 3250, N: 1880, y: 260, tE: 2700, tN: 2500, ty: 45 },
+  { id: 'D04_downtown', label: '4. Downtown', E: 3180, N: 2020, y: 245, tE: 2700, tN: 2500, ty: 78 },
   { id: 'D05_canyon_gorge', label: '5. Canyon Gorge', E: 1960, N: 1080, y: 220, tE: 1900, tN: 1700, ty: 24 },
   { id: 'D06_quarry', label: '6. Quarry', E: 1620, N: 1780, y: 340, tE: 800, tN: 2400, ty: 32 },
   { id: 'D07_lighthouse_islands', label: '7. Lighthouse Isles', E: 1250, N: -80, y: 210, tE: 560, tN: 680, ty: 12 },
