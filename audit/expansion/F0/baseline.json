@@ -1,7 +1,7 @@
 {
   "meta": {
     "stage": "F0",
-    "timestamp": "2026-12-28T16:40:41.741Z",
+    "timestamp": "2026-12-28T16:47:07.271Z",
     "platform": "darwin",
     "arch": "arm64",
     "cpuCount": 10,
@@ -27,9 +27,9 @@
     }
   },
   "boot": {
-    "spawnReadyMs": 1198,
-    "worldReadyMs": 2502,
-    "jsHeapMB": 445.8,
+    "spawnReadyMs": 1195,
+    "worldReadyMs": 2486,
+    "jsHeapMB": 432.75,
     "geometries": 432,
     "textures": 56,
     "pixels": [
@@ -37,7 +37,7 @@
       1080
     ]
   },
-  "peakJsHeapMB": 445.8,
+  "peakJsHeapMB": 432.75,
   "drives": [
     {
       "id": "drive-town-morning",
@@ -46,44 +46,45 @@
       "shot": "drive-town-morning.jpg",
       "distanceM": 40,
       "readings": [
-        "60 fps · 807 draws · 2.08 M triangles",
-        "60 fps · 786 draws · 2.08 M triangles",
-        "60 fps · 770 draws · 2.16 M triangles",
+        "56 fps · 807 draws · 2.09 M triangles",
+        "52 fps · 788 draws · 2.09 M triangles",
+        "55 fps · 309 draws · 1.24 M triangles",
         "60 fps · 756 draws · 1.97 M triangles",
         "60 fps · 760 draws · 1.97 M triangles",
         "60 fps · 724 draws · 1.91 M triangles"
       ],
       "summary": {
-        "frames": 364,
-        "fps": 59.99,
-        "minMeterFps": 60,
-        "meanMs": 16.67,
-        "p95Ms": 17.7,
-        "worstMs": 22.2,
+        "frames": 347,
+        "fps": 57.34,
+        "minMeterFps": 52,
+        "meanMs": 17.44,
+        "p95Ms": 19.5,
+        "worstMs": 20.8,
         "over33": 0,
-        "meanDraws": 739,
+        "meanDraws": 736,
         "maxDraws": 812,
-        "meanTris": 1977210,
-        "maxTris": 2169471,
-        "meanCpuMs": 4.827,
-        "p50GpuMs": 12.574,
+        "meanTris": 1971677,
+        "maxTris": 2169491,
+        "meanCpuMs": 5.695,
+        "p50GpuMs": 12.65,
         "stages": {
-          "visibility": 0.089,
-          "submit": 3.366,
-          "vehicles": 0.111,
-          "citizens": 0.928,
-          "traffic": 0.222,
-          "cameraLights": 0.023,
-          "hudAudio": 0.041,
-          "ambient": 0.021
+          "visibility": 0.112,
+          "submit": 4.024,
+          "vehicles": 0.127,
+          "citizens": 1.061,
+          "traffic": 0.247,
+          "cameraLights": 0.024,
+          "hudAudio": 0.048,
+          "ambient": 0.023
         },
         "flags": [
+          "fps<60",
           "draws>450"
         ],
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 350.3,
+        "jsHeapMB": 348.01,
         "jsHeapLimitMB": 4192,
         "geometries": 1362,
         "textures": 219,
@@ -93,7 +94,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 356.29,
+        "jsHeapMB": 369.72,
         "jsHeapLimitMB": 4192,
         "geometries": 1390,
         "textures": 224,
@@ -113,34 +114,34 @@
       "readings": [
         "60 fps · 742 draws · 2.03 M triangles",
         "60 fps · 769 draws · 2.10 M triangles",
-        "59 fps · 307 draws · 1.21 M triangles",
-        "60 fps · 756 draws · 2.03 M triangles",
-        "60 fps · 757 draws · 2.01 M triangles",
-        "60 fps · 752 draws · 1.97 M triangles"
+        "60 fps · 307 draws · 1.21 M triangles",
+        "60 fps · 752 draws · 2.03 M triangles",
+        "60 fps · 758 draws · 2.01 M triangles",
+        "60 fps · 301 draws · 1.06 M triangles"
       ],
       "summary": {
         "frames": 363,
-        "fps": 59.81,
-        "minMeterFps": 59,
-        "meanMs": 16.72,
-        "p95Ms": 17.9,
-        "worstMs": 19.6,
+        "fps": 60.01,
+        "minMeterFps": 60,
+        "meanMs": 16.66,
+        "p95Ms": 17.7,
+        "worstMs": 19.2,
         "over33": 0,
         "meanDraws": 724,
         "maxDraws": 777,
-        "meanTris": 1979829,
+        "meanTris": 1982144,
         "maxTris": 2148677,
-        "meanCpuMs": 5.115,
-        "p50GpuMs": 12.542,
+        "meanCpuMs": 5.509,
+        "p50GpuMs": 12.608,
         "stages": {
-          "visibility": 0.092,
-          "submit": 3.522,
-          "vehicles": 0.113,
-          "citizens": 1.043,
-          "traffic": 0.235,
-          "cameraLights": 0.019,
-          "hudAudio": 0.044,
-          "ambient": 0.019
+          "visibility": 0.094,
+          "submit": 3.868,
+          "vehicles": 0.117,
+          "citizens": 1.084,
+          "traffic": 0.236,
+          "cameraLights": 0.018,
+          "hudAudio": 0.043,
+          "ambient": 0.017
         },
         "flags": [
           "draws>450"
@@ -148,7 +149,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 357,
+        "jsHeapMB": 354.6,
         "jsHeapLimitMB": 4192,
         "geometries": 1396,
         "textures": 224,
@@ -158,7 +159,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 371.42,
+        "jsHeapMB": 353.45,
         "jsHeapLimitMB": 4192,
         "geometries": 1396,
         "textures": 224,
@@ -176,36 +177,36 @@
       "shot": "drive-town-night.jpg",
       "distanceM": 40,
       "readings": [
-        "60 fps · 749 draws · 2.05 M triangles",
+        "60 fps · 749 draws · 2.04 M triangles",
         "60 fps · 776 draws · 2.09 M triangles",
-        "60 fps · 313 draws · 1.14 M triangles",
-        "60 fps · 722 draws · 2.01 M triangles",
-        "60 fps · 726 draws · 1.96 M triangles",
-        "60 fps · 715 draws · 1.91 M triangles"
+        "60 fps · 312 draws · 1.13 M triangles",
+        "60 fps · 720 draws · 2.00 M triangles",
+        "60 fps · 727 draws · 1.96 M triangles",
+        "60 fps · 286 draws · 1.03 M triangles"
       ],
       "summary": {
-        "frames": 364,
-        "fps": 59.98,
+        "frames": 363,
+        "fps": 60.01,
         "minMeterFps": 60,
-        "meanMs": 16.67,
-        "p95Ms": 17.8,
-        "worstMs": 20.4,
+        "meanMs": 16.66,
+        "p95Ms": 17.5,
+        "worstMs": 18.5,
         "over33": 0,
-        "meanDraws": 716,
+        "meanDraws": 715,
         "maxDraws": 783,
-        "meanTris": 1953786,
-        "maxTris": 2098422,
-        "meanCpuMs": 5.37,
-        "p50GpuMs": 12.206,
+        "meanTris": 1953301,
+        "maxTris": 2098402,
+        "meanCpuMs": 5.457,
+        "p50GpuMs": 12.543,
         "stages": {
-          "visibility": 0.104,
-          "submit": 3.829,
-          "vehicles": 0.11,
-          "citizens": 0.978,
-          "traffic": 0.237,
-          "cameraLights": 0.017,
-          "hudAudio": 0.043,
-          "ambient": 0.016
+          "visibility": 0.101,
+          "submit": 3.969,
+          "vehicles": 0.106,
+          "citizens": 0.954,
+          "traffic": 0.232,
+          "cameraLights": 0.018,
+          "hudAudio": 0.036,
+          "ambient": 0.013
         },
         "flags": [
           "draws>450"
@@ -213,9 +214,9 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 365.06,
+        "jsHeapMB": 373.54,
         "jsHeapLimitMB": 4192,
-        "geometries": 1401,
+        "geometries": 1404,
         "textures": 224,
         "pixels": [
           1920,
@@ -223,9 +224,9 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 359.02,
+        "jsHeapMB": 379.66,
         "jsHeapLimitMB": 4192,
-        "geometries": 1403,
+        "geometries": 1406,
         "textures": 224,
         "pixels": [
           1920,
@@ -250,27 +251,27 @@
       ],
       "summary": {
         "frames": 363,
-        "fps": 60,
+        "fps": 59.98,
         "minMeterFps": 60,
         "meanMs": 16.67,
-        "p95Ms": 17.5,
+        "p95Ms": 17.3,
         "worstMs": 18.4,
         "over33": 0,
         "meanDraws": 559,
         "maxDraws": 569,
-        "meanTris": 1594051,
+        "meanTris": 1594112,
         "maxTris": 1615947,
-        "meanCpuMs": 4.877,
-        "p50GpuMs": 12.059,
+        "meanCpuMs": 4.982,
+        "p50GpuMs": 12.63,
         "stages": {
-          "visibility": 0.135,
-          "submit": 3.071,
-          "vehicles": 0.091,
-          "citizens": 1.201,
-          "traffic": 0.25,
-          "cameraLights": 0.018,
-          "hudAudio": 0.048,
-          "ambient": 0.018
+          "visibility": 0.136,
+          "submit": 3.244,
+          "vehicles": 0.087,
+          "citizens": 1.166,
+          "traffic": 0.232,
+          "cameraLights": 0.014,
+          "hudAudio": 0.047,
+          "ambient": 0.014
         },
         "flags": [
           "draws>450"
@@ -278,9 +279,9 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 376.89,
+        "jsHeapMB": 368.8,
         "jsHeapLimitMB": 4192,
-        "geometries": 1403,
+        "geometries": 1406,
         "textures": 224,
         "pixels": [
           1920,
@@ -288,9 +289,9 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 373.75,
+        "jsHeapMB": 375.29,
         "jsHeapLimitMB": 4192,
-        "geometries": 1424,
+        "geometries": 1427,
         "textures": 230,
         "pixels": [
           1920,
@@ -314,28 +315,28 @@
         "60 fps · 504 draws · 1.25 M triangles"
       ],
       "summary": {
-        "frames": 364,
-        "fps": 60.01,
+        "frames": 363,
+        "fps": 60,
         "minMeterFps": 60,
-        "meanMs": 16.66,
-        "p95Ms": 17.5,
-        "worstMs": 18.2,
+        "meanMs": 16.67,
+        "p95Ms": 17.3,
+        "worstMs": 18,
         "over33": 0,
-        "meanDraws": 584,
+        "meanDraws": 585,
         "maxDraws": 643,
-        "meanTris": 1288846,
+        "meanTris": 1289043,
         "maxTris": 1311193,
-        "meanCpuMs": 4.311,
-        "p50GpuMs": 11.631,
+        "meanCpuMs": 4.344,
+        "p50GpuMs": 12.158,
         "stages": {
-          "visibility": 0.132,
-          "submit": 2.93,
-          "vehicles": 0.151,
-          "citizens": 0.643,
-          "traffic": 0.269,
-          "cameraLights": 0.022,
-          "hudAudio": 0.069,
-          "ambient": 0.021
+          "visibility": 0.133,
+          "submit": 3.083,
+          "vehicles": 0.107,
+          "citizens": 0.595,
+          "traffic": 0.261,
+          "cameraLights": 0.021,
+          "hudAudio": 0.066,
+          "ambient": 0.017
         },
         "flags": [
           "draws>450"
@@ -343,9 +344,9 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 356.52,
+        "jsHeapMB": 358.2,
         "jsHeapLimitMB": 4192,
-        "geometries": 1451,
+        "geometries": 1454,
         "textures": 233,
         "pixels": [
           1920,
@@ -353,9 +354,9 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 370.16,
+        "jsHeapMB": 367.14,
         "jsHeapLimitMB": 4192,
-        "geometries": 1465,
+        "geometries": 1468,
         "textures": 238,
         "pixels": [
           1920,
@@ -373,42 +374,42 @@
       "readings": [
         "60 fps · 236 draws · 0.78 M triangles",
         "60 fps · 235 draws · 0.77 M triangles",
-        "60 fps · 241 draws · 0.79 M triangles",
+        "60 fps · 240 draws · 0.79 M triangles",
         "60 fps · 223 draws · 0.77 M triangles",
-        "60 fps · 223 draws · 0.78 M triangles",
+        "60 fps · 222 draws · 0.78 M triangles",
         "60 fps · 220 draws · 0.77 M triangles"
       ],
       "summary": {
-        "frames": 364,
-        "fps": 60.01,
+        "frames": 363,
+        "fps": 60,
         "minMeterFps": 60,
-        "meanMs": 16.66,
-        "p95Ms": 17.6,
-        "worstMs": 18.5,
+        "meanMs": 16.67,
+        "p95Ms": 17.4,
+        "worstMs": 18.2,
         "over33": 0,
         "meanDraws": 229,
         "maxDraws": 242,
-        "meanTris": 774600,
+        "meanTris": 774670,
         "maxTris": 788542,
-        "meanCpuMs": 3.634,
-        "p50GpuMs": 11.28,
+        "meanCpuMs": 3.767,
+        "p50GpuMs": 11.489,
         "stages": {
-          "visibility": 0.152,
-          "submit": 2.107,
-          "vehicles": 0.153,
-          "citizens": 0.731,
-          "traffic": 0.295,
-          "cameraLights": 0.022,
-          "hudAudio": 0.079,
-          "ambient": 0.024
+          "visibility": 0.188,
+          "submit": 2.285,
+          "vehicles": 0.116,
+          "citizens": 0.665,
+          "traffic": 0.291,
+          "cameraLights": 0.03,
+          "hudAudio": 0.091,
+          "ambient": 0.029
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 363.12,
+        "jsHeapMB": 359.7,
         "jsHeapLimitMB": 4192,
-        "geometries": 1470,
+        "geometries": 1473,
         "textures": 238,
         "pixels": [
           1920,
@@ -416,9 +417,9 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 363.06,
+        "jsHeapMB": 378.52,
         "jsHeapLimitMB": 4192,
-        "geometries": 1470,
+        "geometries": 1473,
         "textures": 238,
         "pixels": [
           1920,
@@ -437,27 +438,27 @@
       "shot": "view-overview.jpg",
       "summary": {
         "frames": 45,
-        "fps": 60.01,
+        "fps": 59.93,
         "minMeterFps": null,
-        "meanMs": 16.66,
-        "p95Ms": 17.5,
-        "worstMs": 18,
+        "meanMs": 16.69,
+        "p95Ms": 18.2,
+        "worstMs": 21.2,
         "over33": 0,
         "meanDraws": 586,
         "maxDraws": 586,
         "meanTris": 1307104,
         "maxTris": 1307104,
-        "meanCpuMs": 3.318,
-        "p50GpuMs": 10.283,
+        "meanCpuMs": 4.149,
+        "p50GpuMs": 11.149,
         "stages": {
-          "visibility": 0.078,
-          "submit": 2.224,
-          "vehicles": 0.016,
-          "citizens": 0.647,
-          "traffic": 0.291,
-          "cameraLights": 0.011,
-          "hudAudio": 0.011,
-          "ambient": 0.022
+          "visibility": 0.109,
+          "submit": 2.84,
+          "vehicles": 0.002,
+          "citizens": 0.736,
+          "traffic": 0.384,
+          "cameraLights": 0.018,
+          "hudAudio": 0.013,
+          "ambient": 0.029
         },
         "flags": [
           "draws>450"
@@ -465,7 +466,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 463.61,
+        "jsHeapMB": 450.91,
         "jsHeapLimitMB": 4192,
         "geometries": 432,
         "textures": 56,
@@ -475,7 +476,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 341.84,
+        "jsHeapMB": 340.98,
         "jsHeapLimitMB": 4192,
         "geometries": 432,
         "textures": 56,
@@ -494,27 +495,27 @@
       "shot": "view-harbor.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.98,
+        "fps": 60,
         "minMeterFps": null,
         "meanMs": 16.67,
-        "p95Ms": 17.6,
-        "worstMs": 18.3,
+        "p95Ms": 17.1,
+        "worstMs": 17.3,
         "over33": 0,
         "meanDraws": 863,
         "maxDraws": 864,
-        "meanTris": 1645578,
+        "meanTris": 1645580,
         "maxTris": 1645590,
-        "meanCpuMs": 4.476,
-        "p50GpuMs": 10.41,
+        "meanCpuMs": 4.751,
+        "p50GpuMs": 9.554,
         "stages": {
-          "visibility": 0.107,
-          "submit": 3.544,
-          "vehicles": 0.013,
-          "citizens": 0.527,
-          "traffic": 0.233,
+          "visibility": 0.076,
+          "submit": 3.856,
+          "vehicles": 0.009,
+          "citizens": 0.502,
+          "traffic": 0.253,
           "cameraLights": 0.009,
-          "hudAudio": 0.018,
-          "ambient": 0.013
+          "hudAudio": 0.011,
+          "ambient": 0.022
         },
         "flags": [
           "draws>450"
@@ -522,7 +523,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 342.75,
+        "jsHeapMB": 341.59,
         "jsHeapLimitMB": 4192,
         "geometries": 728,
         "textures": 114,
@@ -532,7 +533,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 343.07,
+        "jsHeapMB": 341.99,
         "jsHeapLimitMB": 4192,
         "geometries": 728,
         "textures": 114,
@@ -551,27 +552,27 @@
       "shot": "view-oldtown-day.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.91,
+        "fps": 59.92,
         "minMeterFps": null,
         "meanMs": 16.69,
-        "p95Ms": 17.7,
-        "worstMs": 17.9,
+        "p95Ms": 17.2,
+        "worstMs": 17.6,
         "over33": 0,
         "meanDraws": 652,
         "maxDraws": 655,
-        "meanTris": 1689982,
+        "meanTris": 1690103,
         "maxTris": 1691288,
-        "meanCpuMs": 4.942,
-        "p50GpuMs": 12.673,
+        "meanCpuMs": 5.253,
+        "p50GpuMs": 12.879,
         "stages": {
-          "visibility": 0.122,
-          "submit": 3.322,
-          "vehicles": 0.013,
-          "citizens": 1.193,
-          "traffic": 0.238,
-          "cameraLights": 0.007,
+          "visibility": 0.116,
+          "submit": 3.596,
+          "vehicles": 0.009,
+          "citizens": 1.216,
+          "traffic": 0.273,
+          "cameraLights": 0.011,
           "hudAudio": 0.009,
-          "ambient": 0.02
+          "ambient": 0.011
         },
         "flags": [
           "draws>450"
@@ -579,7 +580,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 347.81,
+        "jsHeapMB": 349.94,
         "jsHeapLimitMB": 4192,
         "geometries": 767,
         "textures": 124,
@@ -589,7 +590,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 362.14,
+        "jsHeapMB": 364.18,
         "jsHeapLimitMB": 4192,
         "geometries": 767,
         "textures": 124,
@@ -608,27 +609,27 @@
       "shot": "view-oldtown-sunset.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.96,
+        "fps": 60.03,
         "minMeterFps": null,
-        "meanMs": 16.68,
-        "p95Ms": 17.7,
-        "worstMs": 17.9,
+        "meanMs": 16.66,
+        "p95Ms": 17.4,
+        "worstMs": 17.6,
         "over33": 0,
         "meanDraws": 650,
         "maxDraws": 650,
         "meanTris": 1689472,
         "maxTris": 1689472,
-        "meanCpuMs": 4.873,
-        "p50GpuMs": 10.156,
+        "meanCpuMs": 5.124,
+        "p50GpuMs": 9.93,
         "stages": {
-          "visibility": 0.122,
-          "submit": 3.309,
-          "vehicles": 0.018,
-          "citizens": 1.129,
-          "traffic": 0.233,
-          "cameraLights": 0.018,
-          "hudAudio": 0.007,
-          "ambient": 0.016
+          "visibility": 0.116,
+          "submit": 3.544,
+          "vehicles": 0.013,
+          "citizens": 1.136,
+          "traffic": 0.262,
+          "cameraLights": 0.02,
+          "hudAudio": 0.002,
+          "ambient": 0.013
         },
         "flags": [
           "draws>450"
@@ -636,7 +637,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 362.35,
+        "jsHeapMB": 340.2,
         "jsHeapLimitMB": 4192,
         "geometries": 769,
         "textures": 124,
@@ -646,7 +647,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 350.84,
+        "jsHeapMB": 354.92,
         "jsHeapLimitMB": 4192,
         "geometries": 769,
         "textures": 124,
@@ -668,24 +669,24 @@
         "fps": 59.97,
         "minMeterFps": null,
         "meanMs": 16.68,
-        "p95Ms": 17.7,
-        "worstMs": 18,
+        "p95Ms": 17,
+        "worstMs": 17.2,
         "over33": 0,
-        "meanDraws": 647,
+        "meanDraws": 648,
         "maxDraws": 653,
-        "meanTris": 1685448,
+        "meanTris": 1685984,
         "maxTris": 1689880,
-        "meanCpuMs": 4.767,
-        "p50GpuMs": 9.954,
+        "meanCpuMs": 5.227,
+        "p50GpuMs": 12.974,
         "stages": {
-          "visibility": 0.109,
-          "submit": 3.26,
-          "vehicles": 0.002,
-          "citizens": 1.082,
-          "traffic": 0.231,
-          "cameraLights": 0.024,
-          "hudAudio": 0.007,
-          "ambient": 0.031
+          "visibility": 0.12,
+          "submit": 3.616,
+          "vehicles": 0.009,
+          "citizens": 1.149,
+          "traffic": 0.253,
+          "cameraLights": 0.02,
+          "hudAudio": 0.009,
+          "ambient": 0.027
         },
         "flags": [
           "draws>450"
@@ -693,7 +694,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 348.56,
+        "jsHeapMB": 352.6,
         "jsHeapLimitMB": 4192,
         "geometries": 769,
         "textures": 124,
@@ -703,7 +704,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 362.46,
+        "jsHeapMB": 340.56,
         "jsHeapLimitMB": 4192,
         "geometries": 769,
         "textures": 124,
@@ -722,27 +723,27 @@
       "shot": "view-oasis.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.98,
+        "fps": 60,
         "minMeterFps": null,
         "meanMs": 16.67,
-        "p95Ms": 17.4,
-        "worstMs": 17.8,
+        "p95Ms": 17.2,
+        "worstMs": 17.5,
         "over33": 0,
         "meanDraws": 534,
         "maxDraws": 534,
-        "meanTris": 1680114,
+        "meanTris": 1680115,
         "maxTris": 1680119,
-        "meanCpuMs": 4.678,
-        "p50GpuMs": 12.129,
+        "meanCpuMs": 4.736,
+        "p50GpuMs": 9.317,
         "stages": {
-          "visibility": 0.116,
-          "submit": 3.091,
-          "vehicles": 0,
-          "citizens": 1.127,
-          "traffic": 0.276,
-          "cameraLights": 0.007,
-          "hudAudio": 0.009,
-          "ambient": 0.027
+          "visibility": 0.109,
+          "submit": 3.191,
+          "vehicles": 0.007,
+          "citizens": 1.096,
+          "traffic": 0.256,
+          "cameraLights": 0.024,
+          "hudAudio": 0.013,
+          "ambient": 0.018
         },
         "flags": [
           "draws>450"
@@ -750,7 +751,7 @@
         "pass": false
       },
       "startMem": {
-        "jsHeapMB": 349.88,
+        "jsHeapMB": 349.78,
         "jsHeapLimitMB": 4192,
         "geometries": 899,
         "textures": 148,
@@ -760,7 +761,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 359.61,
+        "jsHeapMB": 357.49,
         "jsHeapLimitMB": 4192,
         "geometries": 899,
         "textures": 148,
@@ -779,33 +780,33 @@
       "shot": "view-downtown.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.97,
+        "fps": 60,
         "minMeterFps": null,
-        "meanMs": 16.68,
-        "p95Ms": 17.7,
-        "worstMs": 18.4,
+        "meanMs": 16.67,
+        "p95Ms": 17.6,
+        "worstMs": 17.9,
         "over33": 0,
         "meanDraws": 389,
         "maxDraws": 389,
         "meanTris": 1135604,
         "maxTris": 1135604,
-        "meanCpuMs": 4.416,
-        "p50GpuMs": 10.962,
+        "meanCpuMs": 4.509,
+        "p50GpuMs": 13.253,
         "stages": {
-          "visibility": 0.138,
-          "submit": 2.718,
-          "vehicles": 0.007,
-          "citizens": 1.184,
-          "traffic": 0.309,
-          "cameraLights": 0.013,
+          "visibility": 0.169,
+          "submit": 2.738,
+          "vehicles": 0.011,
+          "citizens": 1.209,
+          "traffic": 0.3,
+          "cameraLights": 0.022,
           "hudAudio": 0.011,
-          "ambient": 0.013
+          "ambient": 0.029
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 355.89,
+        "jsHeapMB": 351.94,
         "jsHeapLimitMB": 4192,
         "geometries": 942,
         "textures": 158,
@@ -815,7 +816,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 361.32,
+        "jsHeapMB": 360.04,
         "jsHeapLimitMB": 4192,
         "geometries": 942,
         "textures": 158,
@@ -834,33 +835,33 @@
       "shot": "view-quarry.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.96,
+        "fps": 60.07,
         "minMeterFps": null,
-        "meanMs": 16.68,
-        "p95Ms": 17.7,
-        "worstMs": 17.8,
+        "meanMs": 16.65,
+        "p95Ms": 17.4,
+        "worstMs": 17.5,
         "over33": 0,
         "meanDraws": 220,
         "maxDraws": 220,
         "meanTris": 641348,
         "maxTris": 641348,
-        "meanCpuMs": 3.589,
-        "p50GpuMs": 7.644,
+        "meanCpuMs": 4.184,
+        "p50GpuMs": 10.777,
         "stages": {
-          "visibility": 0.122,
-          "submit": 1.918,
-          "vehicles": 0.004,
-          "citizens": 1.176,
-          "traffic": 0.289,
-          "cameraLights": 0.02,
+          "visibility": 0.129,
+          "submit": 2.073,
+          "vehicles": 0.009,
+          "citizens": 1.562,
+          "traffic": 0.351,
+          "cameraLights": 0.016,
           "hudAudio": 0.013,
-          "ambient": 0.029
+          "ambient": 0.022
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 357.96,
+        "jsHeapMB": 356.19,
         "jsHeapLimitMB": 4192,
         "geometries": 1019,
         "textures": 160,
@@ -870,7 +871,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 359.14,
+        "jsHeapMB": 359.21,
         "jsHeapLimitMB": 4192,
         "geometries": 1019,
         "textures": 160,
@@ -889,33 +890,33 @@
       "shot": "view-observatory.jpg",
       "summary": {
         "frames": 45,
-        "fps": 60.16,
+        "fps": 59.83,
         "minMeterFps": null,
-        "meanMs": 16.62,
-        "p95Ms": 17.4,
-        "worstMs": 17.9,
+        "meanMs": 16.71,
+        "p95Ms": 18,
+        "worstMs": 18.8,
         "over33": 0,
         "meanDraws": 94,
         "maxDraws": 94,
         "meanTris": 437150,
         "maxTris": 437150,
-        "meanCpuMs": 2.831,
-        "p50GpuMs": 6.48,
+        "meanCpuMs": 4.629,
+        "p50GpuMs": 6.266,
         "stages": {
-          "visibility": 0.151,
-          "submit": 1.771,
-          "vehicles": 0.004,
-          "citizens": 0.542,
-          "traffic": 0.291,
-          "cameraLights": 0.016,
-          "hudAudio": 0.011,
-          "ambient": 0.016
+          "visibility": 0.244,
+          "submit": 2.996,
+          "vehicles": 0.009,
+          "citizens": 0.78,
+          "traffic": 0.522,
+          "cameraLights": 0.009,
+          "hudAudio": 0.013,
+          "ambient": 0.018
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 347.01,
+        "jsHeapMB": 347.05,
         "jsHeapLimitMB": 4192,
         "geometries": 1060,
         "textures": 166,
@@ -925,7 +926,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 354.36,
+        "jsHeapMB": 353.98,
         "jsHeapLimitMB": 4192,
         "geometries": 1060,
         "textures": 166,
@@ -944,33 +945,33 @@
       "shot": "view-valleys.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.98,
+        "fps": 60.01,
         "minMeterFps": null,
-        "meanMs": 16.67,
-        "p95Ms": 17.9,
-        "worstMs": 18,
+        "meanMs": 16.66,
+        "p95Ms": 17.6,
+        "worstMs": 17.8,
         "over33": 0,
         "meanDraws": 165,
         "maxDraws": 166,
         "meanTris": 840765,
         "maxTris": 840774,
-        "meanCpuMs": 3.418,
-        "p50GpuMs": 7.465,
+        "meanCpuMs": 4.42,
+        "p50GpuMs": 10.722,
         "stages": {
-          "visibility": 0.207,
-          "submit": 1.947,
+          "visibility": 0.258,
+          "submit": 2.207,
           "vehicles": 0.007,
-          "citizens": 0.764,
-          "traffic": 0.382,
-          "cameraLights": 0.016,
-          "hudAudio": 0.027,
-          "ambient": 0.029
+          "citizens": 1.202,
+          "traffic": 0.611,
+          "cameraLights": 0.02,
+          "hudAudio": 0.033,
+          "ambient": 0.038
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 368.24,
+        "jsHeapMB": 368.21,
         "jsHeapLimitMB": 4192,
         "geometries": 1076,
         "textures": 169,
@@ -980,7 +981,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 364.22,
+        "jsHeapMB": 364.12,
         "jsHeapLimitMB": 4192,
         "geometries": 1076,
         "textures": 169,
@@ -999,33 +1000,33 @@
       "shot": "view-saltwind.jpg",
       "summary": {
         "frames": 45,
-        "fps": 60.06,
+        "fps": 60.1,
         "minMeterFps": null,
-        "meanMs": 16.65,
-        "p95Ms": 18,
-        "worstMs": 18.4,
+        "meanMs": 16.64,
+        "p95Ms": 17.8,
+        "worstMs": 18.2,
         "over33": 0,
         "meanDraws": 296,
         "maxDraws": 296,
         "meanTris": 1020709,
         "maxTris": 1020709,
-        "meanCpuMs": 2.964,
-        "p50GpuMs": 9.063,
+        "meanCpuMs": 4.004,
+        "p50GpuMs": 9.367,
         "stages": {
-          "visibility": 0.084,
-          "submit": 1.907,
-          "vehicles": 0.002,
-          "citizens": 0.649,
-          "traffic": 0.267,
+          "visibility": 0.193,
+          "submit": 2.496,
+          "vehicles": 0.011,
+          "citizens": 0.864,
+          "traffic": 0.364,
           "cameraLights": 0.011,
-          "hudAudio": 0.009,
-          "ambient": 0.018
+          "hudAudio": 0.018,
+          "ambient": 0.02
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 347.78,
+        "jsHeapMB": 348.13,
         "jsHeapLimitMB": 4192,
         "geometries": 1103,
         "textures": 169,
@@ -1035,7 +1036,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 362.4,
+        "jsHeapMB": 362.64,
         "jsHeapLimitMB": 4192,
         "geometries": 1103,
         "textures": 169,
@@ -1054,33 +1055,33 @@
       "shot": "view-lighthouse.jpg",
       "summary": {
         "frames": 45,
-        "fps": 59.87,
+        "fps": 59.96,
         "minMeterFps": null,
-        "meanMs": 16.7,
-        "p95Ms": 18.3,
-        "worstMs": 18.6,
+        "meanMs": 16.68,
+        "p95Ms": 18,
+        "worstMs": 18.8,
         "over33": 0,
         "meanDraws": 118,
         "maxDraws": 118,
         "meanTris": 507394,
         "maxTris": 507394,
-        "meanCpuMs": 4.04,
-        "p50GpuMs": 8.837,
+        "meanCpuMs": 4.804,
+        "p50GpuMs": 7.545,
         "stages": {
-          "visibility": 0.251,
-          "submit": 2.271,
-          "vehicles": 0.016,
-          "citizens": 0.978,
-          "traffic": 0.413,
-          "cameraLights": 0.029,
-          "hudAudio": 0.024,
-          "ambient": 0.029
+          "visibility": 0.276,
+          "submit": 2.916,
+          "vehicles": 0.018,
+          "citizens": 0.991,
+          "traffic": 0.511,
+          "cameraLights": 0.011,
+          "hudAudio": 0.013,
+          "ambient": 0.036
         },
         "flags": [],
         "pass": true
       },
       "startMem": {
-        "jsHeapMB": 367.98,
+        "jsHeapMB": 368.24,
         "jsHeapLimitMB": 4192,
         "geometries": 1143,
         "textures": 178,
@@ -1090,7 +1091,7 @@
         ]
       },
       "endMem": {
-        "jsHeapMB": 350.19,
+        "jsHeapMB": 350.69,
         "jsHeapLimitMB": 4192,
         "geometries": 1143,
         "textures": 178,

@@ -33,6 +33,7 @@ const SHOTS = [
   'D06_quarry',
   'D06_quarry_pit',
   'D07_lighthouse_islands',
+  'D07_lighthouse_headland',
   'D08_wind_mesa',
   'D09_salt_flats',
   'D10_olive_valleys',

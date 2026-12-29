@@ -56,6 +56,11 @@ import {
   draw5kmQuarryOnCanvas,
   createQuarry5kmAudio,
 } from './quarry5km.js';
+import {
+  build5kmLighthouseDistrict,
+  draw5kmLighthouseOnCanvas,
+  createLighthouse5kmAudio,
+} from './lighthouse5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -180,6 +185,12 @@ export function boot5kmWorld() {
   scene.add(quarry.group);
   const quarryAudio = createQuarry5kmAudio();
 
+  // Stage D7: District 7 — Lighthouse Islands Archipelago (46 m Lighthouse + rotating beam, 20 cottages, 3 piers, SE footbridge, 14 boats & NPCs)
+  const lighthouse = build5kmLighthouseDistrict();
+  const lighthouseStats = lighthouse.stats();
+  scene.add(lighthouse.group);
+  const lighthouseAudio = createLighthouse5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -248,6 +259,7 @@ export function boot5kmWorld() {
   draw5kmDowntownOnCanvas(mctx, 500);
   draw5kmCanyonOnCanvas(mctx, 500);
   draw5kmQuarryOnCanvas(mctx, 500);
+  draw5kmLighthouseOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -272,13 +284,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D06 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D6 Quarry)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D07 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D7 Lighthouse Islands)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D6 QUARRY)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D7 LIGHTHOUSE ISLES)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D6 Built · Quarry (${quarryStats.aqueductArches}-Arch Aqueduct · ${quarryStats.excavators} Excavators · ${quarryStats.haulTrucks} Haulers)`;
+    statsEl.textContent = `D1–D7 Built · Lighthouse Isles (${lighthouseStats.lighthouseHeight}m Beacon · ${lighthouseStats.cottages} Cottages · ${lighthouseStats.boats} Boats)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -303,7 +315,9 @@ export function boot5kmWorld() {
     { id: 'D05_canyon_floor', label: '5b. Canyon Floor', E: 1852, N: 1515, y: 31, tE: 1936, tN: 1790, ty: 38 },
     PRESETS_5KM[7],
     { id: 'D06_quarry_pit', label: '6b. Quarry Pit', E: 745, N: 2215, y: 66, tE: 905, tN: 2565, ty: 54 },
-    ...PRESETS_5KM.slice(8),
+    PRESETS_5KM[8],
+    { id: 'D07_lighthouse_headland', label: '7b. Lighthouse Cove', E: 905, N: 285, y: 46, tE: 645, tN: 420, ty: 38 },
+    ...PRESETS_5KM.slice(9),
   ];
 
   function jumpToPreset(p) {
@@ -321,6 +335,7 @@ export function boot5kmWorld() {
     downtown.update(clock.elapsedTime, camera.position);
     canyon.update(clock.elapsedTime, camera.position);
     quarry.update(clock.elapsedTime, camera.position);
+    lighthouse.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -362,6 +377,8 @@ export function boot5kmWorld() {
     canyonAudio.update(dt, camera.position);
     quarry.update(clock.elapsedTime, camera.position);
     quarryAudio.update(dt, camera.position);
+    lighthouse.update(clock.elapsedTime, camera.position);
+    lighthouseAudio.update(dt, camera.position, clock.elapsedTime);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -422,6 +439,7 @@ export function boot5kmWorld() {
       downtownStats,
       canyonStats,
       quarryStats,
+      lighthouseStats,
       modalZoom: modalView.state().zoom,
     }),
   };
