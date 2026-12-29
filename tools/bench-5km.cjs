@@ -28,6 +28,8 @@ const SHOTS = [
   'D03_oasis_bazaar',
   'D04_downtown',
   'D04_downtown_plaza',
+  'D05_canyon_gorge',
+  'D05_canyon_floor',
   'D06_quarry',
   'D07_lighthouse_islands',
   'D08_wind_mesa',

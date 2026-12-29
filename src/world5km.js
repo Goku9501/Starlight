@@ -46,6 +46,11 @@ import {
   draw5kmDowntownOnCanvas,
   createDowntown5kmAudio,
 } from './downtown5km.js';
+import {
+  build5kmCanyonDistrict,
+  draw5kmCanyonOnCanvas,
+  createCanyon5kmAudio,
+} from './canyon5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -158,6 +163,12 @@ export function boot5kmWorld() {
   scene.add(downtown.group);
   const downtownAudio = createDowntown5kmAudio();
 
+  // Stage D5: District 5 — Canyon Workshop Gorge (3 overhead cableways, 6 gondolas, 2 gantry arches, 18 stilt workshops & NPCs)
+  const canyon = build5kmCanyonDistrict();
+  const canyonStats = canyon.stats();
+  scene.add(canyon.group);
+  const canyonAudio = createCanyon5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -224,6 +235,7 @@ export function boot5kmWorld() {
   draw5kmOldTownOnCanvas(mctx, 500);
   draw5kmOasisOnCanvas(mctx, 500);
   draw5kmDowntownOnCanvas(mctx, 500);
+  draw5kmCanyonOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -248,13 +260,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D04 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D4 Downtown)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D05 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D5 Canyon Gorge)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D4 DOWNTOWN)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D5 CANYON GORGE)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D4 Built · Downtown (${downtownStats.towers} Towers · ${downtownStats.skybridges} Skybridges · ${downtownStats.npcs} NPCs)`;
+    statsEl.textContent = `D1–D5 Built · Canyon Gorge (${canyonStats.workshops} Workshops · ${canyonStats.cableways} Cableways · ${canyonStats.npcs} NPCs)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -275,7 +287,9 @@ export function boot5kmWorld() {
     { id: 'D03_oasis_bazaar', label: '3b. Oasis Bazaar', E: 2800, N: 1515, y: 36, tE: 2800, tN: 1720, ty: 22 },
     PRESETS_5KM[5],
     { id: 'D04_downtown_plaza', label: '4b. Skybridge Plaza', E: 2700, N: 2395, y: 68, tE: 2700, tN: 2560, ty: 86 },
-    ...PRESETS_5KM.slice(6),
+    PRESETS_5KM[6],
+    { id: 'D05_canyon_floor', label: '5b. Canyon Floor', E: 1852, N: 1515, y: 31, tE: 1936, tN: 1790, ty: 38 },
+    ...PRESETS_5KM.slice(7),
   ];
 
   function jumpToPreset(p) {
@@ -291,6 +305,7 @@ export function boot5kmWorld() {
     oldTown.update(clock.elapsedTime, camera.position);
     oasis.update(clock.elapsedTime, camera.position);
     downtown.update(clock.elapsedTime, camera.position);
+    canyon.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -328,6 +343,8 @@ export function boot5kmWorld() {
     oasisAudio.update(dt, camera.position);
     downtown.update(clock.elapsedTime, camera.position);
     downtownAudio.update(dt, camera.position);
+    canyon.update(clock.elapsedTime, camera.position);
+    canyonAudio.update(dt, camera.position);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -386,6 +403,7 @@ export function boot5kmWorld() {
       oldTownStats,
       oasisStats,
       downtownStats,
+      canyonStats,
       modalZoom: modalView.state().zoom,
     }),
   };
