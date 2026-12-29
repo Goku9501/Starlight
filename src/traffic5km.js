@@ -133,8 +133,8 @@ function compileRoadTrack(road) {
   };
 }
 
-/** Sample world position, right-hand lane offset, yaw & road pitch at distance `distM` along `track`. */
-export function sampleTrafficPose(track, distM, dir = 1) {
+/** Sample world position, smooth lane offset (supports continuous U-turn arcs), yaw & road pitch. */
+export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null) {
   let d = distM % track.totalLen;
   if (d < 0) d += track.totalLen;
   const cum = track.cum;
@@ -147,9 +147,9 @@ export function sampleTrafficPose(track, distM, dir = 1) {
   const segLen = Math.max(1e-4, cum[lo + 1] - cum[lo]);
   const t = (d - cum[lo]) / segLen;
   const a = track.pts[lo], b = track.pts[lo + 1];
-  const x = a.x + (b.x - a.x) * t;
-  const y = a.y + (b.y - a.y) * t;
-  const z = a.z + (b.z - a.z) * t;
+  const cx = a.x + (b.x - a.x) * t;
+  const cy = a.y + (b.y - a.y) * t;
+  const cz = a.z + (b.z - a.z) * t;
 
   const dx = (b.x - a.x) * dir;
   const dy = (b.y - a.y) * dir;
@@ -160,10 +160,29 @@ export function sampleTrafficPose(track, distM, dir = 1) {
   const laneOff = Math.min(2.35, Math.max(1.5, track.width * 0.24));
   const rx = -tz, rz = tx;
 
+  if (turnPhase !== null) {
+    // Continuous 180-degree semicircular turnaround arc across road width (zero lane teleport!)
+    const ang = turnPhase * Math.PI;
+    const cosA = Math.cos(ang);
+    const sinA = Math.sin(ang);
+    const wx = cx + rx * (laneOff * cosA) + tx * (laneOff * sinA);
+    const wz = cz + rz * (laneOff * cosA) + tz * (laneOff * sinA);
+    // Tangent along semicircle: d/dA = -rx * sinA + tx * cosA
+    const vx = tx * cosA - rx * sinA;
+    const vz = tz * cosA - rz * sinA;
+    return {
+      x: wx,
+      y: cy,
+      z: wz,
+      yaw: Math.atan2(-vz, vx),
+      pitch: Math.atan2(dy, horiz) * cosA,
+    };
+  }
+
   return {
-    x: x + rx * laneOff,
-    y,
-    z: z + rz * laneOff,
+    x: cx + rx * laneOff,
+    y: cy,
+    z: cz + rz * laneOff,
     yaw: Math.atan2(-tz, tx),
     pitch: Math.atan2(dy, horiz),
   };
@@ -222,35 +241,44 @@ export function build5kmTraffic() {
   }
 
   const dummy = new THREE.Object3D();
+  const livePoses = [];
 
   function update(elapsed) {
-    for (const { inst, list } of Object.values(meshes)) {
+    livePoses.length = 0;
+    for (const [kind, { inst, list }] of Object.entries(meshes)) {
+      const halfL = kind === 'truck' ? 3.1 : kind === 'van' ? 2.55 : 2.2;
+      const halfW = kind === 'truck' ? 1.15 : kind === 'van' ? 1.05 : 0.95;
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
-        let dist;
-        let dir = v.dir;
+        let pose;
         if (v.track.closed) {
-          dist = v.startDist + elapsed * v.speed * v.dir;
+          const dist = v.startDist + elapsed * v.speed * v.dir;
+          pose = sampleTrafficPose(v.track, dist, v.dir, null);
         } else {
-          // Ping-pong smoothly along open roads (turning around cleanly into the opposite lane at endpoints!)
-          const usable = Math.max(10, v.track.totalLen - 24);
-          const span = usable * 2;
-          const raw = ((v.startDist + elapsed * v.speed * (v.dir > 0 ? 1 : 1)) % span + span) % span;
+          // Smooth continuous loop with semicircular U-turn arcs at both endpoints (zero lane teleport!)
+          const margin = 14;
+          const usable = Math.max(12, v.track.totalLen - margin * 2);
+          const laneOff = Math.min(2.35, Math.max(1.5, v.track.width * 0.24));
+          const arcLen = Math.PI * laneOff;
+          const cycle = usable * 2 + arcLen * 2;
+          const raw = (((v.startDist + elapsed * v.speed) % cycle) + cycle) % cycle;
           if (raw < usable) {
-            dist = 12 + raw;
-            dir = 1;
+            pose = sampleTrafficPose(v.track, margin + raw, 1, null);
+          } else if (raw < usable + arcLen) {
+            pose = sampleTrafficPose(v.track, margin + usable, 1, (raw - usable) / arcLen);
+          } else if (raw < usable * 2 + arcLen) {
+            pose = sampleTrafficPose(v.track, margin + usable - (raw - usable - arcLen), -1, null);
           } else {
-            dist = 12 + (span - raw);
-            dir = -1;
+            pose = sampleTrafficPose(v.track, margin, -1, (raw - usable * 2 - arcLen) / arcLen);
           }
         }
-        const pose = sampleTrafficPose(v.track, dist, dir);
         dummy.position.set(pose.x, pose.y, pose.z);
         // YXZ order: first yaw to road heading, then pitch to road grade around local Z (forward = +X)
         dummy.rotation.set(0, pose.yaw, pose.pitch, 'YXZ');
         dummy.scale.setScalar(1);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
+        livePoses.push({ x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, halfW, halfL, speed: v.speed });
       }
       inst.instanceMatrix.needsUpdate = true;
     }
@@ -261,6 +289,7 @@ export function build5kmTraffic() {
   return {
     group,
     update,
+    getTrafficVehicles: () => livePoses,
     stats: () => ({
       totalVehicles: globalIdx,
       coupes: buckets.coupe.length,

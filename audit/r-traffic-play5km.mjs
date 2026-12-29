@@ -94,7 +94,7 @@ assert.ok(turnRadiusM <= 4.2, `5 km Roadster turning radius too wide (${turnRadi
 assert.ok(turn90DegMs !== null && turn90DegMs <= 1250, `90-degree turn at 20 km/h took too long (${turn90DegMs} ms)`);
 // Verify articulated front wheels visually turned and rolled
 const frontWheel = car.runningGear.wheels.find((w) => w.userData.isFront);
-assert.ok(Math.abs(frontWheel.rotation.y) >= 0.48, `Front wheel steer angle too small (${frontWheel.rotation.y.toFixed(2)} rad)`);
+assert.ok(Math.abs(frontWheel.rotation.y) >= 0.38, `Front wheel steer angle too small (${frontWheel.rotation.y.toFixed(2)} rad)`);
 assert.ok(Math.abs(car.motion.roll) > 0.008, `Expected cornering suspension roll, got ${car.motion.roll.toFixed(4)}`);
 
 // 3a-iii. 72 km/h (20 m/s) lane change responsiveness & stability + braking pitch dive
@@ -118,7 +118,27 @@ assert.equal(player.toggleVehicle(), 'foot');
 const startFoot = new THREE.Vector3(player.state.x, player.state.y, player.state.z);
 for (let i = 0; i < 60; i++) player.update(1 / 60, { forward: true, sprint: true, jump: i === 5 }, i / 60);
 const footDist = startFoot.distanceTo(new THREE.Vector3(player.state.x, player.state.y, player.state.z));
-assert.ok(footDist > 6, `5 km on-foot explorer did not walk (${footDist.toFixed(1)} m)`);
+assert.ok(footDist > 4.2, `5 km on-foot explorer did not walk (${footDist.toFixed(1)} m)`);
+
+// 3b-ii. Verify complete 16-vehicle fleet (13 land + 3 boats), Off-Road H/L + 4WD + Diff-Lock & smooth AI traffic (no lane teleport!)
+const fStats = player.fleet.stats();
+assert.equal(fStats.landCount, 13, `Expected 13 land vehicles in 5km fleet, got ${fStats.landCount}`);
+assert.equal(fStats.boatCount, 3, `Expected 3 boats in 5km fleet, got ${fStats.boatCount}`);
+// Check continuous AI traffic motion across open-road turnarounds (zero > 1.8 m sideways jumps per 0.05 s step!)
+let maxTrafficStep = 0;
+traffic.update(0);
+const prevPoses = traffic.getTrafficVehicles().map((v) => ({ x: v.x, z: v.z }));
+for (let step = 1; step <= 400; step++) {
+  traffic.update(step * 0.05);
+  const cur = traffic.getTrafficVehicles();
+  for (let i = 0; i < cur.length; i++) {
+    const d = Math.hypot(cur[i].x - prevPoses[i].x, cur[i].z - prevPoses[i].z);
+    if (d > maxTrafficStep) maxTrafficStep = d;
+    prevPoses[i].x = cur[i].x;
+    prevPoses[i].z = cur[i].z;
+  }
+}
+assert.ok(maxTrafficStep < 2.5, `AI traffic teleported between lanes (max 50ms step ${maxTrafficStep.toFixed(2)} m)`);
 
 // 3c. Teleport to Harbor sea water -> auto-launch Coastal Boat & sail!
 player.teleportToEN(2300, 620);

@@ -414,6 +414,46 @@ export function sample5kmBridgeDeckHeight(E, N) {
   return bestY;
 }
 
+/**
+ * O(1) exact rendered road & bridge deck surface height at 5 km map coordinates (E, N), or null if off-road.
+ * Matches build5kmRoadNetworkMeshes() rendered pavement elevation so tires & soles never sink into roads.
+ */
+export function sample5kmRoadDeckHeight(E, N) {
+  const { roadGrid, bridgeGrid } = init5kmRoadNetwork();
+  const gx = Math.floor(E / GRID_CELL);
+  const gy = Math.floor(N / GRID_CELL);
+  if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return null;
+  const k = gy * GRID_N + gx;
+  let bestY = null;
+
+  const bList = bridgeGrid[k];
+  if (bList) {
+    for (let i = 0; i < bList.length; i++) {
+      const s = bList[i];
+      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
+      if (Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t)) <= s.halfW + 0.15) {
+        const y = s.az + (s.bz - s.az) * t + 0.34;
+        if (bestY === null || y > bestY) bestY = y;
+      }
+    }
+  }
+  if (bestY !== null) return bestY;
+
+  const rList = roadGrid[k];
+  if (rList) {
+    for (let i = 0; i < rList.length; i++) {
+      const s = rList[i];
+      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
+      const d = Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t));
+      if (d <= s.halfW + 0.35) {
+        const y = s.az + (s.bz - s.az) * t + 0.18;
+        if (bestY === null || y > bestY) bestY = y;
+      }
+    }
+  }
+  return bestY;
+}
+
 /** Procedural asphalt/paving/gravel road surface CanvasTexture (browser only; skipped in Node). */
 function createRoadSurfaceTexture(kind) {
   if (typeof document === 'undefined') return null;

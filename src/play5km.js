@@ -1,66 +1,50 @@
-// Stage R: Full Playable 5 km Explorer Controller (On-Foot + 120 Hz Coastal Roadster + Coastal Launch).
-// Uses the Pre-F0 calibrated 120 Hz fixed-step bicycle tire & suspension model (src/dynamics.js)
-// with articulated front steering wheels, rolling tires, 4-wheel terrain/bridge contact sampling,
-// airtime gravity, smooth shoreline gliding, and low-lag chase camera across the entire 5 km × 5 km world.
+// Stage R / AAA Unified 5 km Playable Character, Vehicle Interaction & Third-Person Camera Controller.
+// Uses all 18 detailed rigged character GLBs (C01-C18) with upgraded createLocomotion() Foot IK,
+// driverRig() seated steering animation inside the real 16-vehicle V01-V06 GLB fleet, smooth
+// walk-to-door boarding/exiting, swimming, and obstruction-avoiding third-person chase camera.
 
 import * as THREE from 'three';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { WORLD_5KM, HALF_5KM, WORLD_CONFIG, map5kmToWorld, worldToMap5km } from './worldData.js';
 import { getTerrainHeight5km, getRawTerrainHeight5km } from './terrain5km.js';
-import { sample5kmBridgeDeckHeight, sample5kmRoadSurface } from './roads5km.js';
-import { resetDynamics, roadStep, waterStep, suspensionStep, tireMaterial, STEP } from './dynamics.js';
+import { sample5kmRoadDeckHeight } from './roads5km.js';
+import { CHARACTER_ROSTER, loadGLB5km } from './assets5km.js';
+import { createLocomotion } from './locomotion.js';
+import { driverRig } from './driver.js';
+import { create5kmCollisionWorld } from './collision5km.js';
+import { create5kmVehicleFleet } from './vehicles5km.js';
 
-const MIN_LAND_Y = 0.22;
-const WHEEL_RADIUS = 0.38;
-const WHEEL_AXLE_FRONT = 1.14;
-const WHEEL_AXLE_REAR = 1.14;
-const WHEEL_HALF_TRACK = 0.94;
-const WHEELBASE = WHEEL_AXLE_FRONT + WHEEL_AXLE_REAR;
+const SLOW_WALK_SPEED = 1.0;
+const WALK_SPEED = 1.62;
+const RUN_SPEED = 5.4;
+const SPRINT_SPEED = 6.7;
+const STRAFE_SPEED = 1.55;
+const SWIM_SPEED = 1.75;
+const SWIM_SPRINT_SPEED = 2.75;
+const JUMP_VELOCITY = 6.7;
+const GRAVITY = -21.5;
+const STEP_UP_MAX = 0.52;
+const PLAYER_RADIUS = 0.4;
 
-// Dedicated 5 km Coastal Sports Roadster dynamics tuning (snappy rack, tight turning radius, planted grip)
-const ROADSTER_SETUP = {
-  mass: 920,
-  power: 155,
-  launch: 8200,
-  drag: 0.72,
-  cg: 0.42,
-  lock: 0.66,
-  brake: 11.4,
-  grip: 1.22,
-  frontDrive: 0.42,
-  shifts: [10, 19, 28, 36],
-  ride: 1.82,
-  roll: 0.056,
-  steer: [10.5, 38, 12.5, 42],
-};
+function shortestAngle(a, b) {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+}
 
-const ROADSTER_SPEC = {
-  kind: 'land',
-  maxSpeed: 31,
-  boostSpeed: 40,
-  reverseSpeed: 10.5,
-  halfW: 0.97,
-  halfL: 2.25,
-  camDist: 7.6,
-  camHeight: 3.25,
-};
+function enableShadows(obj) {
+  obj.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+}
 
-const BOAT_SPEC = {
-  kind: 'water',
-  maxSpeed: 18.5,
-  boostSpeed: 25.5,
-  reverseSpeed: 6.5,
-  halfW: 1.3,
-  halfL: 3.6,
-  camDist: 12.6,
-  camHeight: 5.0,
-};
-
-/** Canonical driveable / walkable surface height anywhere in the 5 km world (terrain + elevated bridges). */
+/** Canonical driveable / walkable surface height anywhere in the 5 km world (terrain + roads + bridges). */
 export function get5kmSurfaceHeight(wx, wz) {
   const terrainY = getTerrainHeight5km(wx, wz);
   const { E, N } = worldToMap5km(wx, wz);
-  const bridgeY = sample5kmBridgeDeckHeight(E, N);
-  return bridgeY !== null ? Math.max(terrainY, bridgeY) : terrainY;
+  const roadY = sample5kmRoadDeckHeight(E, N);
+  return roadY !== null ? Math.max(terrainY, roadY) : terrainY;
 }
 
 /** Resolve the closest named 5 km district for HUD display & telemetry. */
@@ -77,186 +61,43 @@ export function get5kmDistrictAtEN(E, N) {
   return { id: best.id, name: best.name, distM: Math.round(bestD) };
 }
 
-function makeAvatarMesh() {
-  const g = new THREE.Group();
-  g.name = 'Player5km_Explorer';
-  const matShirt = new THREE.MeshStandardMaterial({ color: '#247e88', roughness: 0.72 });
-  const matPants = new THREE.MeshStandardMaterial({ color: '#333b44', roughness: 0.8 });
-  const matSkin = new THREE.MeshStandardMaterial({ color: '#d9ab86', roughness: 0.7 });
-  const matPack = new THREE.MeshStandardMaterial({ color: '#d48d3b', roughness: 0.75 });
-
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.72, 0.34), matShirt);
-  body.position.y = 1.18;
-  body.castShadow = true;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), matSkin);
-  head.position.y = 1.72;
-  head.castShadow = true;
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.2), matPack);
-  pack.position.set(0, 1.22, -0.24);
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.84, 0.2), matPants);
-  legL.position.set(-0.13, 0.42, 0);
-  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.84, 0.2), matPants);
-  legR.position.set(0.13, 0.42, 0);
-
-  g.add(body, head, pack, legL, legR);
-  return { group: g, legL, legR };
-}
-
-function makeRoadsterMesh() {
-  const g = new THREE.Group();
-  g.name = 'Player5km_Roadster';
-  const paint = new THREE.MeshStandardMaterial({ color: '#c94c32', roughness: 0.3, metalness: 0.38 });
-  const glass = new THREE.MeshStandardMaterial({ color: '#243746', roughness: 0.18, metalness: 0.55 });
-  const chrome = new THREE.MeshStandardMaterial({ color: '#e6eaee', roughness: 0.28, metalness: 0.75 });
-  const tireMat = new THREE.MeshStandardMaterial({ color: '#1b1f24', roughness: 0.86 });
-  const rimMat = new THREE.MeshStandardMaterial({ color: '#cfd6dc', roughness: 0.32, metalness: 0.72 });
-  const headMat = new THREE.MeshBasicMaterial({ color: '#fff5c8' });
-  const tailMat = new THREE.MeshBasicMaterial({ color: '#b8251e' });
-
-  // Forward = +Z, Up = +Y, Driver's Left = +X
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.62, 4.48), paint);
-  chassis.position.y = 0.64;
-  chassis.castShadow = true;
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.14, 1.55), paint);
-  hood.position.set(0, 0.96, 1.28);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.64, 0.54, 2.08), glass);
-  cabin.position.set(0, 1.16, -0.22);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.12, 1.66), paint);
-  roof.position.set(0, 1.46, -0.3);
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.22, 0.16), chrome);
-  grille.position.set(0, 0.46, 2.26);
-  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 0.26), paint);
-  spoiler.position.set(0, 1.04, -2.08);
-  g.add(chassis, hood, cabin, roof, grille, spoiler);
-
-  for (const sx of [-0.66, 0.66]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.1), headMat);
-    hl.position.set(sx, 0.68, 2.25);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.1), tailMat);
-    tl.position.set(sx, 0.7, -2.25);
-    g.add(hl, tl);
-  }
-
-  // Articulated 4-wheel running gear (front steer pivots + rolling tire/spoke hubs)
-  const tireGeo = new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.3, 14);
-  tireGeo.rotateZ(Math.PI * 0.5);
-  const rimGeo = new THREE.CylinderGeometry(WHEEL_RADIUS * 0.58, WHEEL_RADIUS * 0.58, 0.315, 10);
-  rimGeo.rotateZ(Math.PI * 0.5);
-  const spokeGeo = new THREE.BoxGeometry(0.33, 0.07, WHEEL_RADIUS * 1.08);
-
-  const wheels = [];
-  const frontSteerPivots = [];
-  const rollSpinners = [];
-
-  for (const [wx, wz, isFront] of [
-    [WHEEL_HALF_TRACK, WHEEL_AXLE_FRONT, true],
-    [-WHEEL_HALF_TRACK, WHEEL_AXLE_FRONT, true],
-    [WHEEL_HALF_TRACK, -WHEEL_AXLE_REAR, false],
-    [-WHEEL_HALF_TRACK, -WHEEL_AXLE_REAR, false],
-  ]) {
-    const hub = new THREE.Group();
-    hub.position.set(wx, WHEEL_RADIUS, wz);
-    hub.userData = { isFront, contact: 0 };
-
-    const spin = new THREE.Group();
-    const tire = new THREE.Mesh(tireGeo, tireMat);
-    tire.castShadow = true;
-    const rim = new THREE.Mesh(rimGeo, rimMat);
-    const spoke = new THREE.Mesh(spokeGeo, rimMat);
-    spin.add(tire, rim, spoke);
-    hub.add(spin);
-    g.add(hub);
-
-    wheels.push(hub);
-    rollSpinners.push(spin);
-    if (isFront) frontSteerPivots.push(hub);
-  }
-
-  let spinAngle = 0;
-  const runningGear = {
-    wheels,
-    front: WHEEL_AXLE_FRONT,
-    rear: WHEEL_AXLE_REAR,
-    wheelbase: WHEELBASE,
-    radius: WHEEL_RADIUS,
-    advance(distance, steerAngleRad) {
-      spinAngle += distance / WHEEL_RADIUS;
-      for (const s of rollSpinners) s.rotation.x = spinAngle;
-      for (const p of frontSteerPivots) p.rotation.y = steerAngleRad;
-    },
-  };
-
-  return { group: g, runningGear, tailMat };
-}
-
-function makeBoatMesh() {
-  const g = new THREE.Group();
-  g.name = 'Player5km_CoastalBoat';
-  const hullMat = new THREE.MeshStandardMaterial({ color: '#f6f2e8', roughness: 0.42, metalness: 0.14 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: '#1e7886', roughness: 0.45, metalness: 0.2 });
-  const deckMat = new THREE.MeshStandardMaterial({ color: '#9c7147', roughness: 0.72 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#273a48', roughness: 0.22, metalness: 0.5 });
-
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.05, 7.2), hullMat);
-  hull.position.y = 0.45;
-  hull.castShadow = true;
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.24, 7.25), trimMat);
-  stripe.position.y = 0.68;
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 6.4), deckMat);
-  deck.position.y = 1.02;
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.0, 2.4), glassMat);
-  cab.position.set(0, 1.52, -0.4);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.16, 2.6), trimMat);
-  roof.position.set(0, 2.06, -0.45);
-  g.add(hull, stripe, deck, cab, roof);
-  return g;
-}
-
 /**
- * Create the playable 5 km Explorer controller (walk, 120 Hz dynamics Roadster, or 120 Hz Coastal Launch).
+ * Create the unified playable 5 km Explorer controller (rigged C01-C18 + full 16-vehicle fleet + camera).
  */
-export function create5kmPlayController() {
+export function create5kmPlayController({ scene = null, collision = null, fleet = null, audio = null, onNotify = null } = {}) {
+  const ownScene = scene || new THREE.Group();
+  const col = collision || create5kmCollisionWorld();
+  const vehFleet = fleet || create5kmVehicleFleet({ scene: ownScene, collision: col, audio, onNotify });
+
   const group = new THREE.Group();
   group.name = 'Player5km_Root';
+  if (scene && group.parent !== scene) scene.add(group);
 
-  const avatar = makeAvatarMesh();
-  const roadsterKit = makeRoadsterMesh();
-  const roadster = roadsterKit.group;
-  const boat = makeBoatMesh();
-  group.add(avatar.group, roadster, boat);
+  // Soft ground contact shadow under soles (matches 1 km quality)
+  const footShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.82, 0.64).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: 'varying vec2 v; void main(){ v=uv-.5; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: 'varying vec2 v; void main(){ gl_FragColor=vec4(.08,.05,.03,.38*(1.-smoothstep(.0,.5,length(v)))); }',
+    }),
+  );
+  footShadow.position.y = 0.02;
+  group.add(footShadow);
 
-  // Full dynamics.js vehicle descriptors (V05 agile sports roadster & V06 coastal boat)
-  const carVeh = {
-    type: 'V05',
-    spec: ROADSTER_SPEC,
-    root: roadster,
-    runningGear: roadsterKit.runningGear,
-    yaw: 0,
-    speed: 0,
-    steerAngle: 0,
-    braking: false,
-    surface: 'asphalt',
-    motion: null,
-  };
-  function resetCar5km() {
-    resetDynamics(carVeh);
-    carVeh.motion.setup = ROADSTER_SETUP;
-  }
-  resetCar5km();
+  // Cached rigged GLB characters (one per C01-C18 loaded on demand, zero primitive placeholders!)
+  const heroes = new Map();
+  let currentCharIndex = 6; // Default: C07 · Aria (Trail Explorer)
+  let currentChar = CHARACTER_ROSTER[currentCharIndex];
+  let activeModel = null;
+  let activePose = null;
+  let activeDriver = null;
+  let loadingCharId = null;
 
-  const boatVeh = {
-    type: 'V06',
-    spec: BOAT_SPEC,
-    root: boat,
-    runningGear: null,
-    yaw: 0,
-    speed: 0,
-    steerAngle: 0,
-    braking: false,
-    surface: 'water',
-    motion: null,
-  };
-  resetDynamics(boatVeh);
+  // Smooth boarding / exiting animation state
+  let transfer = null; // { vehicle, leaving, t, duration, startLocal, door, side, exitSpot }
+  let greetTimer = 0;
 
   const state = {
     active: false,
@@ -274,20 +115,41 @@ export function create5kmPlayController() {
     braking: false,
     gear: 1,
     surface: 'asphalt',
+    grounded: true,
+    swimming: false,
     airborne: false,
     cruise: false,
+    animState: 'idle',
+    charId: currentChar.id,
+    charName: currentChar.name,
+    vehicleName: '',
+    vehicleType: '',
+    condition: 100,
+    fuel: 100,
+    lowRange: false,
+    awd: false,
+    diffLock: false,
+    pitchDeg: 0,
+    rollDeg: 0,
     camYawOffset: 0,
     stride: 0,
   };
 
-  // Scratch vectors & chase camera state (ported from src/vehicles.js for < 1° turn lag)
-  const surfNormal = new THREE.Vector3();
-  const fwdVec = new THREE.Vector3();
-  const rightVec = new THREE.Vector3();
-  const rotMat = new THREE.Matrix4();
+  // Smooth velocity & camera state
+  const velocity = new THREE.Vector3();
+  const fwd = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const wish = new THREE.Vector3();
   const chaseArm = new THREE.Vector3();
+  const camTargetTmp = new THREE.Vector3();
+  const camDesiredTmp = new THREE.Vector3();
   const inputScratch = { direction: 0, steer: 0, brake: false, full: false, cruise: false, parking: false };
 
+  let coyoteTimer = 0;
+  let jumpQueued = 0;
+  let landingStun = 0;
+  let waterTime = 0;
+  let sprintHold = 0;
   let orbiting = false;
   let manualTime = 0;
   let previousYaw = 0;
@@ -303,142 +165,94 @@ export function create5kmPlayController() {
     });
     controls.addEventListener('end', () => {
       orbiting = false;
-      manualTime = 1.35;
+      manualTime = 1.4;
     });
   }
 
+  /** Async load and activate any of the 18 detailed rigged GLB characters (C01-C18). */
+  async function setCharacterByIndex(index) {
+    const total = CHARACTER_ROSTER.length;
+    const wrapped = ((index % total) + total) % total;
+    const spec = CHARACTER_ROSTER[wrapped];
+    currentCharIndex = wrapped;
+    currentChar = spec;
+    state.charId = spec.id;
+    state.charName = spec.name;
+
+    if (heroes.has(spec.id)) {
+      activateHeroEntry(heroes.get(spec.id));
+      return true;
+    }
+
+    loadingCharId = spec.id;
+    const gltf = await loadGLB5km(spec.file);
+    if (!gltf) return false;
+
+    const clone = SkeletonUtils.clone(gltf.scene);
+    clone.visible = true;
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    enableShadows(clone);
+    const motion = createLocomotion(clone, spec.id, { personality: spec.personality });
+    const rig = driverRig(clone, spec.id, group, motion);
+    const entry = { id: spec.id, clone, motion, rig };
+    heroes.set(spec.id, entry);
+
+    if (loadingCharId === spec.id) {
+      activateHeroEntry(entry);
+    }
+    return true;
+  }
+
+  function activateHeroEntry(entry) {
+    const drivenVeh = vehFleet.getActiveVehicle();
+    if (activeModel && activeModel !== entry.clone) {
+      activeDriver?.attach?.(null);
+      activeModel.removeFromParent();
+    }
+    activeModel = entry.clone;
+    activePose = entry.motion;
+    activeDriver = entry.rig;
+    if (drivenVeh && drivenVeh.cabin) {
+      activeDriver?.attach?.(drivenVeh);
+      activeDriver?.drive?.(drivenVeh, 0);
+    } else {
+      if (activeModel.parent !== group) group.add(activeModel);
+      activeModel.position.set(0, 0, 0);
+      activeModel.quaternion.identity();
+      activeModel.scale.setScalar(1);
+      activePose?.reset?.();
+    }
+    syncVisibility();
+  }
+
+  // Kick off preloading default hero C07 immediately in browser
+  if (typeof window !== 'undefined') {
+    setCharacterByIndex(currentCharIndex);
+  }
+
   function syncVisibility() {
-    group.visible = state.active;
-    avatar.group.visible = state.active && state.mode === 'foot';
-    roadster.visible = state.active && state.mode === 'car';
-    boat.visible = state.active && state.mode === 'boat';
+    const driving = vehFleet.isDriving() && !transfer;
+    group.visible = state.active && !driving;
+    footShadow.visible = state.active && !driving && state.grounded && !state.swimming;
   }
   syncVisibility();
 
-  /** 4-wheel terrain + bridge contact sampling for authentic pitch, roll, slope gravity & grip. */
-  function readCarContact(snap = false) {
-    const m = carVeh.motion;
-    const x = carVeh.root.position.x;
-    const z = carVeh.root.position.z;
-    const sy = Math.sin(carVeh.yaw);
-    const cy = Math.cos(carVeh.yaw);
-    const centre = get5kmSurfaceHeight(x, z);
-    const { E, N } = worldToMap5km(x, z);
-    const surf = sample5kmRoadSurface(E, N);
-    carVeh.surface = surf;
-    const [baseGrip, rolling] = tireMaterial('V05', surf);
-    const grip = Math.max(0.94, baseGrip);
-
-    let front = 0,
-      rear = 0,
-      across = 0,
-      nf = 0,
-      nr = 0,
-      track = 0;
-    for (const w of carVeh.runningGear.wheels) {
-      const p = w.position;
-      const wx = x + cy * p.x + sy * p.z;
-      const wz = z - sy * p.x + cy * p.z;
-      const h = get5kmSurfaceHeight(wx, wz);
-      const contact = THREE.MathUtils.clamp(h, centre - 0.52, centre + 0.52);
-      w.userData.contact = contact;
-      if (w.userData.isFront) {
-        front += contact;
-        nf++;
-      } else {
-        rear += contact;
-        nr++;
-      }
-      across += contact * Math.sign(p.x);
-      track += Math.abs(p.x);
-    }
-    m.frontGrip = grip;
-    m.rearGrip = grip;
-    m.rolling = rolling;
-    m.grade = THREE.MathUtils.clamp((front / nf - rear / nr) / WHEELBASE, -0.45, 0.45);
-    m.bank = THREE.MathUtils.clamp(across / track, -0.32, 0.32);
-    m.normal = 1 / Math.hypot(1, m.grade, m.bank);
-    m.ground = Math.max(centre - 0.04, front / nf - m.grade * WHEEL_AXLE_FRONT);
-    if (snap) {
-      m.height = m.ground;
-      m.heave = 0;
-      m.pitch = m.grade;
-      m.pitchRate = 0;
-      m.roll = m.bank;
-      m.rollRate = 0;
-      state.vy = 0;
-      state.airborne = false;
-    }
-  }
-
-  function seatRoadster() {
-    const m = carVeh.motion;
-    const sy = Math.sin(carVeh.yaw);
-    const cy = Math.cos(carVeh.yaw);
-    const pitch = THREE.MathUtils.clamp(m.pitch, m.grade - 0.085, m.grade + 0.085);
-    const roll = THREE.MathUtils.clamp(m.roll, m.bank - 0.11, m.bank + 0.11);
-    fwdVec.set(sy, pitch, cy).normalize();
-    rightVec.set(cy, roll, -sy).normalize();
-    surfNormal.crossVectors(fwdVec, rightVec).normalize();
-    rightVec.crossVectors(surfNormal, fwdVec).normalize();
-
-    roadster.position.set(carVeh.root.position.x, m.height, carVeh.root.position.z);
-    for (const w of carVeh.runningGear.wheels) {
-      const p = w.position;
-      const ext = (w.userData.contact - m.height - p.z * fwdVec.y - p.x * rightVec.y) / Math.max(0.4, surfNormal.y);
-      p.y = WHEEL_RADIUS + THREE.MathUtils.clamp(ext, -0.15, 0.13);
-    }
-    rotMat.makeBasis(rightVec, surfNormal, fwdVec);
-    roadster.quaternion.setFromRotationMatrix(rotMat);
-    roadsterKit.tailMat.color.setHex(carVeh.braking ? 0xff2819 : 0xaa241d);
-  }
-
-  function syncStateFromVehicle() {
-    if (state.mode === 'car') {
-      const m = carVeh.motion;
-      state.x = carVeh.root.position.x;
-      state.y = m.height;
-      state.z = carVeh.root.position.z;
-      state.yaw = carVeh.yaw;
-      state.speed = carVeh.speed;
-      state.steer = carVeh.steerAngle;
-      state.lateral = m.lateral;
-      state.yawRate = m.yawRate;
-      state.roadAngle = m.roadAngle;
-      state.braking = carVeh.braking;
-      state.gear = m.gear;
-      state.surface = carVeh.surface;
-    } else if (state.mode === 'boat') {
-      const m = boatVeh.motion;
-      state.x = boatVeh.root.position.x;
-      state.y = boatVeh.root.position.y;
-      state.z = boatVeh.root.position.z;
-      state.yaw = boatVeh.yaw;
-      state.speed = boatVeh.speed;
-      state.steer = boatVeh.steerAngle;
-      state.lateral = m.lateral;
-      state.yawRate = m.yawRate;
-      state.roadAngle = 0;
-      state.braking = boatVeh.braking;
-      state.surface = 'water';
-      state.airborne = false;
-    }
-  }
-
   function snapCamera(camera, controls) {
     if (!camera || !controls) return;
-    const isBoat = state.mode === 'boat';
-    const isCar = state.mode === 'car';
-    const dist = isBoat ? BOAT_SPEC.camDist : isCar ? ROADSTER_SPEC.camDist : 6.4;
-    const height = isBoat ? BOAT_SPEC.camHeight : isCar ? ROADSTER_SPEC.camHeight : 2.8;
-    const lookY = state.y + (isBoat ? 2.1 : isCar ? 1.45 : 1.7);
+    const veh = vehFleet.getActiveVehicle();
+    const isBoat = veh && veh.spec.kind === 'water';
+    const isCar = veh && veh.spec.kind === 'land';
+    const dist = isBoat ? veh.spec.camDist : isCar ? veh.spec.camDist : 4.6;
+    const height = isBoat ? veh.spec.camHeight : isCar ? veh.spec.camHeight : 2.15;
+    const lookY = state.y + (isBoat ? 2.1 : isCar ? 1.45 : 1.38);
     const sy = Math.sin(state.yaw);
     const cy = Math.cos(state.yaw);
     const cx = state.x - sy * dist;
     const cz = state.z - cy * dist;
-    const camGround = get5kmSurfaceHeight(cx, cz);
-    controls.target.set(state.x + sy * 1.2, lookY, state.z + cy * 1.2);
-    camera.position.set(cx, Math.max(camGround + 1.6, state.y + height), cz);
+    const camGround = col.ground(cx, cz, state.y + 8, 12);
+    controls.target.set(state.x + sy * (isCar ? 1.2 : 0.4), lookY, state.z + cy * (isCar ? 1.2 : 0.4));
+    camera.position.set(cx, Math.max(camGround + 1.2, state.y + height), cz);
     previousYaw = state.yaw;
     lookAhead = 0;
     manualTime = 0;
@@ -447,16 +261,51 @@ export function create5kmPlayController() {
     controls.update();
   }
 
-  /** Spawn or teleport the playable explorer to any 5 km map coordinate (E, N). */
+  function syncStateFromVehicle(v) {
+    const m = v.motion;
+    state.x = v.root.position.x;
+    state.y = v.root.position.y;
+    state.z = v.root.position.z;
+    state.yaw = v.yaw;
+    state.speed = v.speed;
+    state.steer = v.steerAngle;
+    state.lateral = m.lateral;
+    state.yawRate = m.yawRate;
+    state.roadAngle = m.roadAngle || 0;
+    state.braking = v.braking;
+    state.gear = m.gear || 1;
+    state.surface = v.surface;
+    state.grounded = !v.airborne && v.spec.kind === 'land';
+    state.swimming = false;
+    state.airborne = !!v.airborne;
+    state.mode = v.spec.kind === 'water' ? 'boat' : 'car';
+    state.vehicleName = v.name;
+    state.vehicleType = v.type;
+    state.condition = Math.round(v.condition);
+    state.fuel = Math.round(v.fuel);
+    state.lowRange = !!v.lowRange;
+    state.awd = !!v.awd;
+    state.diffLock = !!v.diffLock;
+    state.pitchDeg = Math.round(THREE.MathUtils.radToDeg(m.pitch || 0));
+    state.rollDeg = Math.round(THREE.MathUtils.radToDeg(m.roll || 0));
+    state.animState = 'sit_drive';
+  }
+
+  /** Spawn or teleport the playable explorer/vehicle to any 5 km map coordinate (E, N) safely. */
   function teleportToEN(E, N, forceMode = null) {
     const clampedE = THREE.MathUtils.clamp(E, 40, WORLD_5KM - 40);
     const clampedN = THREE.MathUtils.clamp(N, 40, WORLD_5KM - 40);
     const w = map5kmToWorld(clampedE, clampedN);
-    const surfY = get5kmSurfaceHeight(w.x, w.z);
-    const rawY = getRawTerrainHeight5km(w.x, w.z);
 
-    state.x = w.x;
-    state.z = w.z;
+    // Cancel any active transfer or detach old vehicle cleanly
+    transfer = null;
+    if (vehFleet.isDriving()) {
+      activeDriver?.attach?.(null);
+      vehFleet.exitVehicle();
+    }
+
+    const wantMode = forceMode || (col.waterDepth(w.x, w.z) > 0.7 ? 'boat' : state.mode === 'boat' ? 'car' : state.mode);
+
     state.speed = 0;
     state.vy = 0;
     state.lateral = 0;
@@ -466,269 +315,370 @@ export function create5kmPlayController() {
     state.braking = false;
     state.airborne = false;
     state.cruise = false;
+    velocity.set(0, 0, 0);
 
-    if (forceMode) {
-      state.mode = forceMode;
-    } else if (surfY < 0.3 && rawY < -0.3) {
-      state.mode = 'boat';
-    } else if (state.mode === 'boat' && surfY >= 1.0) {
-      state.mode = 'car';
+    if (wantMode === 'boat') {
+      const boat = vehFleet.summonNear(w.x, w.z, state.yaw, true);
+      if (boat) {
+        if (boat.cabin) activeDriver?.attach?.(boat);
+        syncStateFromVehicle(boat);
+        needsCameraSnap = true;
+        syncVisibility();
+        return true;
+      }
+      // Fallback to dry on-foot if no water nearby (Audit #3: NEVER spawn boat underground!)
+    } else if (wantMode === 'car') {
+      const car = vehFleet.summonNear(w.x, w.z, state.yaw, false);
+      if (car) {
+        if (car.cabin) activeDriver?.attach?.(car);
+        syncStateFromVehicle(car);
+        needsCameraSnap = true;
+        syncVisibility();
+        return true;
+      }
+      // Fallback to dry on-foot if over deep ocean (Audit #4: NEVER spawn car underwater!)
     }
-    state.y = state.mode === 'boat' ? 0 : Math.max(0.2, surfY);
 
-    carVeh.root.position.set(state.x, state.y, state.z);
-    carVeh.yaw = state.yaw;
-    resetCar5km();
-    readCarContact(true);
-    seatRoadster();
-
-    boatVeh.root.position.set(state.x, -0.05, state.z);
-    boatVeh.yaw = state.yaw;
-    resetDynamics(boatVeh);
-    boat.rotation.set(0, state.yaw, 0, 'YXZ');
-
-    avatar.group.position.set(state.x, state.y, state.z);
-    avatar.group.rotation.set(0, state.yaw, 0);
-
+    // On-foot spawn (supports dry ground OR graceful swimming if placed in sea)
+    const land = col.safe(w.x, w.z, 260, null, 0.45);
+    if (land) {
+      state.x = land.x;
+      state.y = land.y;
+      state.z = land.z;
+      state.swimming = false;
+      state.grounded = true;
+    } else if (col.waterDepth(w.x, w.z) > 0.5) {
+      state.x = w.x;
+      state.y = -0.95;
+      state.z = w.z;
+      state.swimming = true;
+      state.grounded = false;
+    } else {
+      const nearby = col.findSafeLandNear(w.x, w.z, 35) || { x: w.x, y: Math.max(0.4, col.ground(w.x, w.z, 260, 4)), z: w.z };
+      state.x = nearby.x;
+      state.y = nearby.y;
+      state.z = nearby.z;
+      state.swimming = false;
+      state.grounded = true;
+    }
+    state.mode = 'foot';
+    state.vehicleName = '';
+    state.vehicleType = '';
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.y = state.yaw;
+    activePose?.reset?.();
     previousYaw = state.yaw;
     needsCameraSnap = true;
     syncVisibility();
+    return true;
   }
 
-  function enterPlay(E, N, mode = 'car', yaw = null) {
+  function enterPlay(E, N, mode = 'foot', yaw = null) {
     state.active = true;
     if (typeof yaw === 'number' && Number.isFinite(yaw)) state.yaw = yaw;
     teleportToEN(E, N, mode);
+    vehFleet.preloadNear(state.x, state.z);
   }
 
   function exitPlay() {
     state.active = false;
     state.speed = 0;
     state.cruise = false;
-    resetCar5km();
-    resetDynamics(boatVeh);
+    transfer = null;
+    if (vehFleet.isDriving()) {
+      activeDriver?.attach?.(null);
+      vehFleet.exitVehicle();
+    }
     syncVisibility();
   }
 
-  /** Toggle between on-foot and driving (or boating when at the coast/water). */
+  /** Enter nearest vehicle (with smooth door/seat animation) or exit current vehicle safely. */
   function toggleVehicle() {
-    if (!state.active) return state.mode;
-    const rawY = getRawTerrainHeight5km(state.x, state.z);
-    const surfY = get5kmSurfaceHeight(state.x, state.z);
-    const nextMode = state.mode === 'foot' ? (surfY < 1.2 && rawY < 0.5 ? 'boat' : 'car') : 'foot';
-    const { E, N } = worldToMap5km(state.x, state.z);
-    teleportToEN(E, N, nextMode);
+    if (!state.active || transfer) return state.mode;
+
+    if (vehFleet.isDriving()) {
+      const v = vehFleet.getActiveVehicle();
+      const exitInfo = vehFleet.exitVehicle();
+      if (!exitInfo) return state.mode;
+      activeDriver?.attach?.(null);
+      state.mode = 'foot';
+      state.x = exitInfo.x;
+      state.y = exitInfo.y;
+      state.z = exitInfo.z;
+      state.yaw = exitInfo.yaw;
+      state.swimming = !!exitInfo.water;
+      state.grounded = !state.swimming;
+      state.speed = 0;
+      state.cruise = false;
+      state.vehicleName = '';
+      state.vehicleType = '';
+      group.position.set(state.x, state.y, state.z);
+      group.rotation.y = state.yaw;
+      activePose?.reset?.();
+      syncVisibility();
+      return 'foot';
+    }
+
+    // On foot -> find nearby parked vehicle first, else summon safely if on road/water
+    const near = vehFleet.findNearestVehicle(group.position, 8.5);
+    if (near) {
+      vehFleet.enterVehicle(near);
+      if (near.cabin) {
+        const localStart = near.root.worldToLocal(group.position.clone());
+        const side = localStart.x < 0 ? -1 : 1;
+        const door = near.cabin.doorFor?.(side) || null;
+        activeDriver?.attach?.(near);
+        transfer = {
+          vehicle: near,
+          t: 0,
+          duration: 0.72,
+          start: localStart,
+          side,
+          door,
+          rotation: near.root.quaternion.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw)),
+        };
+      }
+      syncStateFromVehicle(near);
+      syncVisibility();
+      return state.mode;
+    }
+
+    // No nearby vehicle -> summon a land vehicle (or boat if currently swimming in deep water!)
+    const preferBoat = state.swimming || col.waterDepth(state.x, state.z) > 0.7;
+    const summoned = vehFleet.summonNear(state.x, state.z, state.yaw, preferBoat);
+    if (summoned) {
+      if (summoned.cabin) activeDriver?.attach?.(summoned);
+      syncStateFromVehicle(summoned);
+      needsCameraSnap = true;
+      syncVisibility();
+    }
     return state.mode;
   }
 
-  /** Run a single 120 Hz fixed physics substep for the Coastal Roadster. */
-  function stepCarFixed(input) {
-    const m = carVeh.motion;
-    const prevSpeed = carVeh.speed;
-    const prevLat = m.lateral;
-    readCarContact(false);
-    roadStep(carVeh, input);
-
-    // Active torque-vectoring & rear-steer assist for crisp open-world turn-in & instant centering.
-    // Respects the sports-tire grip ceiling (~1.20 g) and releases during handbrake slides (X).
-    if (!input.parking && Math.abs(carVeh.speed) > 0.35) {
-      const u = carVeh.speed;
-      const spd = Math.abs(u);
-      const maxLatG = 11.8 * Math.min(1.0, m.frontGrip);
-      const kinYaw = (u * Math.tan(m.roadAngle) * 1.15) / WHEELBASE;
-      const gripCapYaw = Math.min(2.55, maxLatG / Math.max(2.1, spd));
-      const desiredYaw = THREE.MathUtils.clamp(kinYaw, -gripCapYaw, gripCapYaw);
-      const rate = input.steer === 0 ? 20 : 15;
-      m.yawRate = THREE.MathUtils.damp(m.yawRate, desiredYaw, rate, STEP);
-      // Keep lateral velocity coherent with yaw so cornering roll & slip feel crisp without mushy understeer
-      const targetLat = THREE.MathUtils.clamp(m.lateral, -spd * 0.26, spd * 0.26);
-      m.lateral = THREE.MathUtils.damp(m.lateral, targetLat, 8, STEP);
-      m.ay = THREE.MathUtils.damp(m.ay, u * m.yawRate, 16, STEP);
-    }
-
-    const angle = m.yawRate * STEP;
-    const midYaw = carVeh.yaw + angle * 0.5;
-    const travel = (prevSpeed + carVeh.speed) * 0.5 * STEP;
-    const latTravel = (prevLat + m.lateral) * 0.5 * STEP;
-    const sx = Math.sin(midYaw);
-    const cz = Math.cos(midYaw);
-    const dx = travel * sx + latTravel * cz;
-    const dz = travel * cz - latTravel * sx;
-
-    const lim = HALF_5KM - 25;
-    const nx = THREE.MathUtils.clamp(carVeh.root.position.x + dx, -lim, lim);
-    const nz = THREE.MathUtils.clamp(carVeh.root.position.z + dz, -lim, lim);
-    const nextSurf = get5kmSurfaceHeight(nx, nz);
-
-    carVeh.yaw += angle;
-    if (nextSurf >= MIN_LAND_Y) {
-      carVeh.root.position.x = nx;
-      carVeh.root.position.z = nz;
-    } else {
-      // Smooth shoreline sliding instead of jarring bounce-back
-      const sxOnly = get5kmSurfaceHeight(nx, carVeh.root.position.z);
-      const szOnly = get5kmSurfaceHeight(carVeh.root.position.x, nz);
-      if (sxOnly >= MIN_LAND_Y) {
-        carVeh.root.position.x = nx;
-        carVeh.speed *= 0.94;
-      } else if (szOnly >= MIN_LAND_Y) {
-        carVeh.root.position.z = nz;
-        carVeh.speed *= 0.94;
-      } else {
-        carVeh.speed *= 0.65;
-      }
-      m.lateral *= 0.6;
-    }
-
-    // Re-read ground at new position for sprung body + hill-crest airtime
-    readCarContact(false);
-    if (!state.airborne && m.height - m.ground > 0.24 && Math.abs(carVeh.speed) > 9) {
-      state.airborne = true;
-      state.vy = m.heave + carVeh.speed * Math.max(0, m.grade);
-    }
-    if (state.airborne) {
-      state.vy -= 9.81 * STEP;
-      m.height += state.vy * STEP;
-      if (m.height <= m.ground) {
-        m.height = m.ground;
-        m.heave = Math.max(-2.5, state.vy * 0.35);
-        state.vy = 0;
-        state.airborne = false;
-      }
-    } else {
-      suspensionStep(m, m.ground);
-    }
-    carVeh.runningGear.advance(travel, m.roadAngle);
+  function triggerGreet() {
+    greetTimer = 1.6;
   }
 
-  /** Run a single 120 Hz fixed physics substep for the Coastal Launch. */
-  function stepBoatFixed(input) {
-    const m = boatVeh.motion;
-    const prevSpeed = boatVeh.speed;
-    const prevLat = m.lateral;
-    waterStep(boatVeh, input);
-    // Crisper open-ocean helm authority for 5 km coastal sailing
-    if (Math.abs(boatVeh.speed) > 0.3) {
-      const targetBoatYaw = (boatVeh.steerAngle * boatVeh.speed) / (5.2 + 0.55 * Math.abs(boatVeh.speed));
-      m.yawRate = THREE.MathUtils.damp(m.yawRate, targetBoatYaw, 5.5, STEP);
-    }
-
-    const angle = m.yawRate * STEP;
-    const midYaw = boatVeh.yaw + angle * 0.5;
-    const travel = (prevSpeed + boatVeh.speed) * 0.5 * STEP;
-    const latTravel = (prevLat + m.lateral) * 0.5 * STEP;
-    const sx = Math.sin(midYaw);
-    const cz = Math.cos(midYaw);
-    const dx = travel * sx + latTravel * cz;
-    const dz = travel * cz - latTravel * sx;
-
-    const lim = HALF_5KM - 25;
-    const nx = THREE.MathUtils.clamp(boatVeh.root.position.x + dx, -lim, lim);
-    const nz = THREE.MathUtils.clamp(boatVeh.root.position.z + dz, -lim, lim);
-    boatVeh.yaw += angle;
-
-    if (getRawTerrainHeight5km(nx, nz) <= 0.12) {
-      boatVeh.root.position.x = nx;
-      boatVeh.root.position.z = nz;
-    } else {
-      if (getRawTerrainHeight5km(nx, boatVeh.root.position.z) <= 0.12) {
-        boatVeh.root.position.x = nx;
-        boatVeh.speed *= 0.92;
-      } else if (getRawTerrainHeight5km(boatVeh.root.position.x, nz) <= 0.12) {
-        boatVeh.root.position.z = nz;
-        boatVeh.speed *= 0.92;
-      } else {
-        boatVeh.speed *= 0.6;
-      }
-    }
-  }
-
-  /**
-   * Step playable explorer / 120 Hz vehicle physics and update low-lag chase camera.
-   * @param {number} dt Frame delta (s)
-   * @param {{ forward?:boolean, back?:boolean, left?:boolean, right?:boolean, sprint?:boolean, jump?:boolean, handbrake?:boolean }} keys
-   * @param {number} elapsed
-   * @param {THREE.Camera|null} camera
-   * @param {object|null} controls
-   */
-  function update(dt, keys = {}, elapsed = 0, camera = null, controls = null) {
+  function update(dt, keys = {}, elapsed = 0, camera = null, controls = null, sunHour = 10.5) {
     if (!state.active) return;
     ensureOrbitListeners(controls);
     const h = Math.min(Math.max(dt, 0), 0.1);
+    greetTimer = Math.max(0, greetTimer - h);
+
+    // Handle animated seat-in boarding transfer
+    if (transfer) {
+      transfer.t += h / transfer.duration;
+      const u = Math.min(1, transfer.t);
+      const doorOpen = Math.sin(Math.PI * THREE.MathUtils.smoothstep(u, 0.05, 0.92));
+      transfer.door?.open?.(doorOpen);
+      activeDriver?.drive?.(transfer.vehicle, h, { t: u, side: transfer.side, start: transfer.start, rotation: transfer.rotation });
+      if (u >= 1) {
+        transfer.door?.open?.(0);
+        transfer = null;
+        syncVisibility();
+      }
+    }
 
     const forward = !!keys.forward;
     const back = !!keys.back;
+    const left = !!keys.left;
+    const rightIn = !!keys.right;
     const throttleIn = (forward ? 1 : 0) - (back ? 1 : 0);
-    const steerIn = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+    const steerIn = (left ? 1 : 0) - (rightIn ? 1 : 0);
 
     if (back || keys.jump || keys.handbrake) state.cruise = false;
 
-    inputScratch.direction = throttleIn;
-    inputScratch.steer = steerIn;
-    inputScratch.brake = !!keys.jump || (forward && back);
-    inputScratch.full = !!keys.sprint;
-    inputScratch.cruise = !!state.cruise;
-    inputScratch.parking = !!keys.handbrake;
+    const drivenVeh = vehFleet.getActiveVehicle();
 
-    if (state.mode === 'car') {
-      const m = carVeh.motion;
-      m.remainder += h;
-      while (m.remainder + 1e-10 >= STEP) {
-        stepCarFixed(inputScratch);
-        m.remainder -= STEP;
+    if (drivenVeh) {
+      inputScratch.direction = transfer ? 0 : throttleIn;
+      inputScratch.steer = transfer ? 0 : steerIn;
+      inputScratch.brake = transfer ? true : (!!keys.jump || (forward && back));
+      inputScratch.full = !!keys.sprint;
+      inputScratch.cruise = !transfer && !!state.cruise;
+      inputScratch.parking = !!keys.handbrake;
+
+      vehFleet.update(h, inputScratch, elapsed, drivenVeh.root.position, null, sunHour);
+      if (!transfer && drivenVeh.cabin) {
+        if (activeModel && activeModel.parent !== drivenVeh.root) {
+          activeDriver?.attach?.(drivenVeh);
+        }
+        activeDriver?.drive?.(drivenVeh, h, null);
       }
-      seatRoadster();
-      syncStateFromVehicle();
-    } else if (state.mode === 'boat') {
-      const m = boatVeh.motion;
-      m.remainder += h;
-      while (m.remainder + 1e-10 >= STEP) {
-        stepBoatFixed(inputScratch);
-        m.remainder -= STEP;
-      }
-      const wave = elapsed * 1.8;
-      const plane = THREE.MathUtils.smoothstep(Math.abs(boatVeh.speed), 1, 15);
-      boat.position.set(
-        boatVeh.root.position.x,
-        -0.12 + Math.sin(wave) * 0.1 + 0.18 * plane,
-        boatVeh.root.position.z,
-      );
-      boat.rotation.set(
-        THREE.MathUtils.damp(boat.rotation.x, -plane * 0.05 - m.ax * 0.012 + 0.018 * Math.cos(wave), 5, h),
-        boatVeh.yaw,
-        THREE.MathUtils.damp(boat.rotation.z, THREE.MathUtils.clamp(m.ay * 0.022, -0.15, 0.15) + 0.024 * Math.sin(wave * 0.73), 4, h),
-        'YXZ',
-      );
-      syncStateFromVehicle();
+      syncStateFromVehicle(drivenVeh);
     } else {
-      // On-foot walking & sprinting across all 12 districts
-      const stepH = Math.min(h, 0.05);
-      state.yaw += steerIn * 2.6 * stepH;
-      const targetSpd = throttleIn * (keys.sprint ? 10.5 : 5.8);
-      state.speed += (targetSpd - state.speed) * Math.min(1, stepH * 10);
-      const nx = THREE.MathUtils.clamp(state.x + Math.sin(state.yaw) * state.speed * stepH, -HALF_5KM + 20, HALF_5KM - 20);
-      const nz = THREE.MathUtils.clamp(state.z + Math.cos(state.yaw) * state.speed * stepH, -HALF_5KM + 20, HALF_5KM - 20);
-      const groundY = Math.max(0.2, get5kmSurfaceHeight(nx, nz));
-      if (get5kmSurfaceHeight(nx, nz) >= -0.3) {
-        state.x = nx;
-        state.z = nz;
+      // Update nearby parked vehicles & markers
+      vehFleet.update(h, inputScratch, elapsed, group.position, group.position, sunHour);
+
+      // Fixed-step on-foot locomotion (100% consistent speed across any FPS — Audit #20!)
+      const subSteps = Math.max(1, Math.ceil(h / (1 / 60)));
+      const subDt = h / subSteps;
+      const prevX = state.x;
+      const prevZ = state.z;
+      let lastTurnRate = 0;
+      let lastAngleDiff = 0;
+
+      const strafeMode = !!keys.strafe && !state.swimming;
+      const slowWalk = !!keys.slow;
+      const sprinting = !!keys.sprint;
+      if (sprinting && (forward || back || left || rightIn)) sprintHold = Math.min(2.5, sprintHold + h);
+      else sprintHold = Math.max(0, sprintHold - h * 2.2);
+
+      // Camera-relative movement direction when camera is present; character-relative in headless tests
+      if (camera) {
+        camera.getWorldDirection(fwd);
+        fwd.y = 0;
+        if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+        fwd.normalize();
+        right.crossVectors(fwd, THREE.Object3D.DEFAULT_UP).normalize();
+      } else {
+        fwd.set(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        right.set(-Math.cos(state.yaw), 0, Math.sin(state.yaw));
       }
-      if (keys.jump && state.y <= groundY + 0.08) state.vy = 7.4;
-      state.vy -= 19.6 * stepH;
-      state.y += state.vy * stepH;
-      if (state.y <= groundY) {
-        state.y = groundY;
-        state.vy = 0;
+
+      const fwdEff = throttleIn !== 0 ? throttleIn : state.cruise ? 1 : 0;
+      const sideEff = (rightIn ? 1 : 0) - (left ? 1 : 0);
+
+      for (let s = 0; s < subSteps; s++) {
+        waterTime += subDt;
+        landingStun = Math.max(0, landingStun - subDt);
+
+        wish.set(0, 0, 0);
+        if (camera) {
+          wish.addScaledVector(fwd, fwdEff);
+          wish.addScaledVector(right, sideEff);
+        } else {
+          // Headless node fallback (left/right rotate character cleanly)
+          state.yaw += steerIn * 2.6 * subDt;
+          wish.set(Math.sin(state.yaw) * fwdEff, 0, Math.cos(state.yaw) * fwdEff);
+        }
+        const hasInput = wish.lengthSq() > 1e-4;
+        if (hasInput) wish.normalize();
+
+        const heading = strafeMode ? Math.atan2(fwd.x, fwd.z) : hasInput ? Math.atan2(wish.x, wish.z) : state.yaw;
+        const angDiff = camera ? shortestAngle(state.yaw, heading) : steerIn * 0.4;
+        lastAngleDiff = angDiff;
+        lastTurnRate = camera ? (hasInput ? THREE.MathUtils.clamp(angDiff * 12, -10.5, 10.5) : 0) : steerIn * 2.6;
+        if (camera) state.yaw += lastTurnRate * subDt;
+
+        const align = state.grounded ? THREE.MathUtils.smoothstep(Math.cos(angDiff), -0.7, 0.85) : 1;
+        const topRun = THREE.MathUtils.lerp(RUN_SPEED, SPRINT_SPEED, THREE.MathUtils.smoothstep(sprintHold, 0.7, 2.0));
+        const effortSpd = state.swimming
+          ? (sprinting ? SWIM_SPRINT_SPEED : SWIM_SPEED)
+          : strafeMode
+            ? STRAFE_SPEED
+            : sprinting
+              ? topRun
+              : slowWalk
+                ? SLOW_WALK_SPEED
+                : WALK_SPEED;
+
+        const targetSpd = hasInput ? effortSpd * (strafeMode ? 1 : align) * (1 - landingStun * 2.0) : 0;
+        const accelRate = state.swimming ? 4.8 : state.grounded ? (hasInput && align > 0.5 ? 9.5 : 15.5) : 2.6;
+        velocity.lerp(wish.multiplyScalar(targetSpd), 1 - Math.exp(-accelRate * subDt));
+        const horizSpd = Math.hypot(velocity.x, velocity.z);
+
+        if (horizSpd > 0.02) {
+          const lim = HALF_5KM - 20;
+          const tryStep = (mx, mz) => {
+            const nx = THREE.MathUtils.clamp(state.x + mx, -lim, lim);
+            const nz = THREE.MathUtils.clamp(state.z + mz, -lim, lim);
+            const nextG = col.ground(nx, nz, state.y + STEP_UP_MAX, STEP_UP_MAX + 0.35);
+            if (!state.swimming && nextG - state.y > STEP_UP_MAX) return false;
+            const res = col.resolveCircle(nx, state.y, nz, PLAYER_RADIUS, group, true);
+            if (res.hit && Math.hypot(res.x - state.x, res.z - state.z) < 0.001) return false;
+            state.x = res.x;
+            state.z = res.z;
+            return true;
+          };
+          if (!tryStep(velocity.x * subDt, velocity.z * subDt)) {
+            if (!tryStep(velocity.x * subDt, 0)) tryStep(0, velocity.z * subDt);
+          }
+        }
+
+        // Jump, gravity, landing compression & seamless swimming transition (Audit #5!)
+        if (state.grounded) coyoteTimer = 0.12;
+        else coyoteTimer = Math.max(0, coyoteTimer - subDt);
+
+        if (keys.jump && !state.swimming && coyoteTimer > 0) {
+          jumpQueued = 0.14;
+        }
+        if (jumpQueued > 0 && !state.swimming && coyoteTimer > 0) {
+          state.vy = JUMP_VELOCITY;
+          state.grounded = false;
+          coyoteTimer = 0;
+          jumpQueued = 0;
+        }
+        jumpQueued = Math.max(0, jumpQueued - subDt);
+
+        const groundY = col.ground(state.x, state.z, state.y + 0.6, 1.2);
+        const wd = col.waterDepth(state.x, state.z);
+        const floatY = -0.96 + Math.sin(waterTime * 3.4) * 0.04;
+        const rawY = getRawTerrainHeight5km(state.x, state.z);
+        state.swimming = rawY < -0.95 && groundY < -0.5 && state.y <= floatY + 0.18;
+
+        if (state.swimming) {
+          state.grounded = false;
+          state.vy = 0;
+          state.y = THREE.MathUtils.lerp(state.y, floatY, Math.min(1, subDt * 12));
+          jumpQueued = coyoteTimer = 0;
+        } else if (!state.grounded) {
+          state.vy += GRAVITY * subDt;
+          state.y += state.vy * subDt;
+          if (state.y <= groundY) {
+            if (state.vy < -7.5) landingStun = Math.min(0.3, (-state.vy - 7.5) * 0.032);
+            state.y = groundY;
+            state.vy = 0;
+            state.grounded = true;
+          }
+        } else {
+          const drop = state.y - groundY;
+          if (drop > 0.65) {
+            state.grounded = false;
+          } else {
+            state.y = THREE.MathUtils.lerp(state.y, groundY, Math.min(1, subDt * 22));
+          }
+        }
+        state.surface = wd > 0.15 ? 'water' : col.surface(state.x, state.z);
       }
-      state.stride += Math.abs(state.speed) * stepH * 2.2;
-      avatar.group.position.set(state.x, state.y, state.z);
-      avatar.group.rotation.set(0, state.yaw, 0);
-      const swing = Math.sin(state.stride) * Math.min(0.65, Math.abs(state.speed) * 0.12);
-      avatar.legL.rotation.x = swing;
-      avatar.legR.rotation.x = -swing;
+
+      // Compute TRUE horizontal displacement speed so walking into a wall stops the gait cycle!
+      const actualSpeed = h > 1e-4 ? Math.hypot(state.x - prevX, state.z - prevZ) / h : 0;
+      state.speed = actualSpeed;
+      state.airborne = !state.grounded && !state.swimming;
+      if (state.grounded && actualSpeed < 0.015) velocity.set(0, 0, 0);
+
+      group.position.set(state.x, state.y, state.z);
+      group.rotation.y = state.yaw;
+
+      const c = Math.cos(state.yaw);
+      const s = Math.sin(state.yaw);
+      const footSurface = (side, along) =>
+        col.ground(state.x + c * side + s * along, state.z - s * side + c * along, state.y + 0.35, 0.55) - state.y;
+
+      activePose?.(
+        h,
+        actualSpeed,
+        state.grounded,
+        state.vy,
+        lastTurnRate,
+        THREE.MathUtils.clamp(lastAngleDiff * 0.5, -0.75, 0.75),
+        footSurface,
+        0,
+        {
+          swimming: state.swimming,
+          strafe: strafeMode ? sideEff : 0,
+          back: strafeMode && fwdEff < 0,
+          greet: greetTimer > 0 ? 1 : 0,
+        },
+      );
+      state.animState = activePose?.stateName || (actualSpeed > 0.1 ? 'walk' : 'idle');
+
+      footShadow.visible = state.grounded && !state.swimming;
+      footShadow.position.y = Math.max(0.015, col.ground(state.x, state.z, state.y + 0.4, 0.8) - state.y + 0.02);
     }
 
-    // Crisp low-lag chase camera (< 1° turn lag, ported from src/vehicles.js)
+    // Rock-solid, collision-avoiding third-person camera (on-foot + driving + boating)
     if (camera && controls) {
       if (needsCameraSnap) {
         snapCamera(camera, controls);
@@ -738,31 +688,47 @@ export function create5kmPlayController() {
         manualTime = Math.max(0, manualTime - h);
         const isCar = state.mode === 'car';
         const isBoat = state.mode === 'boat';
-        const spec = isBoat ? BOAT_SPEC : ROADSTER_SPEC;
-        const dirSign = state.speed < 0 ? -1 : 1;
-        const moving = Math.abs(state.speed) > 0.45 || !isCar;
-        const follow = !orbiting && manualTime <= 0 && (moving || Math.abs(state.yaw - previousYaw) > 1e-4);
-        const fast = THREE.MathUtils.smoothstep(Math.abs(state.speed), 1, spec.maxSpeed);
+        const spec = drivenVeh ? drivenVeh.spec : null;
+        const dirSign = state.speed < -0.5 ? -1 : 1;
 
-        lookAhead = THREE.MathUtils.damp(lookAhead, follow && (isCar || isBoat) ? fast * 1.4 * dirSign : 0, 8, h);
+        // Dynamic speed-based FOV for exhilarating driving feel
+        const targetFov =
+          isCar || isBoat
+            ? 56 + THREE.MathUtils.smoothstep(Math.abs(state.speed), 5, 36) * 8.5
+            : 54 + THREE.MathUtils.smoothstep(state.speed, 2.5, 6.5) * 3.5;
+        if (Math.abs(camera.fov - targetFov) > 0.05) {
+          camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6, h);
+          camera.updateProjectionMatrix();
+        }
+
+        const moving = Math.abs(state.speed) > 0.35;
+        const follow = !orbiting && manualTime <= 0 && (isCar || isBoat ? (moving || Math.abs(state.yaw - previousYaw) > 1e-4) : moving);
+        const fast = spec ? THREE.MathUtils.smoothstep(Math.abs(state.speed), 1, spec.maxSpeed) : 0;
+
+        lookAhead = THREE.MathUtils.damp(lookAhead, follow && (isCar || isBoat) ? fast * 1.5 * dirSign : 0, 8, h);
         chaseArm.subVectors(camera.position, controls.target);
 
-        const targetY = state.y + (isBoat ? 2.1 : isCar ? 1.45 : 1.7);
-        controls.target.set(
+        const targetY = state.y + (isBoat ? 2.15 : isCar ? 1.48 : 1.4);
+        camTargetTmp.set(
           state.x + Math.sin(state.yaw) * lookAhead,
           THREE.MathUtils.damp(controls.target.y, targetY, 12, h),
           state.z + Math.cos(state.yaw) * lookAhead,
         );
+        controls.target.copy(camTargetTmp);
 
         if (follow) {
+          const desiredYaw = isCar && dirSign < 0 ? state.yaw + Math.PI : state.yaw;
           const turn = state.yaw - previousYaw;
-          const carry = THREE.MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.88, -2.5 * h, 2.5 * h);
+          const carry = (isCar || isBoat)
+            ? THREE.MathUtils.clamp(Math.atan2(Math.sin(turn), Math.cos(turn)) * 0.88, -2.8 * h, 2.8 * h)
+            : 0;
           const current = Math.atan2(-chaseArm.x, -chaseArm.z);
-          const error = state.yaw - current - carry;
-          const correction = Math.atan2(Math.sin(error), Math.cos(error)) * (1 - Math.exp(-8.5 * h));
-          const heading = current + THREE.MathUtils.clamp(carry + correction, -4.2 * h, 4.2 * h);
-          const desiredDist = isBoat ? spec.camDist + fast * 1.5 : isCar ? spec.camDist + fast * 1.45 : 6.4;
-          const desiredHeight = isBoat ? spec.camHeight - 0.9 + fast * 0.3 : isCar ? spec.camHeight - 0.9 + fast * 0.35 : 2.3;
+          const error = desiredYaw - current - carry;
+          const recenterRate = isCar || isBoat ? 8.5 : 2.8;
+          const correction = Math.atan2(Math.sin(error), Math.cos(error)) * (1 - Math.exp(-recenterRate * h));
+          const heading = current + THREE.MathUtils.clamp(carry + correction, -4.4 * h, 4.4 * h);
+          const desiredDist = isBoat ? spec.camDist + fast * 1.5 : isCar ? spec.camDist + fast * 1.45 : 4.65;
+          const desiredHeight = isBoat ? spec.camHeight - 0.85 + fast * 0.3 : isCar ? spec.camHeight - 0.85 + fast * 0.35 : 1.25;
           const length = THREE.MathUtils.damp(Math.hypot(chaseArm.x, chaseArm.z), desiredDist, 6, h);
           chaseArm.set(
             -Math.sin(heading) * length,
@@ -771,9 +737,13 @@ export function create5kmPlayController() {
           );
         }
         previousYaw = state.yaw;
-        camera.position.copy(controls.target).add(chaseArm);
-        const camGround = get5kmSurfaceHeight(camera.position.x, camera.position.z);
-        if (camera.position.y < camGround + 1.5) camera.position.y = camGround + 1.5;
+
+        // Obstruction avoidance: pull camera cleanly forward of buildings & keep above terrain!
+        camDesiredTmp.copy(controls.target).add(chaseArm);
+        const clearFrac = col.cameraClearance(controls.target, camDesiredTmp);
+        camera.position.copy(controls.target).addScaledVector(chaseArm, clearFrac);
+        const camGround = col.ground(camera.position.x, camera.position.z, camera.position.y + 4, 8);
+        if (camera.position.y < camGround + 0.9) camera.position.y = camGround + 0.9;
       }
     }
   }
@@ -781,13 +751,20 @@ export function create5kmPlayController() {
   return {
     group,
     state,
+    fleet: vehFleet,
+    collision: col,
     enterPlay,
     exitPlay,
     toggleVehicle,
     teleportToEN,
     snapCamera,
+    triggerGreet,
+    setCharacterByIndex,
+    nextCharacter: () => setCharacterByIndex(currentCharIndex + 1),
+    prevCharacter: () => setCharacterByIndex(currentCharIndex - 1),
     toggleCruise: () => (state.cruise = !state.cruise),
-    getCarPhysics: () => carVeh,
+    getCarPhysics: () => vehFleet.getActiveVehicle() || vehFleet.vehicles.find((v) => v.spec.kind === 'land'),
+    getActiveModel: () => activeModel,
     update,
   };
 }

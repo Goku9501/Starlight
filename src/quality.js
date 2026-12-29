@@ -3,6 +3,7 @@ export const profiles = {
   low: { ratio: 0.9, pixels: 780000, shadow: 512, range: 0.55, detail: 0.62, effects: 0.3 },
   medium: { ratio: 1.2, pixels: 1450000, shadow: 1024, range: 0.78, detail: 0.82, effects: 0.65 },
   high: { ratio: 1.5, pixels: 2200000, shadow: 2048, range: 1, detail: 1, effects: 1 },
+  ultra: { ratio: 2.0, pixels: 3686400, shadow: 4096, range: 1.25, detail: 1.2, effects: 1.25 },
 };
 export const graphics = { ...profiles.high };
 export function pixelRatio(dpr, width, height, capture, scale) {
