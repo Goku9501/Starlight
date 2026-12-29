@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "districtId": "D11_solar_basin",
+  "name": "Solar Basin Energy Park",
+  "anchorKm": [1.3, 3.8],
+  "centerEN": [1340, 3810],
+  "boundsEN": { "minE": 860, "maxE": 2050, "minN": 3400, "maxN": 4340 },
+  "palette": {
+    "concreteWhite": "#ece7dc",
+    "solarGold": "#fff1a8",
+    "solarCore": "#ffffff",
+    "pvBlue": "#1a4d7a",
+    "pvFrame": "#b8c2cc",
+    "mirrorSilver": "#dce9f2",
+    "steelGrey": "#58626b",
+    "darkIron": "#2e353d",
+    "gridTeal": "#247d88",
+    "safetyAmber": "#f2a93b",
+    "gravelPad": "#c8b99c"
+  },
+  "receiverTower": {
+    "id": "helios_solar_tower",
+    "E": 1565,
+    "N": 3945,
+    "height": 66,
+    "baseRadius": 7.5,
+    "topRadius": 4.2,
+    "saltTanks": [
+      { "E": 1538, "N": 3918, "r": 8.0, "h": 11.0, "color": "concreteWhite" },
+      { "E": 1592, "N": 3918, "r": 8.0, "h": 11.0, "color": "gridTeal" }
+    ]
+  },
+  "heliostatRings": [
+    { "radius": 58, "count": 16 },
+    { "radius": 92, "count": 22 },
+    { "radius": 126, "count": 28 },
+    { "radius": 160, "count": 32 }
+  ],
+  "pvFields": [
+    { "id": "pv_sw_west", "minE": 935, "maxE": 1115, "minN": 3610, "maxN": 3790, "cols": 6, "rows": 5 },
+    { "id": "pv_sw_south", "minE": 1005, "maxE": 1175, "minN": 3485, "maxN": 3585, "cols": 6, "rows": 3 },
+    { "id": "pv_nw_pad", "minE": 1175, "maxE": 1365, "minN": 3955, "maxN": 4095, "cols": 6, "rows": 4 }
+  ],
+  "substation": {
+    "controlCenter": { "E": 1442, "N": 3858, "w": 28, "d": 16, "h": 10.0, "yaw": -0.35 },
+    "yard": { "E": 1492, "N": 3802, "w": 40, "d": 26, "yaw": -0.35 },
+    "batteryContainers": [
+      { "E": 1446, "N": 3816, "yaw": -0.35 },
+      { "E": 1456, "N": 3804, "yaw": -0.35 },
+      { "E": 1466, "N": 3792, "yaw": -0.35 },
+      { "E": 1476, "N": 3780, "yaw": -0.35 }
+    ]
+  },
+  "pylonLines": [
+    [
+      [1526, 3772],
+      [1665, 3715],
+      [1825, 3650],
+      [1985, 3570]
+    ],
+    [
+      [1526, 3772],
+      [1485, 3925],
+      [1555, 4145],
+      [1665, 4275]
+    ]
+  ],
+  "plants": [
+    { "kind": "juniper", "E": 905, "N": 3655, "scale": 1.2 },
+    { "kind": "juniper", "E": 915, "N": 3785, "scale": 1.15 },
+    { "kind": "juniper", "E": 955, "N": 3875, "scale": 1.22 },
+    { "kind": "juniper", "E": 1085, "N": 3985, "scale": 1.18 },
+    { "kind": "juniper", "E": 1155, "N": 4135, "scale": 1.25 },
+    { "kind": "juniper", "E": 1315, "N": 4145, "scale": 1.2 },
+    { "kind": "juniper", "E": 1455, "N": 4165, "scale": 1.15 },
+    { "kind": "juniper", "E": 1685, "N": 4145, "scale": 1.22 },
+    { "kind": "juniper", "E": 1765, "N": 4015, "scale": 1.18 },
+    { "kind": "juniper", "E": 1755, "N": 3835, "scale": 1.2 },
+    { "kind": "juniper", "E": 1675, "N": 3625, "scale": 1.15 },
+    { "kind": "juniper", "E": 1545, "N": 3645, "scale": 1.2 },
+    { "kind": "juniper", "E": 1365, "N": 3595, "scale": 1.18 },
+    { "kind": "juniper", "E": 1195, "N": 3625, "scale": 1.15 },
+    { "kind": "juniper", "E": 975, "N": 3455, "scale": 1.22 },
+    { "kind": "agave", "E": 1385, "N": 3825, "scale": 1.2 },
+    { "kind": "agave", "E": 1435, "N": 3828, "scale": 1.15 },
+    { "kind": "agave", "E": 1375, "N": 3785, "scale": 1.18 },
+    { "kind": "agave", "E": 1485, "N": 3785, "scale": 1.12 },
+    { "kind": "agave", "E": 1515, "N": 3845, "scale": 1.2 },
+    { "kind": "agave", "E": 1245, "N": 3875, "scale": 1.15 },
+    { "kind": "agave", "E": 1155, "N": 3925, "scale": 1.18 },
+    { "kind": "agave", "E": 1035, "N": 3845, "scale": 1.12 },
+    { "kind": "agave", "E": 1135, "N": 3685, "scale": 1.2 },
+    { "kind": "agave", "E": 1225, "N": 3545, "scale": 1.15 },
+    { "kind": "agave", "E": 1425, "N": 3695, "scale": 1.18 },
+    { "kind": "agave", "E": 1595, "N": 3735, "scale": 1.14 },
+    { "kind": "agave", "E": 1735, "N": 3925, "scale": 1.2 },
+    { "kind": "agave", "E": 1565, "N": 4135, "scale": 1.15 },
+    { "kind": "broom", "E": 935, "N": 3535, "scale": 1.15 },
+    { "kind": "broom", "E": 1065, "N": 3445, "scale": 1.2 },
+    { "kind": "broom", "E": 1185, "N": 3465, "scale": 1.1 },
+    { "kind": "broom", "E": 1325, "N": 3535, "scale": 1.18 },
+    { "kind": "broom", "E": 1465, "N": 3635, "scale": 1.12 },
+    { "kind": "broom", "E": 1615, "N": 3595, "scale": 1.15 },
+    { "kind": "broom", "E": 1745, "N": 3745, "scale": 1.2 },
+    { "kind": "broom", "E": 1775, "N": 3895, "scale": 1.14 },
+    { "kind": "broom", "E": 1745, "N": 4075, "scale": 1.18 },
+    { "kind": "broom", "E": 1615, "N": 4155, "scale": 1.12 },
+    { "kind": "broom", "E": 1395, "N": 4135, "scale": 1.15 },
+    { "kind": "broom", "E": 1225, "N": 4135, "scale": 1.18 },
+    { "kind": "broom", "E": 1055, "N": 4035, "scale": 1.1 },
+    { "kind": "broom", "E": 965, "N": 3825, "scale": 1.16 },
+    { "kind": "broom", "E": 905, "N": 3715, "scale": 1.14 }
+  ],
+  "npcs": [
+    { "id": "sb_eng_1", "role": "Chief Solar Engineer", "shirt": "#ece7dc", "pants": "#1a4d7a", "speed": 1.4, "path": [[1395, 3812], [1448, 3785]] },
+    { "id": "sb_eng_2", "role": "Heliostat Technician", "shirt": "#f2a93b", "pants": "#2e353d", "speed": 1.45, "path": [[1515, 3915], [1595, 3905]] },
+    { "id": "sb_eng_3", "role": "Substation Operator", "shirt": "#247d88", "pants": "#2e353d", "speed": 1.35, "path": [[1425, 3755], [1468, 3732]] },
+    { "id": "sb_eng_4", "role": "Thermal Tower Lead", "shirt": "#ece7dc", "pants": "#2e353d", "speed": 1.3, "path": [[1545, 3935], [1585, 3965]] },
+    { "id": "sb_eng_5", "role": "PV Array Cleaner", "shirt": "#f2a93b", "pants": "#1a4d7a", "speed": 1.5, "path": [[965, 3695], [1085, 3695]] },
+    { "id": "sb_eng_6", "role": "Inverter Inspector", "shirt": "#247d88", "pants": "#2e353d", "speed": 1.4, "path": [[1025, 3535], [1145, 3535]] },
+    { "id": "sb_eng_7", "role": "North Array Tech", "shirt": "#ece7dc", "pants": "#1a4d7a", "speed": 1.45, "path": [[1205, 4025], [1335, 4025]] },
+    { "id": "sb_eng_8", "role": "Battery Specialist", "shirt": "#f2a93b", "pants": "#2e353d", "speed": 1.35, "path": [[1388, 3772], [1435, 3728]] },
+    { "id": "sb_eng_9", "role": "Tram Commuter", "shirt": "#247d88", "pants": "#ece7dc", "speed": 1.5, "path": [[1355, 3845], [1405, 3812]] },
+    { "id": "sb_eng_10", "role": "Mirror Calibrator", "shirt": "#ece7dc", "pants": "#2e353d", "speed": 1.4, "path": [[1485, 3985], [1535, 4035]] },
+    { "id": "sb_eng_11", "role": "Grid Line Patrol", "shirt": "#f2a93b", "pants": "#2e353d", "speed": 1.45, "path": [[1515, 3715], [1615, 3692]] },
+    { "id": "sb_eng_12", "role": "Salt Tank Monitor", "shirt": "#247d88", "pants": "#2e353d", "speed": 1.3, "path": [[1525, 3905], [1565, 3915]] },
+    { "id": "sb_eng_13", "role": "Telemetry Engineer", "shirt": "#ece7dc", "pants": "#1a4d7a", "speed": 1.35, "path": [[1392, 3795], [1425, 3825]] },
+    { "id": "sb_eng_14", "role": "Safety Marshal", "shirt": "#f2a93b", "pants": "#1a4d7a", "speed": 1.4, "path": [[1125, 3755], [1165, 3665]] }
+  ]
+}

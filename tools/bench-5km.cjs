@@ -40,6 +40,8 @@ const SHOTS = [
   'D09_salt_pans_coast',
   'D10_olive_valleys',
   'D10_olive_river_mill',
+  'D11_solar_basin',
+  'D11_solar_heliostats',
   'D12_observatory_peak',
 ];
 
