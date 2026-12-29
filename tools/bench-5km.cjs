@@ -44,6 +44,8 @@ const SHOTS = [
   'D11_solar_heliostats',
   'D12_observatory_peak',
   'D12_observatory_summit',
+  'R_play_downtown_roadster',
+  'R_play_coastal_boat',
 ];
 
 (async () => {
@@ -88,6 +90,19 @@ const SHOTS = [
     const results = [];
     for (const id of SHOTS) {
       await page.evaluate((presetId) => {
+        if (presetId === 'R_play_downtown_roadster') {
+          window.__world5km.setOverlayVisible(false);
+          window.__world5km.enterPlay(2700, 2190, 'car', Math.PI);
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' }));
+          return;
+        }
+        if (presetId === 'R_play_coastal_boat') {
+          window.__world5km.setOverlayVisible(false);
+          window.__world5km.enterPlay(1450, 700, 'boat', -Math.PI * 0.5);
+          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' }));
+          return;
+        }
+        if (window.__world5km.playerState?.().active) window.__world5km.exitPlay();
         const p = window.__world5km.presets.find((x) => x.id === presetId);
         if (!p) throw Error('Unknown preset ' + presetId);
         window.__world5km.setOverlayVisible(presetId === 'overview-5km' || presetId === 'topdown-5km');

@@ -86,6 +86,8 @@ import {
   draw5kmObservatoryOnCanvas,
   createObservatory5kmAudio,
 } from './observatory5km.js';
+import { build5kmTraffic } from './traffic5km.js';
+import { create5kmPlayController, get5kmDistrictAtEN, get5kmSurfaceHeight } from './play5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -246,10 +248,19 @@ export function boot5kmWorld() {
   scene.add(observatory.group);
   const observatoryAudio = createObservatory5kmAudio();
 
+  // Stage R: 68 Live AI Traffic Vehicles across all 23 spline roads (3 instanced draws) + Playable 5 km Explorer/Roadster/Boat
+  const traffic = build5kmTraffic();
+  const trafficStats = traffic.stats();
+  scene.add(traffic.group);
+
+  const player5km = create5kmPlayController();
+  scene.add(player5km.group);
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
-  // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
+  // and the 3 planned 5 km ferry routes (hidden by default in live play; shown on overview shots or via 'O')
   const overlayGroup = new THREE.Group();
   overlayGroup.name = 'Aurelia5kmPlanOverlay';
+  overlayGroup.visible = false;
   const lb = LEGACY_BOUNDS;
   const corners = [
     map5kmToWorld(lb.minE, lb.minN),
@@ -344,13 +355,30 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D12 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (All 12 Districts Complete!)';
+  // Update UI badges, 5 km minimap label, time-of-day chips, play mode & 12 district fast-travel buttons
+  document.title = 'Aurelia — 5 km × 5 km Sunlit Mediterranean Open World';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D12 OBSERVATORY)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM';
+  const panelHeaderSpan = document.querySelector('#hud-panel .panel-header span');
+  if (panelHeaderSpan) panelHeaderSpan.textContent = 'World Explorer · 5km';
+  const minimapTitle = document.querySelector('#minimap .minimap-header span');
+  if (minimapTitle) minimapTitle.textContent = '5km World Radar';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `All 12 Districts Built · Observatory Peak (${observatoryStats.domes} Domes · ${observatoryStats.radioDishes} Radio Dishes · ${observatoryStats.npcs} NPCs)`;
+    const totalNpcs =
+      harborStats.npcs +
+      oldTownStats.npcs +
+      oasisStats.npcs +
+      downtownStats.npcs +
+      canyonStats.npcs +
+      quarryStats.npcs +
+      lighthouseStats.npcs +
+      windMesaStats.npcs +
+      saltFlatsStats.npcs +
+      oliveValleysStats.npcs +
+      solarBasinStats.npcs +
+      observatoryStats.npcs;
+    statsEl.textContent = `12 Districts · ${roadStats.totalLengthKm} km Roads · ${trafficStats.totalVehicles} AI Traffic · ${totalNpcs} Residents`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -361,6 +389,183 @@ export function boot5kmWorld() {
       todLabel.textContent = lighting.updateTimeOfDay(Number(todSlider.value));
     };
   }
+  for (const chip of document.querySelectorAll('[data-tod]')) {
+    chip.onclick = () => {
+      const h = Number(chip.dataset.tod);
+      if (todSlider) todSlider.value = String(h);
+      if (todLabel) todLabel.textContent = lighting.updateTimeOfDay(h);
+    };
+  }
+
+  // Interactive HUD controls: HUD collapse, Pause Life, Performance Meter, Minimap click-to-teleport & Full Map Modal
+  const toggleHudBtn = document.getElementById('toggle-hud');
+  const hudBody = document.getElementById('hud-body');
+  if (toggleHudBtn && hudBody) {
+    toggleHudBtn.onclick = () => {
+      const hidden = hudBody.classList.toggle('hidden');
+      toggleHudBtn.textContent = hidden ? '+' : '−';
+    };
+  }
+  let lifePaused = false;
+  const toggleAnimBtn = document.getElementById('toggle-anim');
+  if (toggleAnimBtn) {
+    toggleAnimBtn.onclick = () => {
+      lifePaused = !lifePaused;
+      toggleAnimBtn.textContent = lifePaused ? 'Resume Life' : 'Pause Life';
+    };
+  }
+  const meterToggle = document.getElementById('meter-mode');
+  const meter = document.getElementById('meter');
+  if (meterToggle && meter) {
+    meterToggle.onchange = () => (meter.hidden = !meterToggle.checked);
+  }
+
+  // Playable 5 km Explorer / Roadster / Coastal Boat HUD & Keyboard Wiring
+  const playBar = document.getElementById('play-bar');
+  const playHeroName = document.getElementById('play-hero-name');
+  const speedoEl = document.getElementById('speedometer');
+  const vehicleBtn = document.getElementById('vehicle-action');
+  const cruiseBtn = document.getElementById('cruise');
+  const exitPlayBtn = document.getElementById('exit-play');
+  const togglePlayBtn = document.getElementById('toggle-play');
+  const playHintEl = document.getElementById('play-keys-hint');
+  const keysHeld = { forward: false, back: false, left: false, right: false, sprint: false, jump: false };
+
+  function syncPlayHud() {
+    const on = player5km.state.active;
+    playBar?.classList.toggle('hidden', !on);
+    if (togglePlayBtn) togglePlayBtn.textContent = on ? 'Exit Play (P)' : 'Play (P)';
+    if (!on) return;
+    const mode = player5km.state.mode;
+    if (playHeroName) {
+      playHeroName.textContent =
+        mode === 'car' ? 'Coastal Roadster · 5km' : mode === 'boat' ? 'Coastal Launch · 5km' : 'Aurelia Explorer · On Foot';
+    }
+    if (vehicleBtn) {
+      vehicleBtn.textContent = mode === 'foot' ? 'Drive / Boat (F)' : 'Exit Ride (F)';
+    }
+    speedoEl?.classList.toggle('hidden', mode === 'foot');
+    if (cruiseBtn) cruiseBtn.setAttribute('aria-pressed', String(!!player5km.state.cruise));
+    if (playHintEl) {
+      playHintEl.textContent =
+        mode === 'car'
+          ? 'WASD / Arrows: Drive · Space: Brake · C: Cruise · F: Exit Roadster · P: Free Cam'
+          : mode === 'boat'
+            ? 'WASD / Arrows: Sail · C: Cruise · F: Step Ashore · P: Free Cam'
+            : 'WASD: Walk · Shift: Sprint · Space: Jump · F: Summon Roadster / Boat · P: Free Cam';
+    }
+  }
+
+  function togglePlay5km(forceOn = null) {
+    const wantOn = forceOn !== null ? !!forceOn : !player5km.state.active;
+    if (wantOn) {
+      const { E, N } = worldToMap5km(controls.target.x, controls.target.z);
+      player5km.enterPlay(THREE.MathUtils.clamp(E, 250, 4750), THREE.MathUtils.clamp(N, 250, 4750), 'car');
+    } else {
+      player5km.exitPlay();
+    }
+    syncPlayHud();
+  }
+
+  if (togglePlayBtn) togglePlayBtn.onclick = () => togglePlay5km();
+  if (exitPlayBtn) exitPlayBtn.onclick = () => togglePlay5km(false);
+  if (vehicleBtn) {
+    vehicleBtn.onclick = () => {
+      player5km.toggleVehicle();
+      syncPlayHud();
+    };
+  }
+  if (cruiseBtn) {
+    cruiseBtn.onclick = () => {
+      player5km.toggleCruise();
+      syncPlayHud();
+    };
+  }
+
+  function teleportCameraOrPlayer(E, N) {
+    const cE = THREE.MathUtils.clamp(E, 60, WORLD_5KM - 60);
+    const cN = THREE.MathUtils.clamp(N, 60, WORLD_5KM - 60);
+    if (player5km.state.active) {
+      player5km.teleportToEN(cE, cN);
+      syncPlayHud();
+      return;
+    }
+    const w = map5kmToWorld(cE, cN);
+    const y = Math.max(4, get5kmSurfaceHeight(w.x, w.z));
+    controls.target.set(w.x, y + 10, w.z);
+    camera.position.set(w.x, y + 145, w.z + 210);
+    controls.update();
+    terrain.update(controls.target.x, controls.target.z);
+    lighting.updateShadowFocus(controls.target);
+  }
+
+  // Minimap click-to-travel + Full Map zoom/pan modal
+  const minimapWrap = document.getElementById('minimap-wrap');
+  const minimapDot = document.getElementById('minimap-dot');
+  if (minimapWrap) {
+    minimapWrap.onclick = (ev) => {
+      const rect = minimapWrap.getBoundingClientRect();
+      const u = THREE.MathUtils.clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+      const v = THREE.MathUtils.clamp((ev.clientY - rect.top) / rect.height, 0, 1);
+      teleportCameraOrPlayer(u * WORLD_5KM, (1 - v) * WORLD_5KM);
+    };
+  }
+  const mapModal = document.getElementById('map-modal');
+  const toggleMapBtn = document.getElementById('toggle-map');
+  const closeMapBtn = document.getElementById('map-close');
+  const zoomLabel = document.getElementById('map-zoom-label');
+  const zoomInBtn = document.getElementById('map-zoom-in');
+  const zoomOutBtn = document.getElementById('map-zoom-out');
+  const modalCanvas = mapModal?.querySelector('[data-world-map]');
+  function updateModalZoomUi() {
+    const st = modalView.state();
+    if (zoomLabel) zoomLabel.textContent = `${st.zoom.toFixed(1)}× · ${Math.round(WORLD_5KM / st.zoom)} m`;
+    if (modalCanvas) modalCanvas.style.transform = `scale(${st.zoom})`;
+  }
+  if (toggleMapBtn && mapModal) {
+    toggleMapBtn.onclick = () => {
+      mapModal.classList.toggle('hidden');
+      updateModalZoomUi();
+    };
+  }
+  if (closeMapBtn && mapModal) closeMapBtn.onclick = () => mapModal.classList.add('hidden');
+  if (zoomInBtn) zoomInBtn.onclick = () => { modalView.zoomBy(1.4); updateModalZoomUi(); };
+  if (zoomOutBtn) zoomOutBtn.onclick = () => { modalView.zoomBy(1 / 1.4); updateModalZoomUi(); };
+  if (modalCanvas && mapModal) {
+    modalCanvas.onclick = (ev) => {
+      const rect = modalCanvas.getBoundingClientRect();
+      const u = THREE.MathUtils.clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+      const v = THREE.MathUtils.clamp((ev.clientY - rect.top) / rect.height, 0, 1);
+      teleportCameraOrPlayer(u * WORLD_5KM, (1 - v) * WORLD_5KM);
+      mapModal.classList.add('hidden');
+    };
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') keysHeld.forward = true;
+    else if (k === 's' || e.key === 'ArrowDown') keysHeld.back = true;
+    else if (k === 'a' || e.key === 'ArrowLeft') keysHeld.left = true;
+    else if (k === 'd' || e.key === 'ArrowRight') keysHeld.right = true;
+    else if (k === 'shift') keysHeld.sprint = true;
+    else if (e.code === 'Space') keysHeld.jump = true;
+    else if (k === 'p') togglePlay5km();
+    else if (k === 'escape' && player5km.state.active) togglePlay5km(false);
+    else if (k === 'f' && player5km.state.active) { player5km.toggleVehicle(); syncPlayHud(); }
+    else if (k === 'c' && player5km.state.active) { player5km.toggleCruise(); syncPlayHud(); }
+    else if (k === 'h') document.body.classList.toggle('photo');
+    else if (k === 'o') overlayGroup.visible = !overlayGroup.visible;
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') keysHeld.forward = false;
+    else if (k === 's' || e.key === 'ArrowDown') keysHeld.back = false;
+    else if (k === 'a' || e.key === 'ArrowLeft') keysHeld.left = false;
+    else if (k === 'd' || e.key === 'ArrowRight') keysHeld.right = false;
+    else if (k === 'shift') keysHeld.sprint = false;
+    else if (e.code === 'Space') keysHeld.jump = false;
+  });
 
   const allPresets = [
     ...PRESETS_5KM.slice(0, 3),
@@ -390,6 +595,7 @@ export function boot5kmWorld() {
   ];
 
   function jumpToPreset(p) {
+    if (player5km.state.active) togglePlay5km(false);
     const pos = map5kmToWorld(p.E, p.N);
     const tgt = map5kmToWorld(p.tE, p.tN);
     camera.position.set(pos.x, p.y, pos.z);
@@ -398,18 +604,19 @@ export function boot5kmWorld() {
     controls.target.set(tgt.x, p.ty, tgt.z);
     controls.update();
     terrain.update(controls.target.x, controls.target.z);
-    harbor.update(clock.elapsedTime, camera.position);
-    oldTown.update(clock.elapsedTime, camera.position);
-    oasis.update(clock.elapsedTime, camera.position);
-    downtown.update(clock.elapsedTime, camera.position);
-    canyon.update(clock.elapsedTime, camera.position);
-    quarry.update(clock.elapsedTime, camera.position);
-    lighthouse.update(clock.elapsedTime, camera.position);
-    windMesa.update(clock.elapsedTime, camera.position);
-    saltFlats.update(clock.elapsedTime, camera.position);
-    oliveValleys.update(clock.elapsedTime, camera.position);
-    solarBasin.update(clock.elapsedTime, camera.position);
-    observatory.update(clock.elapsedTime, camera.position);
+    harbor.update(simTime, camera.position);
+    oldTown.update(simTime, camera.position);
+    oasis.update(simTime, camera.position);
+    downtown.update(simTime, camera.position);
+    canyon.update(simTime, camera.position);
+    quarry.update(simTime, camera.position);
+    lighthouse.update(simTime, camera.position);
+    windMesa.update(simTime, camera.position);
+    saltFlats.update(simTime, camera.position);
+    oliveValleys.update(simTime, camera.position);
+    solarBasin.update(simTime, camera.position);
+    observatory.update(simTime, camera.position);
+    traffic.update(simTime);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -429,50 +636,60 @@ export function boot5kmWorld() {
   const loader = document.getElementById('loader');
   loader?.classList.add('spawn-ready', 'fade-out');
 
-  const meter = document.getElementById('meter');
   const clock = new THREE.Clock();
+  let simTime = 0;
   let frames = 0,
     lastSample = performance.now();
 
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
-    sea.uniforms.uTime.value = clock.elapsedTime;
-    connections.update(clock.elapsedTime);
-    harbor.update(clock.elapsedTime, camera.position);
-    harborAudio.update(dt, camera.position, clock.elapsedTime);
-    oldTown.update(clock.elapsedTime, camera.position);
+    if (!lifePaused) simTime += dt;
+    sea.uniforms.uTime.value = simTime;
+    connections.update(simTime);
+    traffic.update(simTime);
+    harbor.update(simTime, camera.position);
+    harborAudio.update(dt, camera.position, simTime);
+    oldTown.update(simTime, camera.position);
     oldTownAudio.update(dt, camera.position);
-    oasis.update(clock.elapsedTime, camera.position);
+    oasis.update(simTime, camera.position);
     oasisAudio.update(dt, camera.position);
-    downtown.update(clock.elapsedTime, camera.position);
+    downtown.update(simTime, camera.position);
     downtownAudio.update(dt, camera.position);
-    canyon.update(clock.elapsedTime, camera.position);
+    canyon.update(simTime, camera.position);
     canyonAudio.update(dt, camera.position);
-    quarry.update(clock.elapsedTime, camera.position);
+    quarry.update(simTime, camera.position);
     quarryAudio.update(dt, camera.position);
-    lighthouse.update(clock.elapsedTime, camera.position);
-    lighthouseAudio.update(dt, camera.position, clock.elapsedTime);
-    windMesa.update(clock.elapsedTime, camera.position);
-    windMesaAudio.update(dt, camera.position, clock.elapsedTime);
-    saltFlats.update(clock.elapsedTime, camera.position);
-    saltFlatsAudio.update(dt, camera.position, clock.elapsedTime);
-    oliveValleys.update(clock.elapsedTime, camera.position);
-    oliveValleysAudio.update(dt, camera.position, clock.elapsedTime);
-    solarBasin.update(clock.elapsedTime, camera.position);
+    lighthouse.update(simTime, camera.position);
+    lighthouseAudio.update(dt, camera.position, simTime);
+    windMesa.update(simTime, camera.position);
+    windMesaAudio.update(dt, camera.position, simTime);
+    saltFlats.update(simTime, camera.position);
+    saltFlatsAudio.update(dt, camera.position, simTime);
+    oliveValleys.update(simTime, camera.position);
+    oliveValleysAudio.update(dt, camera.position, simTime);
+    solarBasin.update(simTime, camera.position);
     solarBasinAudio.update(dt, camera.position);
-    observatory.update(clock.elapsedTime, camera.position);
+    observatory.update(simTime, camera.position);
     observatoryAudio.update(dt, camera.position);
-    controls.update();
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
-    camera.position.y = THREE.MathUtils.clamp(
-      camera.position.y,
-      Math.max(2, getTerrainHeight5km(camera.position.x, camera.position.z) + 3),
-      7500,
-    );
+
+    if (player5km.state.active) {
+      player5km.update(dt, keysHeld, simTime, camera, controls);
+      if (speedoEl && player5km.state.mode !== 'foot') {
+        speedoEl.textContent = `${Math.round(Math.abs(player5km.state.speed) * 3.6)} km/h`;
+      }
+    } else {
+      controls.update();
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
+      camera.position.y = THREE.MathUtils.clamp(
+        camera.position.y,
+        Math.max(2, getTerrainHeight5km(camera.position.x, camera.position.z) + 3),
+        7500,
+      );
+    }
     // Scale camera.near cleanly with altitude so high 5 km overviews have zero sea/terrain z-fighting
-    const desiredNear = Math.max(0.8, camera.position.y * 0.012);
+    const desiredNear = player5km.state.active ? 0.5 : Math.max(0.8, camera.position.y * 0.012);
     if (Math.abs(camera.near - desiredNear) > 0.15) {
       camera.near = desiredNear;
       camera.updateProjectionMatrix();
@@ -480,6 +697,15 @@ export function boot5kmWorld() {
     terrain.update(controls.target.x, controls.target.z);
     lighting.updateShadowFocus(controls.target);
     renderer.render(scene, camera);
+
+    // Update live 5 km minimap radar dot
+    if (minimapDot) {
+      const refX = player5km.state.active ? player5km.state.x : controls.target.x;
+      const refZ = player5km.state.active ? player5km.state.z : controls.target.z;
+      const { E, N } = worldToMap5km(refX, refZ);
+      minimapDot.style.left = `${THREE.MathUtils.clamp((E / WORLD_5KM) * 100, 1, 99)}%`;
+      minimapDot.style.top = `${THREE.MathUtils.clamp((1 - N / WORLD_5KM) * 100, 1, 99)}%`;
+    }
 
     frames++;
     const now = performance.now();
@@ -489,9 +715,11 @@ export function boot5kmWorld() {
         meter.value = `${fps} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M triangles`;
       }
       if (liveCoords) {
-        const { E, N } = worldToMap5km(controls.target.x, controls.target.z);
-        const s = sampleTerrain5km(controls.target.x, controls.target.z);
-        liveCoords.textContent = `${s.biome.replaceAll('_', ' ')} · ${(E / 1000).toFixed(2)}km E, ${(N / 1000).toFixed(2)}km N · Alt ${Math.round(camera.position.y)}m`;
+        const refX = player5km.state.active ? player5km.state.x : controls.target.x;
+        const refZ = player5km.state.active ? player5km.state.z : controls.target.z;
+        const { E, N } = worldToMap5km(refX, refZ);
+        const distInfo = get5kmDistrictAtEN(E, N);
+        liveCoords.textContent = `${distInfo.name} · ${(E / 1000).toFixed(2)}km E, ${(N / 1000).toFixed(2)}km N · Alt ${Math.round(camera.position.y)}m`;
       }
       frames = 0;
       lastSample = now;
@@ -508,6 +736,10 @@ export function boot5kmWorld() {
   window.__world5km = {
     jumpToPreset,
     presets: allPresets,
+    enterPlay: (E, N, mode = 'car', yaw = null) => { player5km.enterPlay(E, N, mode, yaw); syncPlayHud(); },
+    exitPlay: () => togglePlay5km(false),
+    teleport: teleportCameraOrPlayer,
+    playerState: () => ({ ...player5km.state }),
     setPhotoMode: (on) => document.body.classList.toggle('photo', !!on),
     setOverlayVisible: (on) => (overlayGroup.visible = !!on),
     stats: () => ({
@@ -517,6 +749,7 @@ export function boot5kmWorld() {
       bounds,
       roadStats,
       connStats,
+      trafficStats,
       harborStats,
       oldTownStats,
       oasisStats,

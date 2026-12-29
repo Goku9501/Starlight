@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "Stage R: 5 km x 5 km data-driven AI road traffic fleet across all 23 spline roads and 12 districts",
+  "palette": {
+    "terracotta": "#c95b3c",
+    "azure": "#2876a8",
+    "ivory": "#f5efe2",
+    "lemon": "#ebd04b",
+    "emerald": "#2d7d63",
+    "ochre": "#d4913b",
+    "teal": "#247c87",
+    "slate": "#4d5966",
+    "amber": "#e89d2a",
+    "rust": "#9e4b30",
+    "olive": "#557047",
+    "white": "#f6f7f8"
+  },
+  "routes": [
+    { "roadId": "ochre_coastal_highway", "count": 10, "speedMps": 21.0, "mix": ["coupe", "coupe", "van", "truck"] },
+    { "roadId": "harbor_oldtown_promenade", "count": 4, "speedMps": 14.5, "mix": ["coupe", "van"] },
+    { "roadId": "downtown_ring_road", "count": 8, "speedMps": 16.5, "mix": ["coupe", "coupe", "van"] },
+    { "roadId": "oasis_market_ring", "count": 4, "speedMps": 11.5, "mix": ["van", "coupe"] },
+    { "roadId": "harbor_oasis_spine", "count": 2, "speedMps": 14.0, "mix": ["coupe", "van"] },
+    { "roadId": "oasis_downtown_arterial", "count": 2, "speedMps": 15.0, "mix": ["coupe", "van"] },
+    { "roadId": "canyon_gorge_arterial", "count": 4, "speedMps": 15.0, "mix": ["van", "truck", "coupe"] },
+    { "roadId": "canyon_oasis_link", "count": 2, "speedMps": 13.5, "mix": ["van", "coupe"] },
+    { "roadId": "quarry_rim_loop", "count": 5, "speedMps": 13.5, "mix": ["truck", "truck", "van"] },
+    { "roadId": "quarry_pit_spiral", "count": 2, "speedMps": 10.5, "mix": ["truck"] },
+    { "roadId": "quarry_solar_link", "count": 2, "speedMps": 13.5, "mix": ["truck", "van"] },
+    { "roadId": "lighthouse_south_causeway", "count": 2, "speedMps": 15.0, "mix": ["coupe"] },
+    { "roadId": "lighthouse_north_loop", "count": 3, "speedMps": 14.5, "mix": ["coupe", "van"] },
+    { "roadId": "wind_mesa_arterial", "count": 3, "speedMps": 15.0, "mix": ["van", "coupe", "truck"] },
+    { "roadId": "salt_flats_causeway", "count": 2, "speedMps": 16.0, "mix": ["truck", "coupe"] },
+    { "roadId": "olive_west_arterial", "count": 3, "speedMps": 14.0, "mix": ["van", "coupe"] },
+    { "roadId": "olive_east_ridge", "count": 2, "speedMps": 13.0, "mix": ["van", "coupe"] },
+    { "roadId": "solar_observatory_switchback", "count": 4, "speedMps": 12.5, "mix": ["truck", "coupe", "van"] },
+    { "roadId": "observatory_summit_loop", "count": 2, "speedMps": 9.5, "mix": ["van", "coupe"] },
+    { "roadId": "observatory_east_pass", "count": 2, "speedMps": 12.5, "mix": ["coupe", "truck"] }
+  ]
+}

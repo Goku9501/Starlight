@@ -243,8 +243,9 @@ export function init5kmRoadNetwork() {
     };
   });
 
-  // 3. Build O(1) 40 m spatial grid for non-bridge terrain roadbed grading + 250 m chunk index
+  // 3. Build O(1) 40 m spatial grid for non-bridge terrain roadbed grading, bridge decks + 250 m chunk index
   const grid = new Array(GRID_N * GRID_N);
+  const bridgeGrid = new Array(GRID_N * GRID_N);
   const roadChunks = new Map();
 
   for (const road of roads) {
@@ -262,6 +263,33 @@ export function init5kmRoadNetwork() {
       const midCh = map5kmToChunk((a.E + b.E) * 0.5, (a.N + b.N) * 0.5);
       if (!roadChunks.has(midCh.key)) roadChunks.set(midCh.key, []);
       roadChunks.get(midCh.key).push({ roadId: road.id, i, a, b, width: road.width, surface: road.surface });
+
+      // Index bridge deck segments for O(1) playable vehicle & pedestrian surface grounding
+      if (a.bridge || b.bridge) {
+        const bSeg = {
+          ax: a.E,
+          ay: a.N,
+          az: a.y,
+          bx: b.E,
+          by: b.N,
+          bz: b.y,
+          vx: b.E - a.E,
+          vy: b.N - a.N,
+          len2: Math.max(1e-6, (b.E - a.E) ** 2 + (b.N - a.N) ** 2),
+          halfW: halfW + 1.4,
+        };
+        const bMinX = Math.max(0, Math.floor((Math.min(a.E, b.E) - bSeg.halfW) / GRID_CELL));
+        const bMaxX = Math.min(GRID_N - 1, Math.floor((Math.max(a.E, b.E) + bSeg.halfW) / GRID_CELL));
+        const bMinY = Math.max(0, Math.floor((Math.min(a.N, b.N) - bSeg.halfW) / GRID_CELL));
+        const bMaxY = Math.min(GRID_N - 1, Math.floor((Math.max(a.N, b.N) + bSeg.halfW) / GRID_CELL));
+        for (let gy = bMinY; gy <= bMaxY; gy++) {
+          for (let gx = bMinX; gx <= bMaxX; gx++) {
+            const k = gy * GRID_N + gx;
+            if (!bridgeGrid[k]) bridgeGrid[k] = [];
+            bridgeGrid[k].push(bSeg);
+          }
+        }
+      }
 
       // Skip grading over open-water / river bridge spans so channels stay naturally carved
       if (a.bridge && b.bridge) continue;
@@ -333,8 +361,30 @@ export function init5kmRoadNetwork() {
     return { weight: bestW, targetY: bestTargetY, shoulder: bestShoulder };
   });
 
-  cachedNetwork = { roads, junctions, roadChunks };
+  cachedNetwork = { roads, junctions, roadChunks, bridgeGrid };
   return cachedNetwork;
+}
+
+/** O(1) elevated sea/river bridge deck height lookup at 5 km map coordinates (E, N), or null if off-bridge. */
+export function sample5kmBridgeDeckHeight(E, N) {
+  const { bridgeGrid } = init5kmRoadNetwork();
+  const gx = Math.floor(E / GRID_CELL);
+  const gy = Math.floor(N / GRID_CELL);
+  if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return null;
+  const list = bridgeGrid[gy * GRID_N + gx];
+  if (!list) return null;
+  let bestY = null;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
+    const px = s.ax + s.vx * t;
+    const py = s.ay + s.vy * t;
+    if (Math.hypot(E - px, N - py) <= s.halfW) {
+      const y = s.az + (s.bz - s.az) * t + 0.34;
+      if (bestY === null || y > bestY) bestY = y;
+    }
+  }
+  return bestY;
 }
 
 /** Procedural asphalt/paving/gravel road surface CanvasTexture (browser only; skipped in Node). */
