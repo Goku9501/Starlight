@@ -43,6 +43,7 @@ const SHOTS = [
   'D11_solar_basin',
   'D11_solar_heliostats',
   'D12_observatory_peak',
+  'D12_observatory_summit',
 ];
 
 (async () => {

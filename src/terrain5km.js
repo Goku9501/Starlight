@@ -420,5 +420,5 @@ export const PRESETS_5KM = [
   { id: 'D09_salt_flats', label: '9. Salt Flats', E: 4680, N: 2560, y: 245, tE: 4060, tN: 3260, ty: 18 },
   { id: 'D10_olive_valleys', label: '10. Olive Valleys', E: 2740, N: 3440, y: 215, tE: 2760, tN: 4120, ty: 78 },
   { id: 'D11_solar_basin', label: '11. Solar Basin', E: 1460, N: 3250, y: 245, tE: 1380, tN: 3860, ty: 102 },
-  { id: 'D12_observatory_peak', label: '12. Observatory', E: 1450, N: 3920, y: 460, tE: 700, tN: 4600, ty: 230 },
+  { id: 'D12_observatory_peak', label: '12. Observatory', E: 1120, N: 4160, y: 365, tE: 710, tN: 4600, ty: 248 },
 ];
