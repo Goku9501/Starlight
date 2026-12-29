@@ -25,6 +25,7 @@ const SHOTS = [
   'D02_old_town',
   'D02_old_town_piazza',
   'D03_oasis_market',
+  'D03_oasis_bazaar',
   'D04_downtown',
   'D06_quarry',
   'D07_lighthouse_islands',

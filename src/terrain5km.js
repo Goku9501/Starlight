@@ -411,7 +411,7 @@ export const PRESETS_5KM = [
   { id: 'topdown-5km', label: '5km Top-Down', E: 2500, N: 2420, y: 6100, tE: 2500, tN: 2500, ty: 0 },
   { id: 'D01_harbor', label: '1. Harbor', E: 2300, N: 340, y: 185, tE: 2310, tN: 870, ty: 12 },
   { id: 'D02_old_town', label: '2. Old Town', E: 2995, N: 640, y: 175, tE: 2985, tN: 1210, ty: 18 },
-  { id: 'D03_oasis_market', label: '3. Oasis Market', E: 2950, N: 1120, y: 210, tE: 2800, tN: 1700, ty: 16 },
+  { id: 'D03_oasis_market', label: '3. Oasis Market', E: 2800, N: 1275, y: 185, tE: 2800, tN: 1720, ty: 18 },
   { id: 'D04_downtown', label: '4. Downtown', E: 3250, N: 1880, y: 260, tE: 2700, tN: 2500, ty: 45 },
   { id: 'D05_canyon_gorge', label: '5. Canyon Gorge', E: 1960, N: 1080, y: 220, tE: 1900, tN: 1700, ty: 24 },
   { id: 'D06_quarry', label: '6. Quarry', E: 1620, N: 1780, y: 340, tE: 800, tN: 2400, ty: 32 },

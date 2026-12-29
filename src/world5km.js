@@ -36,6 +36,11 @@ import {
   draw5kmOldTownOnCanvas,
   createOldTown5kmAudio,
 } from './oldTown5km.js';
+import {
+  build5kmOasisDistrict,
+  draw5kmOasisOnCanvas,
+  createOasis5kmAudio,
+} from './oasis5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -136,6 +141,12 @@ export function boot5kmWorld() {
   scene.add(oldTown.group);
   const oldTownAudio = createOldTown5kmAudio();
 
+  // Stage D3: District 3 — Oasis Market Valley (circular streets, riads, bazaar stalls, canal bridges, skiffs, palms & NPCs)
+  const oasis = build5kmOasisDistrict();
+  const oasisStats = oasis.stats();
+  scene.add(oasis.group);
+  const oasisAudio = createOasis5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -196,10 +207,11 @@ export function boot5kmWorld() {
     }
   }
   mctx.putImageData(img, 0, 0);
-  // Draw 5 km river, canal, tram, ferry routes, spline roads, D01 Harbor & D02 Old Town onto map canvas
+  // Draw 5 km river, canal, tram, ferry routes, spline roads, D01 Harbor, D02 Old Town & D03 Oasis onto map canvas
   draw5kmConnectionsOnCanvas(mctx, 500);
   draw5kmHarborOnCanvas(mctx, 500);
   draw5kmOldTownOnCanvas(mctx, 500);
+  draw5kmOasisOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -224,13 +236,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01/D02 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D2 Old Town)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D03 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D3 Oasis Market)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D2 OLD TOWN)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D3 OASIS MARKET)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1 Harbor · D2 Old Town (${oldTownStats.houses} Houses · Campanile · ${oldTownStats.npcs} NPCs) · ${roadStats.totalLengthKm} km Roads`;
+    statsEl.textContent = `D1–D3 Built · Oasis (${oasisStats.riads} Riads · ${oasisStats.stalls} Stalls · ${oasisStats.plants} Palms · ${oasisStats.npcs} NPCs)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -247,7 +259,9 @@ export function boot5kmWorld() {
     { id: 'D01_harbor_quay', label: '1b. Harbor Quay', E: 2155, N: 755, y: 38, tE: 2355, tN: 955, ty: 10 },
     PRESETS_5KM[3],
     { id: 'D02_old_town_piazza', label: '2b. Old Town Steps', E: 2955, N: 1010, y: 42, tE: 2988, tN: 1255, ty: 26 },
-    ...PRESETS_5KM.slice(4),
+    PRESETS_5KM[4],
+    { id: 'D03_oasis_bazaar', label: '3b. Oasis Bazaar', E: 2800, N: 1515, y: 36, tE: 2800, tN: 1720, ty: 22 },
+    ...PRESETS_5KM.slice(5),
   ];
 
   function jumpToPreset(p) {
@@ -261,6 +275,7 @@ export function boot5kmWorld() {
     terrain.update(controls.target.x, controls.target.z);
     harbor.update(clock.elapsedTime, camera.position);
     oldTown.update(clock.elapsedTime, camera.position);
+    oasis.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -294,6 +309,8 @@ export function boot5kmWorld() {
     harborAudio.update(dt, camera.position, clock.elapsedTime);
     oldTown.update(clock.elapsedTime, camera.position);
     oldTownAudio.update(dt, camera.position);
+    oasis.update(clock.elapsedTime, camera.position);
+    oasisAudio.update(dt, camera.position);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -350,6 +367,7 @@ export function boot5kmWorld() {
       connStats,
       harborStats,
       oldTownStats,
+      oasisStats,
       modalZoom: modalView.state().zoom,
     }),
   };
