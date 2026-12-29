@@ -51,6 +51,11 @@ import {
   draw5kmCanyonOnCanvas,
   createCanyon5kmAudio,
 } from './canyon5km.js';
+import {
+  build5kmQuarryDistrict,
+  draw5kmQuarryOnCanvas,
+  createQuarry5kmAudio,
+} from './quarry5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -169,6 +174,12 @@ export function boot5kmWorld() {
   scene.add(canyon.group);
   const canyonAudio = createCanyon5kmAudio();
 
+  // Stage D6: District 6 — Red-Rock Quarry & Stone Aqueduct (18-arch aqueduct, crusher/conveyors, 6 excavators, 6 haul trucks & NPCs)
+  const quarry = build5kmQuarryDistrict();
+  const quarryStats = quarry.stats();
+  scene.add(quarry.group);
+  const quarryAudio = createQuarry5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -236,6 +247,7 @@ export function boot5kmWorld() {
   draw5kmOasisOnCanvas(mctx, 500);
   draw5kmDowntownOnCanvas(mctx, 500);
   draw5kmCanyonOnCanvas(mctx, 500);
+  draw5kmQuarryOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -260,13 +272,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D05 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D5 Canyon Gorge)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D06 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D6 Quarry)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D5 CANYON GORGE)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D6 QUARRY)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D5 Built · Canyon Gorge (${canyonStats.workshops} Workshops · ${canyonStats.cableways} Cableways · ${canyonStats.npcs} NPCs)`;
+    statsEl.textContent = `D1–D6 Built · Quarry (${quarryStats.aqueductArches}-Arch Aqueduct · ${quarryStats.excavators} Excavators · ${quarryStats.haulTrucks} Haulers)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -289,7 +301,9 @@ export function boot5kmWorld() {
     { id: 'D04_downtown_plaza', label: '4b. Skybridge Plaza', E: 2700, N: 2395, y: 68, tE: 2700, tN: 2560, ty: 86 },
     PRESETS_5KM[6],
     { id: 'D05_canyon_floor', label: '5b. Canyon Floor', E: 1852, N: 1515, y: 31, tE: 1936, tN: 1790, ty: 38 },
-    ...PRESETS_5KM.slice(7),
+    PRESETS_5KM[7],
+    { id: 'D06_quarry_pit', label: '6b. Quarry Pit', E: 745, N: 2215, y: 66, tE: 905, tN: 2565, ty: 54 },
+    ...PRESETS_5KM.slice(8),
   ];
 
   function jumpToPreset(p) {
@@ -306,6 +320,7 @@ export function boot5kmWorld() {
     oasis.update(clock.elapsedTime, camera.position);
     downtown.update(clock.elapsedTime, camera.position);
     canyon.update(clock.elapsedTime, camera.position);
+    quarry.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -345,6 +360,8 @@ export function boot5kmWorld() {
     downtownAudio.update(dt, camera.position);
     canyon.update(clock.elapsedTime, camera.position);
     canyonAudio.update(dt, camera.position);
+    quarry.update(clock.elapsedTime, camera.position);
+    quarryAudio.update(dt, camera.position);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -404,6 +421,7 @@ export function boot5kmWorld() {
       oasisStats,
       downtownStats,
       canyonStats,
+      quarryStats,
       modalZoom: modalView.state().zoom,
     }),
   };

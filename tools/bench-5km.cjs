@@ -31,6 +31,7 @@ const SHOTS = [
   'D05_canyon_gorge',
   'D05_canyon_floor',
   'D06_quarry',
+  'D06_quarry_pit',
   'D07_lighthouse_islands',
   'D08_wind_mesa',
   'D09_salt_flats',

@@ -414,7 +414,7 @@ export const PRESETS_5KM = [
   { id: 'D03_oasis_market', label: '3. Oasis Market', E: 2800, N: 1275, y: 185, tE: 2800, tN: 1720, ty: 18 },
   { id: 'D04_downtown', label: '4. Downtown', E: 3180, N: 2020, y: 245, tE: 2700, tN: 2500, ty: 78 },
   { id: 'D05_canyon_gorge', label: '5. Canyon Gorge', E: 1850, N: 1220, y: 155, tE: 1920, tN: 1740, ty: 46 },
-  { id: 'D06_quarry', label: '6. Quarry', E: 1620, N: 1780, y: 340, tE: 800, tN: 2400, ty: 32 },
+  { id: 'D06_quarry', label: '6. Quarry', E: 1120, N: 1860, y: 245, tE: 825, tN: 2510, ty: 44 },
   { id: 'D07_lighthouse_islands', label: '7. Lighthouse Isles', E: 1250, N: -80, y: 210, tE: 560, tN: 680, ty: 12 },
   { id: 'D08_wind_mesa', label: '8. Wind Mesa', E: 4450, N: 1080, y: 240, tE: 3800, tN: 1600, ty: 54 },
   { id: 'D09_salt_flats', label: '9. Salt Flats', E: 4720, N: 2580, y: 280, tE: 4000, tN: 3200, ty: 8 },
