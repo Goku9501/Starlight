@@ -71,6 +71,11 @@ import {
   draw5kmSaltFlatsOnCanvas,
   createSaltFlats5kmAudio,
 } from './saltFlats5km.js';
+import {
+  build5kmOliveValleysDistrict,
+  draw5kmOliveValleysOnCanvas,
+  createOliveValleys5kmAudio,
+} from './oliveValleys5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -213,6 +218,12 @@ export function boot5kmWorld() {
   scene.add(saltFlats.group);
   const saltFlatsAudio = createSaltFlats5kmAudio();
 
+  // Stage D10: District 10 — Olive Valleys & Riverside Mill (28m Parish Campanile, 26 villas, spinning watermill, orchards & NPCs)
+  const oliveValleys = build5kmOliveValleysDistrict();
+  const oliveValleysStats = oliveValleys.stats();
+  scene.add(oliveValleys.group);
+  const oliveValleysAudio = createOliveValleys5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -284,6 +295,7 @@ export function boot5kmWorld() {
   draw5kmLighthouseOnCanvas(mctx, 500);
   draw5kmWindMesaOnCanvas(mctx, 500);
   draw5kmSaltFlatsOnCanvas(mctx, 500);
+  draw5kmOliveValleysOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -308,13 +320,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D09 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D9 Salt Flats & Coast)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D10 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D10 Olive Valleys)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D9 SALT FLATS)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D10 OLIVE VALLEYS)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D9 Built · Salt Flats (${saltFlatsStats.saltPyramids} Salt Pyramids · ${saltFlatsStats.turbines} Coastal Turbines · ${saltFlatsStats.flamingos} Flamingos)`;
+    statsEl.textContent = `D1–D10 Built · Olive Valleys (${oliveValleysStats.villages} Villas & Mill · ${oliveValleysStats.plants} Orchard Trees · ${oliveValleysStats.npcs} NPCs)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -345,7 +357,9 @@ export function boot5kmWorld() {
     { id: 'D08_wind_mesa_ridge', label: '8b. Wind Ridge', E: 3680, N: 1365, y: 112, tE: 3890, tN: 1645, ty: 125 },
     PRESETS_5KM[10],
     { id: 'D09_salt_pans_coast', label: '9b. Salt Pans', E: 3790, N: 2860, y: 42, tE: 4160, tN: 3180, ty: 24 },
-    ...PRESETS_5KM.slice(11),
+    PRESETS_5KM[11],
+    { id: 'D10_olive_river_mill', label: '10b. Olive Mill', E: 2815, N: 3885, y: 74, tE: 2630, tN: 4100, ty: 68 },
+    ...PRESETS_5KM.slice(12),
   ];
 
   function jumpToPreset(p) {
@@ -366,6 +380,7 @@ export function boot5kmWorld() {
     lighthouse.update(clock.elapsedTime, camera.position);
     windMesa.update(clock.elapsedTime, camera.position);
     saltFlats.update(clock.elapsedTime, camera.position);
+    oliveValleys.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -413,6 +428,8 @@ export function boot5kmWorld() {
     windMesaAudio.update(dt, camera.position, clock.elapsedTime);
     saltFlats.update(clock.elapsedTime, camera.position);
     saltFlatsAudio.update(dt, camera.position, clock.elapsedTime);
+    oliveValleys.update(clock.elapsedTime, camera.position);
+    oliveValleysAudio.update(dt, camera.position, clock.elapsedTime);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -476,6 +493,7 @@ export function boot5kmWorld() {
       lighthouseStats,
       windMesaStats,
       saltFlatsStats,
+      oliveValleysStats,
       modalZoom: modalView.state().zoom,
     }),
   };

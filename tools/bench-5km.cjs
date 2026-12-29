@@ -39,6 +39,7 @@ const SHOTS = [
   'D09_salt_flats',
   'D09_salt_pans_coast',
   'D10_olive_valleys',
+  'D10_olive_river_mill',
   'D12_observatory_peak',
 ];
 
