@@ -41,7 +41,7 @@ let browser;
     }),
   );
   const ready = async () => page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
-  await page.goto('http://127.0.0.1:' + port + '/');
+  await page.goto('http://127.0.0.1:' + port + '/?world=1km');
   await ready();
   const press = (key) => page.keyboard.press(key);
   async function shot(name) {

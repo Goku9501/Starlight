@@ -52,7 +52,7 @@ window.readSession=()=>({
   const shot = (name) => page.screenshot({ path: dir + '/' + name + '.jpg', type: 'jpeg', quality: 92 });
   const press = (k) => page.keyboard.press(k);
   const wait = (condition) => page.waitForFunction(condition);
-  await page.goto('http://127.0.0.1:19748/');
+  await page.goto('http://127.0.0.1:19748/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 100000 });
   await press('p');
   await wait(() => readSession().active);

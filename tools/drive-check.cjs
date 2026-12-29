@@ -58,7 +58,7 @@ let browser, page;
     `,
     }),
   );
-  await page.goto('http://127.0.0.1:19755/');
+  await page.goto('http://127.0.0.1:19755/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
   page.setDefaultTimeout(10000);
   const down = (k) => page.keyboard.down(k),

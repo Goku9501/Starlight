@@ -48,7 +48,7 @@ let browser;
     requestAnimationFrame(capture);`,
     }),
   );
-  await page.goto('http://127.0.0.1:19768/');
+  await page.goto('http://127.0.0.1:19768/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
   await page.locator('#toggle-anim').click();
   await page.keyboard.press('p');

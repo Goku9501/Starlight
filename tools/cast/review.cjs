@@ -20,7 +20,7 @@ let browser;
     if (m.type() === 'error') console.error(m.text());
   });
   await page.route('**/src/main.js', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
-  await page.goto('http://127.0.0.1:' + port + '/');
+  await page.goto('http://127.0.0.1:' + port + '/?world=1km');
   await page.evaluate(async (quick) => {
     const T = await import('three'),
       { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');

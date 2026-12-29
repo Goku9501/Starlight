@@ -618,7 +618,7 @@ function buildMarkdownReport(data, prev) {
     );
 
     const t0 = performance.now();
-    await page.goto(`http://127.0.0.1:${opts.port}/`);
+    await page.goto(`http://127.0.0.1:${opts.port}/?world=1km`);
     await page.waitForSelector('#loader.spawn-ready', { state: 'attached', timeout: 90000 });
     const spawnReadyMs = Math.round(performance.now() - t0);
     await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 120000 });

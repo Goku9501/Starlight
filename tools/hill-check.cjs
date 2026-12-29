@@ -131,7 +131,7 @@ let browser;
         body.replace('    sampleStart = now;\n  }', '    sampleStart = now;\n  }\n  collect(now);') + probe;
     return r.fulfill({ contentType: 'application/javascript', body });
   });
-  await page.goto('http://127.0.0.1:19774/');
+  await page.goto('http://127.0.0.1:19774/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
   await page.evaluate(() => {
     const m = document.querySelector('#meter-mode');

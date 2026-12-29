@@ -363,6 +363,8 @@ export function boot5kmWorld() {
   if (panelHeaderSpan) panelHeaderSpan.textContent = 'World Explorer · 5km';
   const minimapTitle = document.querySelector('#minimap .minimap-header span');
   if (minimapTitle) minimapTitle.textContent = '5km World Radar';
+  const residentSection = document.getElementById('resident-section');
+  if (residentSection) residentSection.classList.add('hidden');
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
     const totalNpcs =
@@ -423,6 +425,9 @@ export function boot5kmWorld() {
   // Playable 5 km Explorer / Roadster / Coastal Boat HUD & Keyboard Wiring
   const playBar = document.getElementById('play-bar');
   const playHeroName = document.getElementById('play-hero-name');
+  const prevHeroBtn = document.getElementById('prev-hero');
+  const nextHeroBtn = document.getElementById('next-hero');
+  const resumePlayBtn = document.getElementById('resume-play');
   const speedoEl = document.getElementById('speedometer');
   const vehicleBtn = document.getElementById('vehicle-action');
   const cruiseBtn = document.getElementById('cruise');
@@ -430,11 +435,45 @@ export function boot5kmWorld() {
   const togglePlayBtn = document.getElementById('toggle-play');
   const playHintEl = document.getElementById('play-keys-hint');
   const keysHeld = { forward: false, back: false, left: false, right: false, sprint: false, jump: false };
+  const SAVE_5KM_KEY = 'aurelia.5km.checkpoint.v2';
+
+  function load5kmSave() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVE_5KM_KEY) || 'null');
+      if (raw && raw.version === 2 && Number.isFinite(raw.E) && Number.isFinite(raw.N)) return raw;
+    } catch {}
+    return null;
+  }
+
+  function persist5kmSave() {
+    if (!player5km.state.active) return;
+    try {
+      const { E, N } = worldToMap5km(player5km.state.x, player5km.state.z);
+      localStorage.setItem(
+        SAVE_5KM_KEY,
+        JSON.stringify({
+          version: 2,
+          E: Math.round(E),
+          N: Math.round(N),
+          yaw: +player5km.state.yaw.toFixed(3),
+          mode: player5km.state.mode,
+        }),
+      );
+    } catch {}
+  }
 
   function syncPlayHud() {
     const on = player5km.state.active;
     playBar?.classList.toggle('hidden', !on);
     if (togglePlayBtn) togglePlayBtn.textContent = on ? 'Exit Play (P)' : 'Play (P)';
+    if (resumePlayBtn) {
+      const saved = !on ? load5kmSave() : null;
+      resumePlayBtn.classList.toggle('hidden', !saved);
+      if (saved) {
+        const d = get5kmDistrictAtEN(saved.E, saved.N);
+        resumePlayBtn.textContent = `Resume 5km · ${d.name}`;
+      }
+    }
     if (!on) return;
     const mode = player5km.state.mode;
     if (playHeroName) {
@@ -449,19 +488,40 @@ export function boot5kmWorld() {
     if (playHintEl) {
       playHintEl.textContent =
         mode === 'car'
-          ? 'WASD / Arrows: Drive · Space: Brake · C: Cruise · F: Exit Roadster · P: Free Cam'
+          ? 'WASD / Arrows: Drive · Space: Brake · C: Cruise · F / [ ]: Switch Ride · P: Free Cam'
           : mode === 'boat'
-            ? 'WASD / Arrows: Sail · C: Cruise · F: Step Ashore · P: Free Cam'
-            : 'WASD: Walk · Shift: Sprint · Space: Jump · F: Summon Roadster / Boat · P: Free Cam';
+            ? 'WASD / Arrows: Sail · C: Cruise · F / [ ]: Switch Ride · P: Free Cam'
+            : 'WASD: Walk · Shift: Sprint · Space: Jump · F / [ ]: Summon Roadster or Boat · P: Free Cam';
     }
+  }
+
+  function cyclePlayMode(dir = 1) {
+    if (!player5km.state.active) return;
+    const modes = ['car', 'foot', 'boat'];
+    const idx = modes.indexOf(player5km.state.mode);
+    const nextMode = modes[(idx + dir + modes.length) % modes.length];
+    const { E, N } = worldToMap5km(player5km.state.x, player5km.state.z);
+    player5km.teleportToEN(E, N, nextMode);
+    syncPlayHud();
   }
 
   function togglePlay5km(forceOn = null) {
     const wantOn = forceOn !== null ? !!forceOn : !player5km.state.active;
     if (wantOn) {
       const { E, N } = worldToMap5km(controls.target.x, controls.target.z);
-      player5km.enterPlay(THREE.MathUtils.clamp(E, 250, 4750), THREE.MathUtils.clamp(N, 250, 4750), 'car');
+      const cE = THREE.MathUtils.clamp(E, 60, WORLD_5KM - 60);
+      const cN = THREE.MathUtils.clamp(N, 60, WORLD_5KM - 60);
+      // If starting from the default 5 km overview target, place the Roadster cleanly on Downtown Boulevard
+      const nearOverview = Math.hypot(cE - 2500, cN - 2400) < 120 && camera.position.y > 600;
+      if (nearOverview) {
+        player5km.enterPlay(2700, 2190, 'car', Math.PI);
+      } else {
+        const w = map5kmToWorld(cE, cN);
+        const surfY = get5kmSurfaceHeight(w.x, w.z);
+        player5km.enterPlay(cE, cN, surfY < 0.4 ? 'boat' : 'car');
+      }
     } else {
+      persist5kmSave();
       player5km.exitPlay();
     }
     syncPlayHud();
@@ -469,6 +529,17 @@ export function boot5kmWorld() {
 
   if (togglePlayBtn) togglePlayBtn.onclick = () => togglePlay5km();
   if (exitPlayBtn) exitPlayBtn.onclick = () => togglePlay5km(false);
+  if (prevHeroBtn) prevHeroBtn.onclick = () => cyclePlayMode(-1);
+  if (nextHeroBtn) nextHeroBtn.onclick = () => cyclePlayMode(1);
+  if (resumePlayBtn) {
+    resumePlayBtn.onclick = () => {
+      const saved = load5kmSave();
+      if (!saved) return;
+      player5km.enterPlay(saved.E, saved.N, saved.mode || 'car', saved.yaw);
+      syncPlayHud();
+    };
+  }
+  syncPlayHud();
   if (vehicleBtn) {
     vehicleBtn.onclick = () => {
       player5km.toggleVehicle();
@@ -512,10 +583,11 @@ export function boot5kmWorld() {
   }
   const mapModal = document.getElementById('map-modal');
   const toggleMapBtn = document.getElementById('toggle-map');
-  const closeMapBtn = document.getElementById('map-close');
+  const closeMapBtn = document.getElementById('close-map');
   const zoomLabel = document.getElementById('map-zoom-label');
   const zoomInBtn = document.getElementById('map-zoom-in');
   const zoomOutBtn = document.getElementById('map-zoom-out');
+  const zoomResetBtn = document.getElementById('map-zoom-reset');
   const modalCanvas = mapModal?.querySelector('[data-world-map]');
   function updateModalZoomUi() {
     const st = modalView.state();
@@ -531,7 +603,17 @@ export function boot5kmWorld() {
   if (closeMapBtn && mapModal) closeMapBtn.onclick = () => mapModal.classList.add('hidden');
   if (zoomInBtn) zoomInBtn.onclick = () => { modalView.zoomBy(1.4); updateModalZoomUi(); };
   if (zoomOutBtn) zoomOutBtn.onclick = () => { modalView.zoomBy(1 / 1.4); updateModalZoomUi(); };
+  if (zoomResetBtn) zoomResetBtn.onclick = () => { modalView.reset(); updateModalZoomUi(); };
   if (modalCanvas && mapModal) {
+    modalCanvas.addEventListener(
+      'wheel',
+      (ev) => {
+        ev.preventDefault();
+        modalView.zoomBy(ev.deltaY < 0 ? 1.2 : 1 / 1.2);
+        updateModalZoomUi();
+      },
+      { passive: false },
+    );
     modalCanvas.onclick = (ev) => {
       const rect = modalCanvas.getBoundingClientRect();
       const u = THREE.MathUtils.clamp((ev.clientX - rect.left) / rect.width, 0, 1);
@@ -551,10 +633,23 @@ export function boot5kmWorld() {
     else if (k === 'shift') keysHeld.sprint = true;
     else if (e.code === 'Space') keysHeld.jump = true;
     else if (k === 'p') togglePlay5km();
-    else if (k === 'escape' && player5km.state.active) togglePlay5km(false);
-    else if (k === 'f' && player5km.state.active) { player5km.toggleVehicle(); syncPlayHud(); }
-    else if (k === 'c' && player5km.state.active) { player5km.toggleCruise(); syncPlayHud(); }
-    else if (k === 'h') document.body.classList.toggle('photo');
+    else if (k === 'm' && mapModal) {
+      mapModal.classList.toggle('hidden');
+      updateModalZoomUi();
+    } else if (k === 'escape') {
+      if (mapModal && !mapModal.classList.contains('hidden')) mapModal.classList.add('hidden');
+      else if (player5km.state.active) togglePlay5km(false);
+    } else if (k === 'f' && player5km.state.active) {
+      player5km.toggleVehicle();
+      syncPlayHud();
+    } else if (k === '[' && player5km.state.active) {
+      cyclePlayMode(-1);
+    } else if (k === ']' && player5km.state.active) {
+      cyclePlayMode(1);
+    } else if (k === 'c' && player5km.state.active) {
+      player5km.toggleCruise();
+      syncPlayHud();
+    } else if (k === 'h') document.body.classList.toggle('photo');
     else if (k === 'o') overlayGroup.visible = !overlayGroup.visible;
   });
   window.addEventListener('keyup', (e) => {
@@ -679,6 +774,23 @@ export function boot5kmWorld() {
         speedoEl.textContent = `${Math.round(Math.abs(player5km.state.speed) * 3.6)} km/h`;
       }
     } else {
+      // Free-camera WASD flight across the full 5 km × 5 km world
+      const flyFwd = (keysHeld.forward ? 1 : 0) - (keysHeld.back ? 1 : 0);
+      const flySide = (keysHeld.right ? 1 : 0) - (keysHeld.left ? 1 : 0);
+      if (flyFwd !== 0 || flySide !== 0) {
+        const flySpeed = (keysHeld.sprint ? 520 : 200) * Math.max(0.5, Math.min(2.5, camera.position.y / 220)) * dt;
+        const dir = new THREE.Vector3();
+        camera.getWorldDirection(dir);
+        dir.y = 0;
+        if (dir.lengthSq() > 1e-6) dir.normalize();
+        const right = new THREE.Vector3(-dir.z, 0, dir.x);
+        const dx = (dir.x * flyFwd + right.x * flySide) * flySpeed;
+        const dz = (dir.z * flyFwd + right.z * flySide) * flySpeed;
+        camera.position.x += dx;
+        camera.position.z += dz;
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x + dx, -HALF_5KM, HALF_5KM);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z + dz, -HALF_5KM, HALF_5KM);
+      }
       controls.update();
       camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
       camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -710,6 +822,7 @@ export function boot5kmWorld() {
     frames++;
     const now = performance.now();
     if (now - lastSample > 1000) {
+      persist5kmSave();
       const fps = Math.round((1000 * frames) / (now - lastSample));
       if (meter && !meter.hidden) {
         meter.value = `${fps} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M triangles`;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aurelia — 1km × 1km Sunlit Mediterranean World</title>
+  <title>Aurelia — 5km × 5km Sunlit Mediterranean Open World</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -21,9 +21,9 @@
   <!-- Loading Overlay -->
   <div id="loader">
     <div class="loader-card">
-      <div class="loader-eyebrow">1KM × 1KM OPEN WORLD SANDBOX</div>
+      <div class="loader-eyebrow">5KM × 5KM OPEN WORLD SANDBOX</div>
       <h1>AURELIA</h1>
-      <p id="loader-status">Streaming 84 optimized 3D assets (66 env/trees + 18 characters)…</p>
+      <p id="loader-status">Loading 5 km × 5 km Mediterranean world, 12 districts &amp; 40.87 km roads…</p>
       <div class="progress-track">
         <div id="progress-fill"></div>
       </div>
@@ -36,9 +36,9 @@
     <div class="brand-row">
       <span class="sun-dot"></span>
       <div>
-        <div class="brand-title">AURELIA · 1KM × 1KM</div>
-        <div class="brand-sub" id="world-stats">84 GLBs · 11 Regional Sectors · 18 Residents</div>
-        <div class="brand-coords" id="live-coords">Biome: Overview · 500m E, 470m N · Alt 250m</div>
+        <div class="brand-title">AURELIA · 5KM × 5KM</div>
+        <div class="brand-sub" id="world-stats">12 Districts · 40.87 km Roads · 68 AI Traffic</div>
+        <div class="brand-coords" id="live-coords">Harbor &amp; Docks · 2.50km E, 2.40km N · Alt 120m</div>
       </div>
     </div>
   </header>
@@ -46,14 +46,14 @@
   <!-- Top-Right Collapsible World Explorer Panel -->
   <aside id="hud-panel" class="hud-panel">
     <div class="panel-header">
-      <span>World Designer · 1km</span>
+      <span>World Explorer · 5km</span>
       <button id="toggle-hud" class="icon-btn" title="Collapse panel">−</button>
     </div>
 
     <div id="hud-body" class="hud-body">
       <button id="resume-play" class="action-btn play-btn hidden"></button>
       <section class="control-group">
-        <label>Fast Travel · 11 Sectors</label>
+        <label id="fast-travel-label">Fast Travel · 12 Districts</label>
         <div class="btn-grid" id="camera-presets"></div>
       </section>
 
@@ -72,7 +72,7 @@
         </div>
       </section>
 
-      <section class="control-group">
+      <section class="control-group" id="resident-section">
         <div class="label-row">
           <label>Follow Resident (C01–C18)</label>
           <button id="stop-follow" class="link-btn hidden">Free Camera</button>
@@ -110,14 +110,14 @@
     </div>
   </aside>
 
-  <!-- Interactive 1km Regional Sector Minimap (Click anywhere to fly there!) -->
-  <div id="minimap" class="minimap" title="Choose a destination on the map">
+  <!-- Interactive 5km World Minimap (Click anywhere to travel!) -->
+  <div id="minimap" class="minimap" title="Choose a destination on the 5km map">
     <div class="minimap-header">
-      <span>1km Sector Radar</span>
+      <span>5km World Radar</span>
       <span class="minimap-hint">Click to Travel</span>
     </div>
     <div class="minimap-canvas-wrap" id="minimap-wrap">
-      <canvas data-world-map aria-label="Aurelia 1 km sector map"></canvas>
+      <canvas data-world-map aria-label="Aurelia 5 km world map"></canvas>
       <div id="minimap-dot" class="minimap-dot"></div>
     </div>
   </div>
@@ -155,7 +155,7 @@
       <div class="map-header">
         <span>Aurelia · Scroll to zoom · Drag to pan · Click to travel · Shift-click to mark</span>
         <div class="btn-row">
-          <span id="map-zoom-label" class="chip">1.0× · 1000 m</span>
+          <span id="map-zoom-label" class="chip">1.0× · 5000 m</span>
           <button id="map-zoom-in" class="icon-btn" title="Zoom in">+</button>
           <button id="map-zoom-out" class="icon-btn" title="Zoom out">−</button>
           <button id="map-zoom-reset" class="chip" title="Reset view">Reset</button>
@@ -163,16 +163,17 @@
         </div>
       </div>
       <div class="map-modal-img-wrap" id="modal-map-wrap">
-        <canvas data-world-map aria-label="Aurelia 1 km sector map"></canvas>
+        <canvas data-world-map aria-label="Aurelia 5 km world map"></canvas>
       </div>
     </div>
   </div>
 
   <script type="module">
-    if (new URLSearchParams(location.search).get('world') === '5km') {
-      import('./src/world5km.js').then((m) => m.boot5kmWorld());
-    } else {
+    const worldParam = new URLSearchParams(location.search).get('world');
+    if (worldParam === '1km' || worldParam === 'legacy') {
       import('./src/main.js');
+    } else {
+      import('./src/world5km.js').then((m) => m.boot5kmWorld());
     }
   </script>
 </body>

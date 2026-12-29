@@ -70,7 +70,7 @@ let browser, encoder;
     };`,
     }),
   );
-  await page.goto('http://127.0.0.1:19738');
+  await page.goto('http://127.0.0.1:19738/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
   encoder = spawn(
     process.env.FFMPEG || 'ffmpeg',

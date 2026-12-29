@@ -70,7 +70,7 @@ const SHOTS = [
     page.on('console', (m) => { if (m.type() === 'error') { errors.push(m.text()); console.error('[console.error]', m.text()); } });
 
     const t0 = performance.now();
-    await page.goto(`http://127.0.0.1:${port}/?world=5km`);
+    await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForFunction(() => !!window.__world5km, null, { timeout: 60000 });
     const bootMs = Math.round(performance.now() - t0);
 

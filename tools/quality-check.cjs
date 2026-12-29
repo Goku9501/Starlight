@@ -76,7 +76,7 @@ let browser;
       body: scripts.get(r.request().url().split('/').pop()),
     }),
   );
-  await page.goto('http://127.0.0.1:19787/');
+  await page.goto('http://127.0.0.1:19787/?world=1km');
   const results = {};
   const wait = (selector) => page.waitForSelector(selector, { state: 'attached', timeout: 90000 });
   if (!baseline) {

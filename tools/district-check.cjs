@@ -43,7 +43,7 @@ let browser;
   `,
     }),
   );
-  await page.goto('http://127.0.0.1:19741/');
+  await page.goto('http://127.0.0.1:19741/?world=1km');
   await page.waitForFunction(
     () =>
       document.querySelector('#loader.fade-out') ||

@@ -301,7 +301,7 @@ async function run(browser) {
       route.fulfill({ contentType: 'application/javascript', body }),
     );
   }
-  await page.goto('http://127.0.0.1:' + port + '/');
+  await page.goto('http://127.0.0.1:' + port + '/?world=1km');
   await page.waitForSelector('#loader.fade-out', { state: 'attached', timeout: 90000 });
   if (paths) await page.evaluate(() => bench.trackPaths());
   await page.keyboard.press('p');

@@ -48,7 +48,7 @@ let browser;
     };`;
     await route.fulfill({ contentType: 'application/javascript', body });
   });
-  const url = 'http://127.0.0.1:' + port + '/';
+  const url = 'http://127.0.0.1:' + port + '/?world=1km';
   await page.goto(url);
   await page.waitForSelector('#loader.fade-out', { timeout: 90000, state: 'attached' });
   await page.waitForFunction(() => window.audit?.renderer.info.render.frame >= 3);
