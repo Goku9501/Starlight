@@ -416,7 +416,7 @@ export const PRESETS_5KM = [
   { id: 'D05_canyon_gorge', label: '5. Canyon Gorge', E: 1850, N: 1220, y: 155, tE: 1920, tN: 1740, ty: 46 },
   { id: 'D06_quarry', label: '6. Quarry', E: 1120, N: 1860, y: 245, tE: 825, tN: 2510, ty: 44 },
   { id: 'D07_lighthouse_islands', label: '7. Lighthouse Isles', E: 1180, N: 65, y: 175, tE: 640, tN: 510, ty: 24 },
-  { id: 'D08_wind_mesa', label: '8. Wind Mesa', E: 4450, N: 1080, y: 240, tE: 3800, tN: 1600, ty: 54 },
+  { id: 'D08_wind_mesa', label: '8. Wind Mesa', E: 4320, N: 1120, y: 215, tE: 3840, tN: 1650, ty: 108 },
   { id: 'D09_salt_flats', label: '9. Salt Flats', E: 4720, N: 2580, y: 280, tE: 4000, tN: 3200, ty: 8 },
   { id: 'D10_olive_valleys', label: '10. Olive Valleys', E: 2550, N: 3250, y: 310, tE: 2700, tN: 4100, ty: 56 },
   { id: 'D11_solar_basin', label: '11. Solar Basin', E: 1980, N: 3220, y: 290, tE: 1300, tN: 3800, ty: 78 },

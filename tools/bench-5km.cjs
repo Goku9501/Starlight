@@ -35,6 +35,7 @@ const SHOTS = [
   'D07_lighthouse_islands',
   'D07_lighthouse_headland',
   'D08_wind_mesa',
+  'D08_wind_mesa_ridge',
   'D09_salt_flats',
   'D10_olive_valleys',
   'D12_observatory_peak',

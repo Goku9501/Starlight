@@ -61,6 +61,11 @@ import {
   draw5kmLighthouseOnCanvas,
   createLighthouse5kmAudio,
 } from './lighthouse5km.js';
+import {
+  build5kmWindMesaDistrict,
+  draw5kmWindMesaOnCanvas,
+  createWindMesa5kmAudio,
+} from './windMesa5km.js';
 import { graphics, profiles, pixelRatio } from './quality.js';
 
 export function boot5kmWorld() {
@@ -191,6 +196,12 @@ export function boot5kmWorld() {
   scene.add(lighthouse.group);
   const lighthouseAudio = createLighthouse5kmAudio();
 
+  // Stage D8: District 8 — Wind Mesa Highland Plateau (14 spinning 3-blade wind turbines, control observatory, met mast, lookout & NPCs)
+  const windMesa = build5kmWindMesaDistrict();
+  const windMesaStats = windMesa.stats();
+  scene.add(windMesa.group);
+  const windMesaAudio = createWindMesa5kmAudio();
+
   // Visual markers for the reserved SE Legacy 1 km staging block (4-5 km E, 0-1 km N)
   // and the 3 planned 5 km ferry routes (confirming zero overlap at a glance)
   const overlayGroup = new THREE.Group();
@@ -260,6 +271,7 @@ export function boot5kmWorld() {
   draw5kmCanyonOnCanvas(mctx, 500);
   draw5kmQuarryOnCanvas(mctx, 500);
   draw5kmLighthouseOnCanvas(mctx, 500);
+  draw5kmWindMesaOnCanvas(mctx, 500);
   draw5kmRoadsOnCanvas(mctx, 500);
   // Draw district anchor dots on 5 km map
   mctx.fillStyle = '#132f36';
@@ -284,13 +296,13 @@ export function boot5kmWorld() {
     c.getContext('2d').drawImage(mapCanvas, 0, 0);
   }
 
-  // Update UI badges & 12 district fast-travel buttons (+ D01–D07 street-level hero views)
-  document.title = 'Aurelia — 5 km × 5 km World (Stage D7 Lighthouse Islands)';
+  // Update UI badges & 12 district fast-travel buttons (+ D01–D08 street-level hero views)
+  document.title = 'Aurelia — 5 km × 5 km World (Stage D8 Wind Mesa)';
   const brandTitle = document.querySelector('.brand-title');
-  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D7 LIGHTHOUSE ISLES)';
+  if (brandTitle) brandTitle.textContent = 'AURELIA · 5KM × 5KM (D8 WIND MESA)';
   const statsEl = document.getElementById('world-stats');
   if (statsEl) {
-    statsEl.textContent = `D1–D7 Built · Lighthouse Isles (${lighthouseStats.lighthouseHeight}m Beacon · ${lighthouseStats.cottages} Cottages · ${lighthouseStats.boats} Boats)`;
+    statsEl.textContent = `D1–D8 Built · Wind Mesa (${windMesaStats.turbines} Spinning Turbines · ${windMesaStats.hangars} Hangars · ${windMesaStats.npcs} NPCs)`;
   }
   const liveCoords = document.getElementById('live-coords');
   const presetsEl = document.getElementById('camera-presets');
@@ -317,7 +329,9 @@ export function boot5kmWorld() {
     { id: 'D06_quarry_pit', label: '6b. Quarry Pit', E: 745, N: 2215, y: 66, tE: 905, tN: 2565, ty: 54 },
     PRESETS_5KM[8],
     { id: 'D07_lighthouse_headland', label: '7b. Lighthouse Cove', E: 905, N: 285, y: 46, tE: 645, tN: 420, ty: 38 },
-    ...PRESETS_5KM.slice(9),
+    PRESETS_5KM[9],
+    { id: 'D08_wind_mesa_ridge', label: '8b. Wind Ridge', E: 3680, N: 1365, y: 112, tE: 3890, tN: 1645, ty: 125 },
+    ...PRESETS_5KM.slice(10),
   ];
 
   function jumpToPreset(p) {
@@ -336,6 +350,7 @@ export function boot5kmWorld() {
     canyon.update(clock.elapsedTime, camera.position);
     quarry.update(clock.elapsedTime, camera.position);
     lighthouse.update(clock.elapsedTime, camera.position);
+    windMesa.update(clock.elapsedTime, camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -379,6 +394,8 @@ export function boot5kmWorld() {
     quarryAudio.update(dt, camera.position);
     lighthouse.update(clock.elapsedTime, camera.position);
     lighthouseAudio.update(dt, camera.position, clock.elapsedTime);
+    windMesa.update(clock.elapsedTime, camera.position);
+    windMesaAudio.update(dt, camera.position, clock.elapsedTime);
     controls.update();
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -3600, 3600);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3600, 3800);
@@ -440,6 +457,7 @@ export function boot5kmWorld() {
       canyonStats,
       quarryStats,
       lighthouseStats,
+      windMesaStats,
       modalZoom: modalView.state().zoom,
     }),
   };
