@@ -308,6 +308,7 @@ export function init5kmRoadNetwork() {
         outerR,
         aBridge: a.bridge ? 1 : 0,
         bBridge: b.bridge ? 1 : 0,
+        surface: road.surface || 'asphalt',
       };
       const minX = Math.max(0, Math.floor((Math.min(a.E, b.E) - outerR) / GRID_CELL));
       const maxX = Math.min(GRID_N - 1, Math.floor((Math.max(a.E, b.E) + outerR) / GRID_CELL));
@@ -361,8 +362,34 @@ export function init5kmRoadNetwork() {
     return { weight: bestW, targetY: bestTargetY, shoulder: bestShoulder };
   });
 
-  cachedNetwork = { roads, junctions, roadChunks, bridgeGrid };
+  cachedNetwork = { roads, junctions, roadChunks, bridgeGrid, roadGrid: grid };
   return cachedNetwork;
+}
+
+/** O(1) road surface material lookup ('asphalt' | 'paving' | 'gravel') at 5 km map coordinates (E, N). */
+export function sample5kmRoadSurface(E, N) {
+  const { roadGrid, bridgeGrid } = init5kmRoadNetwork();
+  const gx = Math.floor(E / GRID_CELL);
+  const gy = Math.floor(N / GRID_CELL);
+  if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return 'gravel';
+  const k = gy * GRID_N + gx;
+  const bList = bridgeGrid[k];
+  if (bList) {
+    for (let i = 0; i < bList.length; i++) {
+      const s = bList[i];
+      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
+      if (Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t)) <= s.halfW + 0.5) return 'asphalt';
+    }
+  }
+  const rList = roadGrid[k];
+  if (rList) {
+    for (let i = 0; i < rList.length; i++) {
+      const s = rList[i];
+      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
+      if (Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t)) <= s.halfW + 1.0) return s.surface || 'asphalt';
+    }
+  }
+  return 'gravel';
 }
 
 /** O(1) elevated sea/river bridge deck height lookup at 5 km map coordinates (E, N), or null if off-bridge. */

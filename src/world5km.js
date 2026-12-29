@@ -434,7 +434,7 @@ export function boot5kmWorld() {
   const exitPlayBtn = document.getElementById('exit-play');
   const togglePlayBtn = document.getElementById('toggle-play');
   const playHintEl = document.getElementById('play-keys-hint');
-  const keysHeld = { forward: false, back: false, left: false, right: false, sprint: false, jump: false };
+  const keysHeld = { forward: false, back: false, left: false, right: false, sprint: false, jump: false, handbrake: false };
   const SAVE_5KM_KEY = 'aurelia.5km.checkpoint.v2';
 
   function load5kmSave() {
@@ -488,9 +488,9 @@ export function boot5kmWorld() {
     if (playHintEl) {
       playHintEl.textContent =
         mode === 'car'
-          ? 'WASD / Arrows: Drive · Space: Brake · C: Cruise · F / [ ]: Switch Ride · P: Free Cam'
+          ? 'WASD / Arrows: Drive · Shift: Boost · Space: Brake · X: Handbrake · C: Cruise · F / [ ]: Switch · P: Free Cam'
           : mode === 'boat'
-            ? 'WASD / Arrows: Sail · C: Cruise · F / [ ]: Switch Ride · P: Free Cam'
+            ? 'WASD / Arrows: Sail · Shift: Boost · Space: Brake · C: Cruise · F / [ ]: Switch · P: Free Cam'
             : 'WASD: Walk · Shift: Sprint · Space: Jump · F / [ ]: Summon Roadster or Boat · P: Free Cam';
     }
   }
@@ -632,6 +632,7 @@ export function boot5kmWorld() {
     else if (k === 'd' || e.key === 'ArrowRight') keysHeld.right = true;
     else if (k === 'shift') keysHeld.sprint = true;
     else if (e.code === 'Space') keysHeld.jump = true;
+    else if (k === 'x') keysHeld.handbrake = true;
     else if (k === 'p') togglePlay5km();
     else if (k === 'm' && mapModal) {
       mapModal.classList.toggle('hidden');
@@ -660,6 +661,7 @@ export function boot5kmWorld() {
     else if (k === 'd' || e.key === 'ArrowRight') keysHeld.right = false;
     else if (k === 'shift') keysHeld.sprint = false;
     else if (e.code === 'Space') keysHeld.jump = false;
+    else if (k === 'x') keysHeld.handbrake = false;
   });
 
   const allPresets = [

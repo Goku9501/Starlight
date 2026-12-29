@@ -54,14 +54,64 @@ assert.ok(get5kmSurfaceHeight(bw.x, bw.z) >= 6.5, 'get5kmSurfaceHeight must elev
 const player = create5kmPlayController();
 
 // 3a. Driving mode in Downtown (2700, 2240)
-player.enterPlay(2700, 2240, 'car');
+player.enterPlay(2700, 2240, 'car', Math.PI);
 assert.equal(player.state.active, true);
 assert.equal(player.state.mode, 'car');
 const startCar = new THREE.Vector3(player.state.x, player.state.y, player.state.z);
-for (let i = 0; i < 120; i++) player.update(1 / 60, { forward: true, left: i > 60 && i < 90 }, i / 60);
+for (let i = 0; i < 240; i++) player.update(1 / 60, { forward: true, sprint: true, left: i > 120 && i < 145 }, i / 60);
 const carDist = startCar.distanceTo(new THREE.Vector3(player.state.x, player.state.y, player.state.z));
-assert.ok(carDist > 25, `5 km Roadster did not drive (${carDist.toFixed(1)} m)`);
-assert.ok(player.state.speed * 3.6 > 65, `5 km Roadster speed too low (${(player.state.speed * 3.6).toFixed(1)} km/h)`);
+assert.ok(carDist > 40, `5 km Roadster did not drive (${carDist.toFixed(1)} m)`);
+assert.ok(player.state.speed * 3.6 > 72, `5 km Roadster speed too low (${(player.state.speed * 3.6).toFixed(1)} km/h)`);
+
+// 3a-ii. Quantitative 5 km Roadster Steering, Turning Radius, 72 km/h Lane Change & Suspension Physics
+const car = player.getCarPhysics();
+player.enterPlay(2700, 2500, 'car', Math.PI);
+// Bring smoothly up to ~20 km/h (5.56 m/s) on flat Downtown ground, then apply full left steering
+for (let i = 0; i < 180 && player.state.speed < 5.56; i++) player.update(1 / 60, { forward: true }, i / 60);
+const yawAtTurnStart = player.state.yaw;
+let rack50Ms = null, rack90Ms = null, yaw50Ms = null, yaw90Ms = null, turn90DegMs = null;
+const yawSamples = [];
+for (let i = 1; i <= 180; i++) {
+  const tMs = (i * 1000) / 60;
+  player.update(1 / 60, { forward: player.state.speed < 5.6, left: true }, i / 60);
+  yawSamples.push({ tMs, yr: Math.abs(player.state.yawRate), st: Math.abs(player.state.steer) });
+  if (turn90DegMs === null && Math.abs(player.state.yaw - yawAtTurnStart) >= Math.PI * 0.5) turn90DegMs = tMs;
+}
+const settledYr = yawSamples.slice(-20).reduce((a, b) => a + b.yr, 0) / 20;
+const settledSt = yawSamples.slice(-20).reduce((a, b) => a + b.st, 0) / 20;
+const turnRadiusM = player.state.speed / Math.max(0.01, settledYr);
+for (const s of yawSamples) {
+  if (rack50Ms === null && s.st >= settledSt * 0.5) rack50Ms = s.tMs;
+  if (rack90Ms === null && s.st >= settledSt * 0.9) rack90Ms = s.tMs;
+  if (yaw50Ms === null && s.yr >= settledYr * 0.5) yaw50Ms = s.tMs;
+  if (yaw90Ms === null && s.yr >= settledYr * 0.9) yaw90Ms = s.tMs;
+}
+assert.ok(rack50Ms !== null && rack50Ms <= 45, `5 km steering rack 50% too slow (${rack50Ms} ms)`);
+assert.ok(rack90Ms !== null && rack90Ms <= 85, `5 km steering rack 90% too slow (${rack90Ms} ms)`);
+assert.ok(yaw50Ms !== null && yaw50Ms <= 110, `5 km yaw 50% too slow (${yaw50Ms} ms)`);
+assert.ok(yaw90Ms !== null && yaw90Ms <= 290, `5 km yaw 90% too slow (${yaw90Ms} ms)`);
+assert.ok(turnRadiusM <= 4.2, `5 km Roadster turning radius too wide (${turnRadiusM.toFixed(2)} m)`);
+assert.ok(turn90DegMs !== null && turn90DegMs <= 1250, `90-degree turn at 20 km/h took too long (${turn90DegMs} ms)`);
+// Verify articulated front wheels visually turned and rolled
+const frontWheel = car.runningGear.wheels.find((w) => w.userData.isFront);
+assert.ok(Math.abs(frontWheel.rotation.y) >= 0.48, `Front wheel steer angle too small (${frontWheel.rotation.y.toFixed(2)} rad)`);
+assert.ok(Math.abs(car.motion.roll) > 0.008, `Expected cornering suspension roll, got ${car.motion.roll.toFixed(4)}`);
+
+// 3a-iii. 72 km/h (20 m/s) lane change responsiveness & stability + braking pitch dive
+player.enterPlay(2700, 2150, 'car', Math.PI);
+for (let i = 0; i < 300 && player.state.speed < 20.0; i++) player.update(1 / 60, { forward: true, sprint: true }, i / 60);
+const laneStartX = player.state.x;
+for (let i = 0; i < 30; i++) player.update(1 / 60, { forward: true, left: true }, i / 60);
+for (let i = 0; i < 30; i++) player.update(1 / 60, { forward: true, right: true }, i / 60);
+for (let i = 0; i < 36; i++) player.update(1 / 60, { forward: true }, i / 60);
+const laneShiftM = Math.abs(player.state.x - laneStartX);
+assert.ok(laneShiftM >= 2.6, `72 km/h lane change too sluggish (${laneShiftM.toFixed(2)} m)`);
+assert.ok(Math.abs(player.state.yawRate) < 0.25, `72 km/h lane change did not settle cleanly (yawRate=${player.state.yawRate.toFixed(2)})`);
+// Service brake slows crisply and dives nose
+const preBrakeSpd = player.state.speed;
+for (let i = 0; i < 30; i++) player.update(1 / 60, { jump: true }, i / 60);
+assert.ok(player.state.speed < preBrakeSpd - 3.0, `Service brake too weak (${preBrakeSpd.toFixed(1)} -> ${player.state.speed.toFixed(1)} m/s)`);
+assert.ok(car.motion.ax < -3.5, `Expected strong braking deceleration, got ax=${car.motion.ax.toFixed(2)}`);
 
 // 3b. Switch to On-Foot walking & jumping
 assert.equal(player.toggleVehicle(), 'foot');
@@ -74,9 +124,9 @@ assert.ok(footDist > 6, `5 km on-foot explorer did not walk (${footDist.toFixed(
 player.teleportToEN(2300, 620);
 assert.equal(player.state.mode, 'boat', 'Teleporting to open Harbor sea must launch Coastal Boat');
 const startBoat = new THREE.Vector3(player.state.x, player.state.y, player.state.z);
-for (let i = 0; i < 90; i++) player.update(1 / 60, { forward: true, right: i > 45 }, i / 60);
+for (let i = 0; i < 180; i++) player.update(1 / 60, { forward: true, sprint: true, right: i > 90 }, i / 60);
 const boatDist = startBoat.distanceTo(new THREE.Vector3(player.state.x, player.state.y, player.state.z));
-assert.ok(boatDist > 10, `5 km Coastal Boat did not sail (${boatDist.toFixed(1)} m)`);
+assert.ok(boatDist > 14, `5 km Coastal Boat did not sail (${boatDist.toFixed(1)} m)`);
 
 // 4. Verify district resolver recognizes all 12 district anchors cleanly
 for (const d of WORLD_CONFIG.districts) {
@@ -85,5 +135,5 @@ for (const d of WORLD_CONFIG.districts) {
 }
 
 console.log(
-  `5km Stage R (Traffic & Playable World) passed: ${tStats.totalVehicles} AI vehicles (${tStats.coupes} coupes, ${tStats.vans} vans, ${tStats.trucks} trucks) in ${tStats.draws} draws (${Math.round(totalTrafficTris)} tris), O(1) bridge deck height (${deckY.toFixed(1)} m), playable car/foot/boat & all 12 districts verified.`,
+  `5km Stage R (Traffic & Playable World) passed: ${tStats.totalVehicles} AI vehicles (${tStats.coupes} coupes, ${tStats.vans} vans, ${tStats.trucks} trucks) in ${tStats.draws} draws (${Math.round(totalTrafficTris)} tris), O(1) bridge deck height (${deckY.toFixed(1)} m), 120 Hz Roadster steering (rack ${Math.round(rack50Ms)}/${Math.round(rack90Ms)}ms, yaw ${Math.round(yaw50Ms)}/${Math.round(yaw90Ms)}ms, R=${turnRadiusM.toFixed(2)}m, 90° in ${Math.round(turn90DegMs)}ms, 72km/h lane=${laneShiftM.toFixed(2)}m), car/foot/boat & all 12 districts verified.`,
 );
