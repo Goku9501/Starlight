@@ -1,0 +1,1084 @@
+{
+  "meta": {
+    "stage": "D9",
+    "timestamp": "2026-12-29T12:28:29.590Z",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuCount": 10,
+    "browser": "151.0.7922.34",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+    "vendor": "Google Inc. (Apple)",
+    "timer": true,
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 2,
+    "quality": "high",
+    "autoRes": true,
+    "worldSize": 1000,
+    "budgets": {
+      "targetFps": 60,
+      "targetFpsTolerance": 58,
+      "floorFps": 30,
+      "maxFrameMs": 33.333333333333336,
+      "maxDraws": 450,
+      "maxTriangles": 2200000
+    }
+  },
+  "boot": {
+    "spawnReadyMs": 1651,
+    "worldReadyMs": 2449,
+    "jsHeapMB": 468.23,
+    "geometries": 117,
+    "textures": 6,
+    "pixels": [
+      1920,
+      1080
+    ]
+  },
+  "peakJsHeapMB": 468.23,
+  "drives": [
+    {
+      "id": "drive-town-morning",
+      "label": "Town · Morning",
+      "hour": 10.5,
+      "shot": "drive-town-morning.jpg",
+      "distanceM": 40,
+      "readings": [
+        "60 fps · 291 draws · 1.96 M triangles",
+        "60 fps · 291 draws · 1.95 M triangles",
+        "60 fps · 193 draws · 1.19 M triangles",
+        "60 fps · 288 draws · 1.85 M triangles",
+        "60 fps · 292 draws · 1.85 M triangles",
+        "60 fps · 273 draws · 1.79 M triangles"
+      ],
+      "summary": {
+        "frames": 363,
+        "fps": 59.99,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.6,
+        "worstMs": 20.4,
+        "over33": 0,
+        "meanDraws": 282,
+        "maxDraws": 300,
+        "meanTris": 1860819,
+        "maxTris": 2051878,
+        "meanCpuMs": 4.424,
+        "p50GpuMs": 11.747,
+        "stages": {
+          "visibility": 0.203,
+          "submit": 2.425,
+          "vehicles": 0.162,
+          "citizens": 1.18,
+          "traffic": 0.285,
+          "cameraLights": 0.032,
+          "hudAudio": 0.056,
+          "ambient": 0.023
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 397.91,
+        "jsHeapLimitMB": 4192,
+        "geometries": 530,
+        "textures": 188,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 384.09,
+        "jsHeapLimitMB": 4192,
+        "geometries": 550,
+        "textures": 190,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "drive-town-sunset",
+      "label": "Town · Sunset",
+      "hour": 17.8,
+      "shot": "drive-town-sunset.jpg",
+      "distanceM": 40,
+      "readings": [
+        "60 fps · 281 draws · 1.95 M triangles",
+        "60 fps · 292 draws · 2.02 M triangles",
+        "60 fps · 191 draws · 1.19 M triangles",
+        "60 fps · 287 draws · 1.93 M triangles",
+        "60 fps · 289 draws · 1.90 M triangles",
+        "60 fps · 190 draws · 1.04 M triangles"
+      ],
+      "summary": {
+        "frames": 363,
+        "fps": 60,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.6,
+        "worstMs": 18.3,
+        "over33": 0,
+        "meanDraws": 281,
+        "maxDraws": 297,
+        "meanTris": 1901176,
+        "maxTris": 2066255,
+        "meanCpuMs": 4.406,
+        "p50GpuMs": 11.712,
+        "stages": {
+          "visibility": 0.196,
+          "submit": 2.399,
+          "vehicles": 0.154,
+          "citizens": 1.207,
+          "traffic": 0.301,
+          "cameraLights": 0.026,
+          "hudAudio": 0.053,
+          "ambient": 0.02
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 384.8,
+        "jsHeapLimitMB": 4192,
+        "geometries": 591,
+        "textures": 196,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 390.01,
+        "jsHeapLimitMB": 4192,
+        "geometries": 591,
+        "textures": 196,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "drive-town-night",
+      "label": "Town · Night",
+      "hour": 20.5,
+      "shot": "drive-town-night.jpg",
+      "distanceM": 40,
+      "readings": [
+        "60 fps · 288 draws · 1.96 M triangles",
+        "60 fps · 299 draws · 2.01 M triangles",
+        "60 fps · 195 draws · 1.09 M triangles",
+        "60 fps · 293 draws · 1.93 M triangles",
+        "60 fps · 299 draws · 1.88 M triangles",
+        "60 fps · 186 draws · 1.01 M triangles"
+      ],
+      "summary": {
+        "frames": 362,
+        "fps": 60,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.6,
+        "worstMs": 18.5,
+        "over33": 0,
+        "meanDraws": 287,
+        "maxDraws": 302,
+        "meanTris": 1878858,
+        "maxTris": 2016958,
+        "meanCpuMs": 4.416,
+        "p50GpuMs": 12.213,
+        "stages": {
+          "visibility": 0.2,
+          "submit": 2.532,
+          "vehicles": 0.135,
+          "citizens": 1.114,
+          "traffic": 0.293,
+          "cameraLights": 0.023,
+          "hudAudio": 0.056,
+          "ambient": 0.018
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 402.87,
+        "jsHeapLimitMB": 4192,
+        "geometries": 597,
+        "textures": 196,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 402.8,
+        "jsHeapLimitMB": 4192,
+        "geometries": 599,
+        "textures": 196,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "drive-pines-morning",
+      "label": "Pine Road · Morning",
+      "hour": 10.5,
+      "shot": "drive-pines-morning.jpg",
+      "distanceM": 40,
+      "readings": [
+        "60 fps · 198 draws · 1.53 M triangles",
+        "60 fps · 199 draws · 1.53 M triangles",
+        "60 fps · 200 draws · 1.54 M triangles",
+        "60 fps · 201 draws · 1.51 M triangles",
+        "60 fps · 201 draws · 1.50 M triangles",
+        "60 fps · 199 draws · 1.53 M triangles"
+      ],
+      "summary": {
+        "frames": 364,
+        "fps": 60,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.3,
+        "worstMs": 18.1,
+        "over33": 0,
+        "meanDraws": 199,
+        "maxDraws": 203,
+        "meanTris": 1521295,
+        "maxTris": 1543061,
+        "meanCpuMs": 3.998,
+        "p50GpuMs": 12.351,
+        "stages": {
+          "visibility": 0.214,
+          "submit": 1.873,
+          "vehicles": 0.105,
+          "citizens": 1.335,
+          "traffic": 0.338,
+          "cameraLights": 0.016,
+          "hudAudio": 0.058,
+          "ambient": 0.021
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 393.54,
+        "jsHeapLimitMB": 4192,
+        "geometries": 599,
+        "textures": 196,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 405.87,
+        "jsHeapLimitMB": 4192,
+        "geometries": 609,
+        "textures": 202,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "drive-ridge-sunset",
+      "label": "Mountain Ridge · Sunset",
+      "hour": 17.8,
+      "shot": "drive-ridge-sunset.jpg",
+      "distanceM": 37,
+      "readings": [
+        "60 fps · 158 draws · 1.13 M triangles",
+        "60 fps · 168 draws · 1.15 M triangles",
+        "60 fps · 169 draws · 1.16 M triangles",
+        "60 fps · 183 draws · 1.15 M triangles",
+        "60 fps · 180 draws · 1.13 M triangles",
+        "60 fps · 169 draws · 1.12 M triangles"
+      ],
+      "summary": {
+        "frames": 365,
+        "fps": 60,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.6,
+        "worstMs": 18.4,
+        "over33": 0,
+        "meanDraws": 172,
+        "maxDraws": 188,
+        "meanTris": 1143846,
+        "maxTris": 1159688,
+        "meanCpuMs": 3.535,
+        "p50GpuMs": 10.769,
+        "stages": {
+          "visibility": 0.203,
+          "submit": 2.188,
+          "vehicles": 0.121,
+          "citizens": 0.505,
+          "traffic": 0.367,
+          "cameraLights": 0.015,
+          "hudAudio": 0.066,
+          "ambient": 0.024
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 408.89,
+        "jsHeapLimitMB": 4192,
+        "geometries": 619,
+        "textures": 205,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 409.33,
+        "jsHeapLimitMB": 4192,
+        "geometries": 654,
+        "textures": 211,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "drive-coast-morning",
+      "label": "Coastal Highway · Morning",
+      "hour": 10.5,
+      "shot": "drive-coast-morning.jpg",
+      "distanceM": 41,
+      "readings": [
+        "60 fps · 94 draws · 0.78 M triangles",
+        "60 fps · 94 draws · 0.78 M triangles",
+        "60 fps · 96 draws · 0.79 M triangles",
+        "60 fps · 92 draws · 0.78 M triangles",
+        "60 fps · 92 draws · 0.76 M triangles",
+        "60 fps · 92 draws · 0.75 M triangles"
+      ],
+      "summary": {
+        "frames": 362,
+        "fps": 59.98,
+        "minMeterFps": 60,
+        "meanMs": 16.67,
+        "p95Ms": 17.7,
+        "worstMs": 18.5,
+        "over33": 0,
+        "meanDraws": 93,
+        "maxDraws": 96,
+        "meanTris": 773218,
+        "maxTris": 793683,
+        "meanCpuMs": 4.001,
+        "p50GpuMs": 11.373,
+        "stages": {
+          "visibility": 0.314,
+          "submit": 2.075,
+          "vehicles": 0.148,
+          "citizens": 0.76,
+          "traffic": 0.505,
+          "cameraLights": 0.022,
+          "hudAudio": 0.075,
+          "ambient": 0.033
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 403.74,
+        "jsHeapLimitMB": 4192,
+        "geometries": 656,
+        "textures": 211,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 412.69,
+        "jsHeapLimitMB": 4192,
+        "geometries": 656,
+        "textures": 211,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    }
+  ],
+  "views": [
+    {
+      "id": "overview",
+      "label": "1km Overview (Morning)",
+      "preset": "overview",
+      "hour": 10.5,
+      "shot": "view-overview.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.97,
+        "minMeterFps": null,
+        "meanMs": 16.68,
+        "p95Ms": 19.2,
+        "worstMs": 20,
+        "over33": 0,
+        "meanDraws": 112,
+        "maxDraws": 112,
+        "meanTris": 1128139,
+        "maxTris": 1128139,
+        "meanCpuMs": 3.107,
+        "p50GpuMs": 11.693,
+        "stages": {
+          "visibility": 0.218,
+          "submit": 1.544,
+          "vehicles": 0.016,
+          "citizens": 0.813,
+          "traffic": 0.411,
+          "cameraLights": 0.033,
+          "hudAudio": 0.022,
+          "ambient": 0.033
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 484.2,
+        "jsHeapLimitMB": 4192,
+        "geometries": 117,
+        "textures": 6,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 354.1,
+        "jsHeapLimitMB": 4192,
+        "geometries": 117,
+        "textures": 6,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "harbor",
+      "label": "Turquoise Harbor (Morning)",
+      "preset": "harbor",
+      "hour": 10.5,
+      "shot": "view-harbor.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.03,
+        "minMeterFps": null,
+        "meanMs": 16.66,
+        "p95Ms": 17.8,
+        "worstMs": 18.1,
+        "over33": 0,
+        "meanDraws": 247,
+        "maxDraws": 247,
+        "meanTris": 1438009,
+        "maxTris": 1438009,
+        "meanCpuMs": 3.616,
+        "p50GpuMs": 12.387,
+        "stages": {
+          "visibility": 0.262,
+          "submit": 2.444,
+          "vehicles": 0.007,
+          "citizens": 0.487,
+          "traffic": 0.333,
+          "cameraLights": 0.018,
+          "hudAudio": 0.018,
+          "ambient": 0.036
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 375.74,
+        "jsHeapLimitMB": 4192,
+        "geometries": 251,
+        "textures": 75,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 369.02,
+        "jsHeapLimitMB": 4192,
+        "geometries": 251,
+        "textures": 75,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "oldtown-day",
+      "label": "Old Town (Morning)",
+      "preset": "oldtown",
+      "hour": 10.5,
+      "shot": "view-oldtown-day.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.94,
+        "minMeterFps": null,
+        "meanMs": 16.68,
+        "p95Ms": 17.4,
+        "worstMs": 17.8,
+        "over33": 0,
+        "meanDraws": 217,
+        "maxDraws": 217,
+        "meanTris": 1500504,
+        "maxTris": 1500504,
+        "meanCpuMs": 4.162,
+        "p50GpuMs": 11.716,
+        "stages": {
+          "visibility": 0.258,
+          "submit": 2.089,
+          "vehicles": 0.02,
+          "citizens": 1.387,
+          "traffic": 0.349,
+          "cameraLights": 0.013,
+          "hudAudio": 0.013,
+          "ambient": 0.018
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 373.48,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 383.28,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "oldtown-sunset",
+      "label": "Old Town (Sunset)",
+      "preset": "oldtown",
+      "hour": 17.8,
+      "shot": "view-oldtown-sunset.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.98,
+        "minMeterFps": null,
+        "meanMs": 16.67,
+        "p95Ms": 17.9,
+        "worstMs": 18.2,
+        "over33": 0,
+        "meanDraws": 217,
+        "maxDraws": 217,
+        "meanTris": 1500504,
+        "maxTris": 1500504,
+        "meanCpuMs": 4.002,
+        "p50GpuMs": 10.006,
+        "stages": {
+          "visibility": 0.253,
+          "submit": 2.018,
+          "vehicles": 0.013,
+          "citizens": 1.316,
+          "traffic": 0.322,
+          "cameraLights": 0.018,
+          "hudAudio": 0.016,
+          "ambient": 0.02
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 382.43,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 391.02,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "oldtown-night",
+      "label": "Old Town (Night)",
+      "preset": "oldtown",
+      "hour": 20.5,
+      "shot": "view-oldtown-night.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.06,
+        "minMeterFps": null,
+        "meanMs": 16.65,
+        "p95Ms": 17.9,
+        "worstMs": 18.5,
+        "over33": 0,
+        "meanDraws": 221,
+        "maxDraws": 221,
+        "meanTris": 1501080,
+        "maxTris": 1501080,
+        "meanCpuMs": 4.244,
+        "p50GpuMs": 12.208,
+        "stages": {
+          "visibility": 0.24,
+          "submit": 2.2,
+          "vehicles": 0.011,
+          "citizens": 1.393,
+          "traffic": 0.32,
+          "cameraLights": 0.022,
+          "hudAudio": 0.009,
+          "ambient": 0.024
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 388.68,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 372.31,
+        "jsHeapLimitMB": 4192,
+        "geometries": 267,
+        "textures": 85,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "oasis",
+      "label": "Oasis Market (Morning)",
+      "preset": "oasis",
+      "hour": 10.5,
+      "shot": "view-oasis.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.12,
+        "minMeterFps": null,
+        "meanMs": 16.63,
+        "p95Ms": 18,
+        "worstMs": 18.2,
+        "over33": 0,
+        "meanDraws": 224,
+        "maxDraws": 224,
+        "meanTris": 1611976,
+        "maxTris": 1611976,
+        "meanCpuMs": 4.08,
+        "p50GpuMs": 9.769,
+        "stages": {
+          "visibility": 0.269,
+          "submit": 2.051,
+          "vehicles": 0.004,
+          "citizens": 1.336,
+          "traffic": 0.322,
+          "cameraLights": 0.027,
+          "hudAudio": 0.02,
+          "ambient": 0.033
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 378.15,
+        "jsHeapLimitMB": 4192,
+        "geometries": 335,
+        "textures": 115,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 389.88,
+        "jsHeapLimitMB": 4192,
+        "geometries": 335,
+        "textures": 115,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "downtown",
+      "label": "Downtown Core (Morning)",
+      "preset": "downtown",
+      "hour": 10.5,
+      "shot": "view-downtown.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.71,
+        "minMeterFps": null,
+        "meanMs": 16.75,
+        "p95Ms": 17.8,
+        "worstMs": 19,
+        "over33": 0,
+        "meanDraws": 149,
+        "maxDraws": 149,
+        "meanTris": 1082316,
+        "maxTris": 1082316,
+        "meanCpuMs": 4.209,
+        "p50GpuMs": 10.268,
+        "stages": {
+          "visibility": 0.251,
+          "submit": 1.804,
+          "vehicles": 0.011,
+          "citizens": 1.609,
+          "traffic": 0.442,
+          "cameraLights": 0.022,
+          "hudAudio": 0.018,
+          "ambient": 0.031
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 388,
+        "jsHeapLimitMB": 4192,
+        "geometries": 361,
+        "textures": 126,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 395.16,
+        "jsHeapLimitMB": 4192,
+        "geometries": 361,
+        "textures": 126,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "quarry",
+      "label": "Red-Rock Quarry (Morning)",
+      "preset": "quarry",
+      "hour": 10.5,
+      "shot": "view-quarry.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.11,
+        "minMeterFps": null,
+        "meanMs": 16.64,
+        "p95Ms": 18.5,
+        "worstMs": 18.6,
+        "over33": 0,
+        "meanDraws": 73,
+        "maxDraws": 73,
+        "meanTris": 623853,
+        "maxTris": 623853,
+        "meanCpuMs": 4.467,
+        "p50GpuMs": 11.153,
+        "stages": {
+          "visibility": 0.289,
+          "submit": 1.424,
+          "vehicles": 0.013,
+          "citizens": 2.138,
+          "traffic": 0.498,
+          "cameraLights": 0.024,
+          "hudAudio": 0.013,
+          "ambient": 0.036
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 390.37,
+        "jsHeapLimitMB": 4192,
+        "geometries": 368,
+        "textures": 128,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 371.23,
+        "jsHeapLimitMB": 4192,
+        "geometries": 368,
+        "textures": 128,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "observatory",
+      "label": "Observatory Peak (Sunset)",
+      "preset": "observatory",
+      "hour": 17.8,
+      "shot": "view-observatory.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.07,
+        "minMeterFps": null,
+        "meanMs": 16.65,
+        "p95Ms": 17.8,
+        "worstMs": 18.3,
+        "over33": 0,
+        "meanDraws": 47,
+        "maxDraws": 47,
+        "meanTris": 468212,
+        "maxTris": 468212,
+        "meanCpuMs": 4.067,
+        "p50GpuMs": 5.304,
+        "stages": {
+          "visibility": 0.353,
+          "submit": 2.104,
+          "vehicles": 0.009,
+          "citizens": 0.851,
+          "traffic": 0.611,
+          "cameraLights": 0.024,
+          "hudAudio": 0.022,
+          "ambient": 0.044
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 391.47,
+        "jsHeapLimitMB": 4192,
+        "geometries": 385,
+        "textures": 134,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 377.77,
+        "jsHeapLimitMB": 4192,
+        "geometries": 385,
+        "textures": 134,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "valleys",
+      "label": "Olive Valleys (Morning)",
+      "preset": "valleys",
+      "hour": 10.5,
+      "shot": "view-valleys.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.91,
+        "minMeterFps": null,
+        "meanMs": 16.69,
+        "p95Ms": 18.1,
+        "worstMs": 19.3,
+        "over33": 0,
+        "meanDraws": 84,
+        "maxDraws": 84,
+        "meanTris": 867893,
+        "maxTris": 867893,
+        "meanCpuMs": 3.9,
+        "p50GpuMs": 9.692,
+        "stages": {
+          "visibility": 0.362,
+          "submit": 1.822,
+          "vehicles": 0.024,
+          "citizens": 1.036,
+          "traffic": 0.522,
+          "cameraLights": 0.011,
+          "hudAudio": 0.024,
+          "ambient": 0.051
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 395.07,
+        "jsHeapLimitMB": 4192,
+        "geometries": 392,
+        "textures": 137,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 394.48,
+        "jsHeapLimitMB": 4192,
+        "geometries": 392,
+        "textures": 137,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "saltwind",
+      "label": "Salt & Wind Coast (Morning)",
+      "preset": "saltwind",
+      "hour": 10.5,
+      "shot": "view-saltwind.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 60.13,
+        "minMeterFps": null,
+        "meanMs": 16.63,
+        "p95Ms": 18.4,
+        "worstMs": 18.9,
+        "over33": 0,
+        "meanDraws": 102,
+        "maxDraws": 102,
+        "meanTris": 946214,
+        "maxTris": 946214,
+        "meanCpuMs": 3.713,
+        "p50GpuMs": 8.904,
+        "stages": {
+          "visibility": 0.327,
+          "submit": 1.811,
+          "vehicles": 0.018,
+          "citizens": 0.96,
+          "traffic": 0.484,
+          "cameraLights": 0.02,
+          "hudAudio": 0.022,
+          "ambient": 0.042
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 379.42,
+        "jsHeapLimitMB": 4192,
+        "geometries": 394,
+        "textures": 137,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 394.94,
+        "jsHeapLimitMB": 4192,
+        "geometries": 394,
+        "textures": 137,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    },
+    {
+      "id": "lighthouse",
+      "label": "Lighthouse Isle (Morning)",
+      "preset": "lighthouse",
+      "hour": 10.5,
+      "shot": "view-lighthouse.jpg",
+      "summary": {
+        "frames": 45,
+        "fps": 59.7,
+        "minMeterFps": null,
+        "meanMs": 16.75,
+        "p95Ms": 18.3,
+        "worstMs": 18.9,
+        "over33": 0,
+        "meanDraws": 61,
+        "maxDraws": 61,
+        "meanTris": 509909,
+        "maxTris": 509909,
+        "meanCpuMs": 5.327,
+        "p50GpuMs": 9.073,
+        "stages": {
+          "visibility": 0.351,
+          "submit": 2.738,
+          "vehicles": 0.018,
+          "citizens": 1.084,
+          "traffic": 0.973,
+          "cameraLights": 0.038,
+          "hudAudio": 0.031,
+          "ambient": 0.056
+        },
+        "flags": [],
+        "pass": true
+      },
+      "startMem": {
+        "jsHeapMB": 377.43,
+        "jsHeapLimitMB": 4192,
+        "geometries": 409,
+        "textures": 146,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "endMem": {
+        "jsHeapMB": 389.03,
+        "jsHeapLimitMB": 4192,
+        "geometries": 409,
+        "textures": 146,
+        "pixels": [
+          1920,
+          1080
+        ]
+      },
+      "disjoint": 0
+    }
+  ],
+  "errors": []
+}

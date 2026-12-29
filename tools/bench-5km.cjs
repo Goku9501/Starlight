@@ -37,6 +37,7 @@ const SHOTS = [
   'D08_wind_mesa',
   'D08_wind_mesa_ridge',
   'D09_salt_flats',
+  'D09_salt_pans_coast',
   'D10_olive_valleys',
   'D12_observatory_peak',
 ];
