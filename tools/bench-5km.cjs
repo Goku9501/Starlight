@@ -15,7 +15,7 @@ const allowSoftware = process.env.ALLOW_SOFTWARE === '1';
 const headed = process.env.HEADED === '1';
 const port = Number(process.env.BENCH_5KM_PORT || 19797);
 
-const BUDGET = { targetFps: 58, floorFps: 30, maxDraws: 450, maxTriangles: 2_200_000 };
+const BUDGET = { targetFps: 60, floorFps: 30, maxDraws: 450, maxTriangles: 2_200_000 };
 
 const SHOTS = [
   'overview-5km',
@@ -46,6 +46,8 @@ const SHOTS = [
   'D12_observatory_summit',
   'R_play_downtown_roadster',
   'R_play_coastal_boat',
+  'R_play_night_downtown',
+  'R_play_harbor_walk',
 ];
 
 (async () => {
@@ -90,16 +92,16 @@ const SHOTS = [
     const results = [];
     for (const id of SHOTS) {
       await page.evaluate((presetId) => {
-        if (presetId === 'R_play_downtown_roadster') {
-          window.__world5km.setOverlayVisible(false);
-          window.__world5km.enterPlay(2700, 2190, 'car', Math.PI);
-          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' }));
-          return;
-        }
-        if (presetId === 'R_play_coastal_boat') {
-          window.__world5km.setOverlayVisible(false);
-          window.__world5km.enterPlay(1450, 700, 'boat', -Math.PI * 0.5);
-          window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' }));
+        if (presetId.startsWith('R_play_')) {
+          const w=window.__world5km;
+          w.setOverlayVisible(false);
+          const harbor = presetId === 'R_play_harbor_walk';
+          const boat = presetId === 'R_play_coastal_boat';
+          w.setSunHour(presetId === 'R_play_night_downtown' ? 21.3 : 16.8);
+          if(harbor) w.enterPlay(2285,920,'foot',Math.PI*.5);
+          else if(boat) w.enterPlay(1450,700,'boat',-Math.PI*.5);
+          else w.enterPlay(2700,2190,'car',Math.PI);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key:'c', code: 'KeyC' }));
           return;
         }
         if (window.__world5km.playerState?.().active) window.__world5km.exitPlay();
@@ -109,6 +111,9 @@ const SHOTS = [
         window.__world5km.jumpToPreset(p);
       }, id);
 
+      const moving = id.startsWith('R_play_');
+      if (moving) await page.waitForFunction(()=>Math.abs(window.__world5km.playerState().speed)>1);
+      const start = await page.evaluate(()=>window.__world5km.playerState());
       const sample = await page.evaluate(
         () =>
           new Promise((resolve) => {
@@ -134,7 +139,7 @@ const SHOTS = [
                 if (st.triangles > maxTris) maxTris = st.triangles;
               }
               last = now;
-              if (dts.length >= 45) {
+              if (dts.length >= 180) {
                 dts.sort((a, b) => a - b);
                 const meanMs = dts.reduce((a, b) => a + b, 0) / dts.length;
                 const st = window.__world5km.stats();
@@ -160,10 +165,16 @@ const SHOTS = [
           }),
       );
 
+      if (moving) {
+        const end=await page.evaluate(()=>window.__world5km.playerState());
+        sample.actor=end.vehicleType||end.charId;
+        sample.travel=Math.hypot(end.x-start.x,end.z-start.z);
+        assert.ok(sample.travel>4, id+' did not drive');
+      }
       const shotFile = `${id}.jpg`;
       await page.screenshot({ path: path.join(shotsDir, shotFile), quality: 90, scale: 'css' });
       const flags = [];
-      if (sample.fps < BUDGET.targetFps) flags.push('fps<60');
+      if (Number(sample.fps.toFixed(1)) < BUDGET.targetFps) flags.push('fps<60');
       if (sample.over33 > 0) flags.push('floor<30');
       if (sample.meanDraws > BUDGET.maxDraws) flags.push('draws>450');
       if (sample.meanTris > BUDGET.maxTriangles) flags.push('tris>2.2M');
@@ -190,11 +201,13 @@ const SHOTS = [
       `- **5 km Boot:** ${(bootMs / 1000).toFixed(2)} s`,
       `- **Budgets:** ≥ 60 fps target / ≥ 30 fps floor / ≤ 450 draws / ≤ 2.2M tris`,
       '',
+      'Each sample covers 180 frames after 15 warm-up frames. Moving samples must exceed 4 m. FPS is compared at the displayed precision. Frame budget violations use raw timings.',
+      '',
       '| View | FPS | Mean / p95 / Worst ms | >33.3ms | Draws | Tris | Live Chunks | Heap MB | Status | Shot |',
       '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |',
       ...results.map(
         (r) =>
-          `| ${r.id} | ${r.fps.toFixed(1)} | ${r.meanMs.toFixed(1)} / ${r.p95Ms.toFixed(1)} / ${r.worstMs.toFixed(1)} | ${r.over33} | ${r.meanDraws} | ${(r.meanTris / 1e6).toFixed(2)}M | ${r.liveChunks} | ${r.jsHeapMB ?? '—'} | ${r.pass ? 'PASS' : 'OVER'} | \`shots/${r.shot}\` |`,
+          `| ${r.id}${r.travel?' ('+r.actor+', '+r.travel.toFixed(1)+' m)':''} | ${r.fps.toFixed(1)} | ${r.meanMs.toFixed(1)} / ${r.p95Ms.toFixed(1)} / ${r.worstMs.toFixed(1)} | ${r.over33} | ${r.meanDraws} | ${(r.meanTris / 1e6).toFixed(2)}M | ${r.liveChunks} | ${r.jsHeapMB ?? '—'} | ${r.pass ? 'PASS' : 'OVER'} | \`shots/${r.shot}\` |`,
       ),
       '',
     ].join('\n');

@@ -24,6 +24,7 @@ export const MISSIONS_5KM = [
     summary: 'Board the Harbor Expedition 4x4 (F) and deliver supplies up to Old Town Terrace.',
     kind: 'reach',
     requireVehicle: 'land',
+    vehicleId: 'F01_HarborVan',
     targetEN: [2915, 1185],
     radius: 26,
     rewardCredits: 250,
@@ -44,8 +45,8 @@ export const MISSIONS_5KM = [
     id: 'M04_OasisBazaar',
     title: 'Oasis Spice Exchange',
     summary: 'Journey to Oasis Market and greet Nonna Rosa (C17) by the central canals.',
-    kind: 'reach',
-    targetEN: [2795, 1700],
+    kind: 'talk', targetNpcId: 'C17',
+    targetEN: [2760, 1705],
     radius: 32,
     rewardCredits: 250,
     nextMission: 'M05_QuarryRockCrawl',
@@ -56,6 +57,7 @@ export const MISSIONS_5KM = [
     summary: 'Engage Low Range (L) & Diff-Lock (K) and descend into the stepped Quarry pit.',
     kind: 'reach',
     requireVehicle: 'land',
+    crawl: true,
     targetEN: [840, 2380],
     radius: 42,
     rewardCredits: 350,
@@ -96,6 +98,7 @@ export const MISSIONS_5KM = [
     title: 'Olive Valley Crossing',
     summary: 'Drive through the northern forests to the historic Riverside Olive Press Mill.',
     kind: 'reach',
+    requireVehicle: 'land',
     targetEN: [2690, 4080],
     radius: 42,
     rewardCredits: 350,
@@ -105,7 +108,7 @@ export const MISSIONS_5KM = [
     id: 'M10_SolarHelios',
     title: 'Helios Basin Delivery',
     summary: 'Deliver telemetry modules to Nadia at the Solar Basin CSP Tower.',
-    kind: 'reach',
+    kind: 'talk', targetNpcId: 'C10',
     targetEN: [1325, 3780],
     radius: 45,
     rewardCredits: 350,
@@ -131,13 +134,13 @@ export const GARAGE_ITEMS = [
   { id: 'repair', category: 'action', value: 'repair', name: 'Field Repair & Refuel', desc: 'Restore active vehicle condition & fuel to 100%.', cost: 50 },
 ];
 
-export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDistrictDiscovered = null } = {}) {
+export function create5kmMissionAndSaveSystem({ locate = null, onObjectiveComplete = null, onDistrictDiscovered = null } = {}) {
   const progress = {
     started: false,
     credits: 150,
     completedMissions: [],
     activeMissionId: MISSIONS_5KM[0].id,
-    discoveredDistricts: ['D01'],
+    discoveredDistricts: ['D01_harbor'],
     ownedUpgrades: ['tires_at'],
     waypointEN: null, // Optional user Shift-click custom map waypoint [E, N]
   };
@@ -151,7 +154,7 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     if (!mission || progress.completedMissions.includes(mission.id)) return false;
     progress.completedMissions.push(mission.id);
     progress.credits += mission.rewardCredits || 150;
-    progress.activeMissionId = mission.nextMission || null;
+    progress.activeMissionId = MISSIONS_5KM.find(m=>!progress.completedMissions.includes(m.id))?.id ?? null;
     onObjectiveComplete?.(mission, getActiveMission());
     return true;
   }
@@ -175,6 +178,8 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     // 2. Check active reach-location mission trigger
     const m = getActiveMission();
     if (!m || m.kind !== 'reach') return;
+    if (m.vehicleId && playerState.vehicleId!==m.vehicleId) return;
+    if (m.crawl && !(playerState.lowRange && playerState.diffLock)) return;
     if (m.requireVehicle === 'land' && playerState.mode !== 'car') return;
     const { E, N } = worldToMap5km(playerState.x, playerState.z);
     const dist = Math.hypot(E - m.targetEN[0], N - m.targetEN[1]);
@@ -190,6 +195,9 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     }
     const m = getActiveMission();
     if (!m) return null;
+    const target = locate?.(m);
+    if (target) return { x:target.x,z:target.z,...worldToMap5km(target.x,target.z),
+      label:m.vehicleId?'Board the Harbor 4×4':m.title,kind:'mission' };
     const w = map5kmToWorld(m.targetEN[0], m.targetEN[1]);
     return { x: w.x, z: w.z, E: m.targetEN[0], N: m.targetEN[1], label: m.title, kind: 'mission' };
   }
@@ -199,8 +207,11 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     if (!item) return { ok: false, message: 'Unknown item.' };
     if (item.category === 'action' && item.value === 'repair') {
       if (progress.credits < item.cost) return { ok: false, message: `Need ${item.cost} credits.` };
+      const v=fleet?.getActiveVehicle();
+      if (!v) return {ok:false,message:'Board the vehicle you want to repair.'};
+      if (v.condition>=100 && v.fuel>=100 && !v.damage) return {ok:false,message:'Already fully serviced.'};
+      if (!fleet.recoverActive(true)) return {ok:false,message:'Unable to recover here.'};
       progress.credits -= item.cost;
-      fleet?.recoverActive(true);
       return { ok: true, message: 'Vehicle repaired & refueled.' };
     }
     if (!progress.ownedUpgrades.includes(item.id)) {
@@ -222,9 +233,10 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
       const payload = {
         version: 3,
         savedAt: new Date().toISOString(),
-        E: Math.round(E),
-        N: Math.round(N),
+        E, N,
         yaw: +playerState.yaw.toFixed(3),
+        vehicleId: fleet?.getActiveVehicle()?.id,
+        fleet: fleet?.snapshot(),
         mode: playerState.mode,
         charId: playerState.charId,
         sunHour: +sunHour.toFixed(2),
@@ -272,11 +284,13 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
       progress.started = true;
       progress.credits = save.progress.credits ?? 150;
       progress.completedMissions = Array.isArray(save.progress.completedMissions) ? [...save.progress.completedMissions] : [];
-      progress.activeMissionId = save.progress.activeMissionId !== undefined ? save.progress.activeMissionId : MISSIONS_5KM[0].id;
-      progress.discoveredDistricts = Array.isArray(save.progress.discoveredDistricts) ? [...save.progress.discoveredDistricts] : ['D01'];
+      progress.activeMissionId = MISSIONS_5KM.find(m=>!progress.completedMissions.includes(m.id))?.id ?? null;
+      progress.discoveredDistricts = Array.isArray(save.progress.discoveredDistricts) ? [...new Set(save.progress.discoveredDistricts.map(id=>id==='D01'?'D01_harbor':id))] : ['D01_harbor'];
       progress.ownedUpgrades = Array.isArray(save.progress.ownedUpgrades) ? [...save.progress.ownedUpgrades] : ['tires_at'];
       progress.waypointEN = save.progress.waypointEN || null;
     }
+    progress.activeMissionId = MISSIONS_5KM.find(m=>!progress.completedMissions.includes(m.id))?.id ?? null;
+    fleet?.restoreFleet(save.fleet);
     if (save.upgrades && fleet) {
       Object.assign(fleet.upgrades, save.upgrades);
     }
@@ -287,10 +301,11 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     progress.credits = 150;
     progress.completedMissions = [];
     progress.activeMissionId = MISSIONS_5KM[0].id;
-    progress.discoveredDistricts = ['D01'];
+    progress.discoveredDistricts = ['D01_harbor'];
     progress.ownedUpgrades = ['tires_at'];
     progress.waypointEN = null;
     if (fleet) {
+      fleet.restoreFleet();
       fleet.upgrades.tires = 'all_terrain';
       fleet.upgrades.suspension = 'standard';
       fleet.upgrades.auxLights = false;
@@ -303,7 +318,7 @@ export function create5kmMissionAndSaveSystem({ onObjectiveComplete = null, onDi
     garageItems: GARAGE_ITEMS,
     getActiveMission,
     setActiveMission: (id) => {
-      if (MISSIONS_5KM.some((m) => m.id === id)) progress.activeMissionId = id;
+      if (MISSIONS_5KM.find(m=>!progress.completedMissions.includes(m.id))?.id===id) progress.activeMissionId=id;
     },
     setWaypointEN: (E, N) => {
       progress.waypointEN = E != null && N != null ? [Math.round(E), Math.round(N)] : null;

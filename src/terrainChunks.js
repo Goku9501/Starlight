@@ -249,14 +249,19 @@ export function createChunkedTerrainFromSource(
  * Build a chunk-local terrain geometry (vertices centered around (0, y, 0) in [-half..+half])
  * for any 250 m chunk in the 5 km world, including 4-edge downward skirts.
  */
-export function buildTerrainChunkGeometry({
+export function buildTerrainChunkGeometry(options) {
+  // Tools and first loads require a complete mesh before returning.
+  return terrainRows(options, false).next().value;
+}
+
+function* terrainRows({
   centerX,
   centerZ,
   chunkSize = 250,
   cells = 100,
   sampleFn,
   skirtDepth = TERRAIN_SKIRT_DEPTH,
-}) {
+}, incremental) {
   const half = chunkSize * 0.5;
   const step = chunkSize / cells;
   const vertsPerSide = cells + 1;
@@ -302,6 +307,7 @@ export function buildTerrainChunkGeometry({
       }
       box.expandByPoint(tmpV.set(lx, y, lz));
     }
+    if (incremental) yield;
   }
 
   // Compute smooth surface-only normals so downward perimeter skirts never crease chunk seams.
@@ -325,6 +331,7 @@ export function buildTerrainChunkGeometry({
       norm[idx * 3 + 1] = inv;
       norm[idx * 3 + 2] = -dhdz * inv;
     }
+    if (incremental && (j % 10 === 0 || j === cells)) yield;
   }
 
   const indices = new Uint32Array(cells * cells * 6 + cells * 4 * 6);
@@ -507,9 +514,37 @@ export function createStreamingTerrain({
     return 3;
   }
 
-  function update(focusX, focusZ) {
+  // Retain the previous LOD until the replacement is complete. Cancel stale
+  // jobs on direction changes and discard them with evicted chunks.
+  const jobs = new Map(), keep = new Set();
+  let lastX = Infinity, lastZ = Infinity;
+  function drain() {
+    const until = performance.now() + 1.75;
+    for (const [entry, task] of jobs) {
+      while (performance.now() < until) {
+        const row = task.rows.next();
+        if (!row.done) continue;
+        entry.mesh.geometry.dispose();
+        entry.mesh.geometry = row.value;
+        entry.lod = task.lod;
+        entry.mesh.castShadow = task.lod === 0;
+        jobs.delete(entry);
+        break;
+      }
+      if (performance.now() >= until) break;
+    }
+    return live.size;
+  }
+
+  function update(focusX, focusZ, driving = false) {
+    const distance = Math.hypot(lastX - focusX, lastZ - focusZ);
+    const stream = driving && distance < 64;
+    if (stream && distance < 2) return drain();
+    lastX = focusX;
+    lastZ = focusZ;
+    if (!stream) jobs.clear();
     farCutout.focus.value.set(focusX, focusZ);
-    const keep = new Set();
+    keep.clear();
     const minCx = Math.max(0, Math.floor((focusX + halfWorld - visibleRadius) / chunkSize));
     const maxCx = Math.min(chunksPerAxis - 1, Math.floor((focusX + halfWorld + visibleRadius) / chunkSize));
     const minCy = Math.max(0, Math.floor((halfWorld - focusZ - visibleRadius) / chunkSize));
@@ -536,7 +571,15 @@ export function createStreamingTerrain({
           group.add(mesh);
           entry = { key, cx, cy, mesh, lod: targetLod, centerX, centerZ };
           live.set(key, entry);
-        } else if (entry.lod !== targetLod) {
+        } else if (entry.lod === targetLod) {
+          jobs.delete(entry);
+        } else if (stream) {
+          if (jobs.get(entry)?.lod !== targetLod) {
+            const cells = 100 / TERRAIN_LOD_STRIDES[targetLod];
+            const rows = terrainRows({centerX, centerZ, chunkSize, cells, sampleFn}, true);
+            jobs.set(entry, {lod: targetLod, rows});
+          }
+        } else {
           const cells = 100 / TERRAIN_LOD_STRIDES[targetLod];
           const nextGeo = buildTerrainChunkGeometry({ centerX, centerZ, chunkSize, cells, sampleFn });
           entry.mesh.geometry.dispose();
@@ -551,9 +594,10 @@ export function createStreamingTerrain({
       if (keep.has(key)) continue;
       group.remove(entry.mesh);
       entry.mesh.geometry.dispose();
+      jobs.delete(entry);
       live.delete(key);
     }
-    return live.size;
+    return stream ? drain() : live.size;
   }
 
   return { group, farMesh, live, update };

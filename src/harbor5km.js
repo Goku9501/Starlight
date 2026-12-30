@@ -212,9 +212,50 @@ function buildBoatGeometry(kind) {
     // Tall mast + horizontal boom + bright sail panel
     appendCylinder(acc, 0, 1.4, 0.8, 0.16, 0.1, 14.5, 6, PAL.limestone);
     appendBox(acc, 0, 3.8, -2.0, 0, 1, 5.8, 0.18, 0.18, PAL.limestone);
-    // Furled/slightly billowing mainsail & jib triangles via slim lofted panel
-    appendBox(acc, 0.08, 8.2, -1.6, 0, 1, 4.4, 8.6, 0.14, WHITE);
-    appendBox(acc, -0.08, 7.2, 3.2, 0, 1, 3.2, 6.8, 0.12, WHITE);
+    // Curved triangular canvas strips. Keep a separate normal per side so
+    // the leeward face still catches skylight as the mooring swings.
+    function sail(foot, clew, headY, offset) {
+      const at = (t, u) => [
+        offset + 0.58 * Math.sin(Math.PI * u) * (1 - t),
+        3.95 + (headY - 3.95) * t,
+        foot + (clew - foot) * u * (1 - t),
+      ];
+      for (let row = 0; row < 5; row++)
+        for (let i = 0; i < 6; i++) {
+          const u = i / 6,
+            v = (i + 1) / 6,
+            low = row / 5,
+            high = (row + 1) / 5;
+          const a = at(low, u),
+            b = at(low, v),
+            c = at(high, v),
+            d = at(high, u);
+          for (const sign of [-1, 1]) {
+            const base = acc.pos.length / 3;
+            const normal = new THREE.Vector3()
+              .subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a))
+              .cross(new THREE.Vector3(...d).sub(new THREE.Vector3(...a)))
+              .normalize()
+              .multiplyScalar(sign);
+            const shade = row === 0 && i > 1 ? PAL.portTeal : WHITE;
+            for (const p of [a, b, c, d]) {
+              acc.pos.push(...p);
+              acc.norm.push(...normal.toArray());
+              acc.uv.push(0, 0);
+              acc.col.push(...shade);
+            }
+            acc.idx.push(...(sign === 1 ? [base, base + 1, base + 2] : [base, base + 2, base + 1]));
+            if (row < 4)
+              acc.idx.push(...(sign === 1 ? [base, base + 2, base + 3] : [base, base + 3, base + 2]));
+          }
+        }
+    }
+    sail(0.58, -4.95, 15.45, 0.1);
+    sail(1.02, 6.38, 13.83, -0.1);
+    for (const side of [-1, 1]) {
+      appendBox(acc, side * 1.31, 1.5, -0.8, 0, 1, 4.75, 0.36, 0.04, GLASS);
+      appendBox(acc, side * 1.92, 0.8, 0, 0, 1, 12.96, 0.16, 0.05, PAL.limestone);
+    }
   } else if (kind === 'trawler') {
     // Sturdy Mediterranean fishing launch with wheelhouse & A-frame derrick
     appendBox(acc, 0, 0.55, 0, 0, 1, 15.0, 1.8, 4.8, WHITE);
@@ -273,7 +314,39 @@ function buildPlantGeometries(kind) {
  *  - Single-draw distant silhouette proxy (>=1750 m, 1 draw)
  *  - Live boat bobbing & patrolling Harbor NPC animations
  */
-export function build5kmHarborDistrict() {
+// Keep a clear east-west lane through spawn, with stalls framing the walk to Matteo.
+export const QUAY_STALLS = [[2296,927],[2302,927],[2316,927],[2322,927],[2299,911],[2305,911],[2322,898],[2328,898]];
+function appendMarket(acc){
+  const fruit=['#ed9833','#b3442c','#8fa642'].map(c=>new THREE.Color(c).toArray());
+  QUAY_STALLS.forEach(([E,N],i)=>{
+    const {x,z}=map5kmToWorld(E,N), y=harborSurfaceY(E,N);
+    const stripe=[PAL.portTeal,PAL.terracotta,PAL.cobalt,PAL.saffron][i%4];
+    const box=(a,b,c,w,h,d,col)=>appendBox(acc,x+a,y+b,z+c,1,0,w,h,d,col);
+    for(const sx of [-1,1]) for(const sz of [-1,1])
+      box(sx*1.85,1.33,sz*.98,.1,2.66,.1,PAL.darkTimber);
+    for(let j=-5;j<=5;j++){
+      const cloth=j%2?stripe:WHITE;
+      box(j*.4,2.74,0,.401,.12,2.95,cloth);
+      for(const side of [-1,1])box(j*.4,2.55,side*1.44,.401,.3,.06,cloth);
+    }
+    box(0,.43,0,3.8,.86,2,PAL.timber);
+    for(let j=-2;j<=2;j++)box(0,.45+j*.16,0,3.85,.12,2.06,PAL.darkTimber);
+    box(0,.89,0,4,.12,2.22,PAL.quayStone);
+    for(let j=-1;j<=1;j++){
+      box(j*1.16,1.03,0,1.09,.18,1.83,PAL.timber);
+      for(let k=0;k<10;k++){
+        appendCylinder(acc,x+j*1.16+(k%2-.5)*.45,y+1.09,z+(Math.floor(k/2)-2)*.33,.175,.11,.19,6,fruit[(j+i+1)%3]);
+      }
+    }
+    // Banded terracotta pots and compact, silvery olive leaves
+    appendCylinder(acc,x+2.41,y,z,.26,.39,.63,9,PAL.terracotta);
+    appendCylinder(acc,x+2.41,y+.55,z,.43,.43,.12,9,PAL.saffron);
+    appendCylinder(acc,x+2.41,y+.61,z,.06,.05,.75,6,TRUNK);
+    for(let j=0;j<5;j++)appendCylinder(acc,x+2.41+.29*Math.cos(j*2.4),y+1.15+j*.1,z+.27*Math.sin(j*2.4),.47,.19,.59,7,j%2?FOLIAGE_OLIVE:FOLIAGE_PALM);
+  });
+}
+
+export function build5kmHarborDistrict(lighting) {
   const root = new THREE.Group();
   root.name = 'District_D01_Harbor';
 
@@ -544,6 +617,7 @@ export function build5kmHarborDistrict() {
   // 5. Harbor Promenade Lamps, Benches, Crates & Bollards (1 draw)
   // --------------------------------------------------------------------------
   const propsAcc = makeAcc();
+  appendMarket(propsAcc);
   for (let E = 2005; E <= 2625; E += 26) {
     for (const N of [933, 999]) {
       const w = map5kmToWorld(E, N);
@@ -551,6 +625,7 @@ export function build5kmHarborDistrict() {
       // Warm Mediterranean street lamp post + glowing lantern head
       appendCylinder(propsAcc, w.x, y - 0.1, w.z, 0.18, 0.12, 4.8, 6, DARK);
       appendBox(propsAcc, w.x, y + 4.95, w.z, 1, 0, 0.65, 0.75, 0.65, GOLD);
+      lighting?.streetLamp(detailGroup, w.x, y+4.55, w.z);
       // Mooring bollards along waterfront lip (N=933) or benches along boulevard (N=999)
       if (N === 933) {
         appendCylinder(propsAcc, w.x + 6, y, w.z + 3.2, 0.35, 0.28, 0.85, 6, DARK);
@@ -564,7 +639,7 @@ export function build5kmHarborDistrict() {
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.76, metalness: 0.14 }),
   );
   propsMesh.name = 'Harbor5km_PromenadeProps';
-  propsMesh.receiveShadow = true;
+  propsMesh.castShadow = propsMesh.receiveShadow = true;
   detailGroup.add(propsMesh);
 
   // --------------------------------------------------------------------------
@@ -575,6 +650,11 @@ export function build5kmHarborDistrict() {
     (boatsByKind[b.kind] || boatsByKind.sailboat).push(b);
   }
   const boatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, metalness: 0.12 });
+  // The instance tint belongs to the hull, leaving sailcloth and cabins distinct.
+  boatMat.onBeforeCompile = shader => {
+    shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',
+      '#include <color_vertex>\nif (position.y > 1.2) vColor.rgb=color.rgb;');
+  };
   const boatInsts = [];
   const dummy = new THREE.Object3D();
   const tmpColor = new THREE.Color();

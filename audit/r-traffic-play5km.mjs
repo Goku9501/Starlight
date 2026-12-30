@@ -114,7 +114,11 @@ assert.ok(player.state.speed < preBrakeSpd - 3.0, `Service brake too weak (${pre
 assert.ok(car.motion.ax < -3.5, `Expected strong braking deceleration, got ax=${car.motion.ax.toFixed(2)}`);
 
 // 3b. Switch to On-Foot walking & jumping
-assert.equal(player.toggleVehicle(), 'foot');
+assert.ok(player.state.speed>0.2);
+assert.equal(player.toggleVehicle(), 'car', 'A moving driver must brake before leaving');
+for (let i=0;i<300 && player.state.mode==='car';i++) player.update(1/60,{},i/60);
+assert.equal(player.state.mode,'foot');
+assert.equal(car.speed,0);
 const startFoot = new THREE.Vector3(player.state.x, player.state.y, player.state.z);
 for (let i = 0; i < 60; i++) player.update(1 / 60, { forward: true, sprint: true, jump: i === 5 }, i / 60);
 const footDist = startFoot.distanceTo(new THREE.Vector3(player.state.x, player.state.y, player.state.z));

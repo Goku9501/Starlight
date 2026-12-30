@@ -18,6 +18,7 @@ import {
   createMapViewport,
 } from './worldData.js';
 import { createSkyDome, createMediterraneanSea, createLightingSystem, createTerrainDetailTexture } from './terrain.js';
+import { streamMeadow, shadeDistricts } from './scenery5km.js';
 import { createStreamingTerrain } from './terrainChunks.js';
 import { sampleTerrain5km, getTerrainHeight5km, getRawTerrainHeight5km, build5kmSeaDepthTexture, PRESETS_5KM } from './terrain5km.js';
 import {
@@ -27,7 +28,7 @@ import {
   get5kmRoadStats,
 } from './roads5km.js';
 import { build5kmConnections, draw5kmConnectionsOnCanvas } from './connections5km.js';
-import { build5kmHarborDistrict, draw5kmHarborOnCanvas } from './harbor5km.js';
+import { QUAY_STALLS, build5kmHarborDistrict, draw5kmHarborOnCanvas } from './harbor5km.js';
 import { build5kmOldTownDistrict, draw5kmOldTownOnCanvas } from './oldTown5km.js';
 import { build5kmOasisDistrict, draw5kmOasisOnCanvas } from './oasis5km.js';
 import { build5kmDowntownDistrict, draw5kmDowntownOnCanvas } from './downtown5km.js';
@@ -120,7 +121,8 @@ export function boot5kmWorld() {
   scene.add(sea.mesh);
 
   let sunHour = 16.8; // Cinematic warm golden afternoon on launch (inspired by reference video)
-  const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms, camera);
+  const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms, camera, 1.72);
+  lighting.sun.shadow.mapSize.setScalar(graphics.shadow);
   lighting.updateTimeOfDay(sunHour);
   lighting.updateShadowFocus(controls.target);
 
@@ -152,11 +154,11 @@ export function boot5kmWorld() {
   scene.add(connections.group);
 
   // All 12 5 km Districts (using ONE single shared audio engine below instead of 12 AudioContexts!)
-  const harbor = build5kmHarborDistrict();
+  const harbor = build5kmHarborDistrict(lighting);
   const harborStats = harbor.stats();
   scene.add(harbor.group);
 
-  const oldTown = build5kmOldTownDistrict();
+  const oldTown = build5kmOldTownDistrict(lighting);
   const oldTownStats = oldTown.stats();
   scene.add(oldTown.group);
 
@@ -164,7 +166,7 @@ export function boot5kmWorld() {
   const oasisStats = oasis.stats();
   scene.add(oasis.group);
 
-  const downtown = build5kmDowntownDistrict();
+  const downtown = build5kmDowntownDistrict(lighting);
   const downtownStats = downtown.stats();
   scene.add(downtown.group);
 
@@ -176,7 +178,7 @@ export function boot5kmWorld() {
   const quarryStats = quarry.stats();
   scene.add(quarry.group);
 
-  const lighthouse = build5kmLighthouseDistrict();
+  const lighthouse = build5kmLighthouseDistrict(lighting.mood);
   const lighthouseStats = lighthouse.stats();
   scene.add(lighthouse.group);
 
@@ -201,7 +203,7 @@ export function boot5kmWorld() {
   scene.add(observatory.group);
 
   // 5 km AI Road Traffic (smooth semicircular U-turns, zero lane teleporting — Audit #18!)
-  const traffic = build5kmTraffic();
+  const traffic = build5kmTraffic(lighting.mood);
   const trafficStats = traffic.stats();
   scene.add(traffic.group);
 
@@ -226,6 +228,13 @@ export function boot5kmWorld() {
   // Reference-Video Environmental Overhaul (mixed pine/autumn forests, golden grass, boulders, 4 lookout towers, stars)
   const env5km = build5kmEnvironment({ scene, collision });
   const envStats = env5km.stats();
+  for (const [E,N] of QUAY_STALLS) {
+    const {x,z}=map5kmToWorld(E,N);
+    collision.addStaticBox(x-2,2,z-1.1,x+2,5.4,z+1.1,'stall');
+    collision.addStaticCylinder(x+2.41,2.55,z,.4,1.8,'planter');
+  }
+  shadeDistricts(roadGroup,districtGroups,lighting);
+  const meadow=streamMeadow(scene);
 
   // Single Shared Web Audio Engine (Audit #16 & #17: 1 AudioContext with 4 working buses!)
   const audio5km = create5kmAudioEngine();
@@ -252,6 +261,11 @@ export function boot5kmWorld() {
 
   // Missions, Discovery, Garage Economy & v3 Persistent Save/Load (with v1/v2 migration)
   const missions = create5kmMissionAndSaveSystem({
+    locate(m) {
+      if (m.vehicleId && fleet.getActiveVehicle()?.id !== m.vehicleId)
+        return fleet.vehicles.find(v=>v.id===m.vehicleId)?.root.position;
+      if (m.targetNpcId) return npcs5km.npcs.find(n=>n.id===m.targetNpcId)?.root.position;
+    },
     onObjectiveComplete: (done, next) => {
       audio5km.objectiveComplete();
       notify(
@@ -378,10 +392,12 @@ export function boot5kmWorld() {
     currentQuality = qName;
     Object.assign(graphics, profiles[qName]);
     try { localStorage.setItem('aurelia.quality', qName); } catch {}
-    if (lighting.sunLight && lighting.sunLight.shadow) {
-      lighting.sunLight.shadow.mapSize.set(graphics.shadow, graphics.shadow);
-      lighting.sunLight.shadow.map?.dispose();
-      lighting.sunLight.shadow.map = null;
+    const shadow = lighting.sun.shadow;
+    if (shadow.mapSize.x !== graphics.shadow) {
+      shadow.mapSize.setScalar(graphics.shadow);
+      shadow.map?.dispose();
+      shadow.map = null;
+      shadow.needsUpdate = true;
     }
     autoRes.reset();
     resize();
@@ -409,6 +425,18 @@ export function boot5kmWorld() {
   const modalCanvas = mapModal?.querySelector('[data-world-map]');
 
   let mapOpen = false;
+  const keysHeld = {
+    forward: false,
+    back: false,
+    left: false,
+    right: false,
+    sprint: false,
+    slow: false,
+    strafe: false,
+    jump: false,
+    handbrake: false,
+  };
+
   let menuPaused = false;
   let lifePaused = false;
   const isSimPaused = () => mapOpen || menuPaused || lifePaused;
@@ -462,6 +490,7 @@ export function boot5kmWorld() {
   function setMapOpen(open) {
     if (!mapModal) return;
     mapOpen = !!open;
+    if (mapOpen) releaseControls();
     mapModal.classList.toggle('hidden', !mapOpen);
     if (mapOpen) {
       modalCanvas.style.transform = '';
@@ -554,7 +583,10 @@ export function boot5kmWorld() {
 
   // Start / Continue Game Handlers
   function startNewGame() {
+    if (player5km.state.active) player5km.exitPlay();
     missions.resetNewGame(fleet);
+    autosaveTimer=0;
+    releaseControls();
     setSunHour(16.8);
     player5km.setCharacterByIndex(6); // C07 Aria · Trail Explorer
     // Start playable opening sequence on foot at sunlit Harbor Settlement facing Matteo (C05) & Harbor 4x4!
@@ -571,7 +603,7 @@ export function boot5kmWorld() {
     if (Number.isFinite(save.sunHour)) setSunHour(save.sunHour);
     const charIdx = Math.max(0, ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12','C13','C14','C15','C16','C17','C18'].indexOf(save.charId));
     player5km.setCharacterByIndex(charIdx);
-    player5km.enterPlay(save.E, save.N, save.mode || 'foot', save.yaw || 0);
+    player5km.enterPlay(save.E, save.N, save.mode || 'foot', save.yaw || 0, save.vehicleId);
     npcs5km.preloadNear(player5km.state.x, player5km.state.z);
     fleet.preloadNear(player5km.state.x, player5km.state.z);
     notify('Welcome back to Aurelia.');
@@ -603,7 +635,7 @@ export function boot5kmWorld() {
       player5km.exitPlay();
       setMapOpen(false);
     },
-    onPauseChanged: (p) => { menuPaused = !!p; },
+    onPauseChanged: (p) => { menuPaused = !!p; if (p) releaseControls(); },
     onOpenMap: () => setMapOpen(true),
   });
 
@@ -721,17 +753,33 @@ export function boot5kmWorld() {
   if (nextHeroBtn) nextHeroBtn.onclick = () => { nextHeroBtn.blur(); player5km.nextCharacter(); syncDevPlayHud(); };
 
   // Unified Keyboard Controls (Audit #2 Spacebar fix + Audit #12 e.repeat guard!)
-  const keysHeld = {
-    forward: false,
-    back: false,
-    left: false,
-    right: false,
-    sprint: false,
-    slow: false,
-    strafe: false,
-    jump: false,
-    handbrake: false,
-  };
+  let contextLost = false;
+  function releaseControls() {
+    for (const key of Object.keys(keysHeld)) keysHeld[key] = false;
+    player5km.state.cruise = false;
+  }
+  window.addEventListener('blur', releaseControls);
+  document.addEventListener('visibilitychange', () => {
+    releaseControls();
+    clock.getDelta();
+    frames = 0;
+    lastSample = performance.now();
+  });
+  renderer.domElement.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    contextLost = true;
+    releaseControls();
+    notify('Graphics interrupted. Waiting for the browser to restore the display.');
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    lighting.sun.shadow.map = null;
+    lighting.sun.shadow.needsUpdate = true;
+    resize();
+    clock.getDelta();
+    frames = 0;
+    lastSample = performance.now();
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
@@ -742,6 +790,7 @@ export function boot5kmWorld() {
       e.preventDefault();
     }
 
+    if (isSimPaused() && !['escape','g','m'].includes(k)) return;
     if (k === 'w' || e.key === 'ArrowUp') keysHeld.forward = true;
     else if (k === 's' || e.key === 'ArrowDown') keysHeld.back = true;
     else if (k === 'a' || e.key === 'ArrowLeft') keysHeld.left = true;
@@ -772,7 +821,7 @@ export function boot5kmWorld() {
       syncDevPlayHud();
     } else if (k === 'e' && player5km.state.active && !isSimPaused()) {
       // Talk to nearest NPC (advances opening mission!)
-      const npc = npcs5km.greetNearest(player5km.group.position);
+      const npc = !fleet.isDriving() && npcs5km.greetNearest(player5km.group.position);
       if (npc) {
         player5km.triggerGreet();
         missions.handleNpcTalk(npc);
@@ -805,7 +854,7 @@ export function boot5kmWorld() {
       fleet.toggleWinch();
     } else if (k === 'n' && fleet.isDriving() && !isSimPaused()) {
       const on = fleet.toggleHeadlights();
-      notify(on ? 'Headlights ON.' : 'Headlights OFF.');
+      notify(on === null ? 'Headlights automatic.' : on ? 'Headlights ON.' : 'Headlights OFF.');
     } else if (k === 'j' && fleet.isDriving() && !isSimPaused()) {
       audio5km.horn();
     } else if (k === 'r' && fleet.isDriving() && !isSimPaused()) {
@@ -880,7 +929,7 @@ export function boot5kmWorld() {
     oliveValleys.update(simTime, camera.position);
     solarBasin.update(simTime, camera.position);
     observatory.update(simTime, camera.position);
-    traffic.update(simTime);
+    traffic.update(simTime,roadUsers);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -900,6 +949,13 @@ export function boot5kmWorld() {
   const loader = document.getElementById('loader');
   loader?.classList.add('spawn-ready', 'fade-out');
 
+  const roadUsers = [
+    ...fleet.vehicles.filter(v=>v.spec.kind==='land').map(v=>({
+      position:v.root.position, halfW:v.spec.halfW,halfL:v.spec.halfL
+    })),
+    ...npcs5km.npcs.map(n=>n.root),
+    {position:player5km.group.position,get visible(){return player5km.state.active && !fleet.isDriving();}}
+  ];
   const clock = new THREE.Clock();
   let simTime = 0;
   let frames = 0;
@@ -909,6 +965,7 @@ export function boot5kmWorld() {
 
   function animate() {
     requestAnimationFrame(animate);
+    if (document.hidden || contextLost) return;
     // Allow dt up to 0.1s so fixed-step physics stays consistent even at low FPS (Audit #20!)
     const rawDt = Math.min(clock.getDelta(), 0.1);
     const paused = isSimPaused();
@@ -918,7 +975,7 @@ export function boot5kmWorld() {
     sea.uniforms.uTime.value = simTime;
     if (!paused) {
       connections.update(simTime);
-      traffic.update(simTime);
+      traffic.update(simTime, roadUsers);
       harbor.update(simTime, camera.position);
       oldTown.update(simTime, camera.position);
       oasis.update(simTime, camera.position);
@@ -952,20 +1009,20 @@ export function boot5kmWorld() {
       );
       controls.target.set(focusW.x, 18, focusW.z);
       controls.update();
-      npcs5km.update(dt, controls.target, null, null);
+      npcs5km.update(dt, controls.target, null, null, missions.getActiveMission()?.targetNpcId);
       fleet.update(dt, { direction: 0, steer: 0 }, simTime, controls.target, null, sunHour);
     } else if (player5km.state.active) {
       if (!paused) {
         player5km.update(dt, keysHeld, simTime, camera, controls, sunHour);
         const veh = fleet.getActiveVehicle();
-        npcs5km.update(dt, player5km.group.position, veh ? null : player5km.group.position, veh ? veh.root.position : null);
+        npcs5km.update(dt, player5km.group.position, veh ? null : player5km.group.position, veh ? veh.root.position : null, missions.getActiveMission()?.targetNpcId);
       }
 
       // District discovery, mission checks, contextual interaction prompt & minimal HUD update
       const { E, N } = worldToMap5km(player5km.state.x, player5km.state.z);
       const distInfo = get5kmDistrictAtEN(E, N);
       if (!paused) {
-        missions.update(player5km.state, distInfo.id);
+        missions.update(player5km.state, distInfo.inside ? distInfo.id : null);
         autosaveTimer += dt;
         if (autosaveTimer >= 12) {
           autosaveTimer = 0;
@@ -975,10 +1032,11 @@ export function boot5kmWorld() {
 
       let prompt = '';
       if (player5km.state.mode === 'foot') {
-        const nearNpc = npcs5km.findNearestNpc(player5km.state.x, player5km.state.z, 5.2);
+        const nearNpc = npcs5km.findNearestNpc(player5km.state.x, player5km.state.z, 5.2, player5km.state.y);
         const nearVeh = fleet.findNearestVehicle(player5km.group.position, 7.2);
         if (nearNpc) prompt = `[E] Talk to ${nearNpc.name.split('·')[0].trim()}`;
-        else if (nearVeh) prompt = `[F] Board ${nearVeh.name}`;
+        else if (nearVeh) prompt = Math.hypot(player5km.state.x-nearVeh.root.position.x,player5km.state.z-nearVeh.root.position.z) <= nearVeh.spec.halfW+2.25
+          ? `[F] Board ${nearVeh.name}` : `Approach ${nearVeh.name}`;
       }
 
       camera.getWorldDirection(camDirTmp);
@@ -1047,8 +1105,9 @@ export function boot5kmWorld() {
       camera.near = desiredNear;
       camera.updateProjectionMatrix();
     }
-    terrain.update(controls.target.x, controls.target.z);
+    terrain.update(controls.target.x, controls.target.z, player5km.state.active);
     lighting.updateShadowFocus(controls.target);
+    meadow(player5km.state,simTime,graphics.detail);
     renderer.render(scene, camera);
 
     if (minimapDot && isDevMode) {
@@ -1091,7 +1150,7 @@ export function boot5kmWorld() {
   window.__world5km = {
     jumpToPreset,
     presets: allPresets,
-    startNewGame: () => { ui.setInMenu(false); startNewGame(); },
+    startNewGame: () => { ui.setInMenu(false); startNewGame(); notify('Walk to Matteo on the Harbor Quay.'); },
     enterPlay: (E, N, mode = 'car', yaw = null) => {
       ui.setInMenu(false);
       player5km.enterPlay(E, N, mode, yaw);
@@ -1117,6 +1176,9 @@ export function boot5kmWorld() {
     collision,
     audio: audio5km,
     stats: () => ({
+      contextLost,
+      shadowSize: lighting.sun.shadow.map?.width,
+      pixels: [renderer.domElement.width, renderer.domElement.height],
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
       liveChunks: terrain.live.size,

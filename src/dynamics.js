@@ -351,7 +351,7 @@ export function suspensionStep(m, ground) {
 
 // The working boat has thrust and hull drag, no tire forces. Rudder
 // authority grows with water flow. It cannot spin in place without thrust.
-export function waterStep(v, input) {
+export function waterStep(v, input, power = 1) {
   const m = v.motion,
     opposing = pedals(v, input),
     u = v.speed,
@@ -362,7 +362,7 @@ export function waterStep(v, input) {
   const thrust =
     v.braking || m.pressure > 0
       ? -sign(u) * m.pressure * 4.35
-      : m.pedal * (m.pedal < 0 ? 2.65 : 4.6) * (1 - M.smoothstep(speed, limit * 0.85, limit * 1.08));
+      : power * m.pedal * (m.pedal < 0 ? 2.65 : 4.6) * (1 - M.smoothstep(speed, limit * 0.85, limit * 1.08));
   const drag = u * (0.13 + 0.007 * speed);
   const turn = (v.steerAngle * u) / (7.3 + 0.78 * speed);
   m.yawRate = M.damp(m.yawRate, turn, 3.0, STEP);

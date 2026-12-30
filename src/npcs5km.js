@@ -99,6 +99,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       loading: false,
       loaded: false,
       waypoints,
+      home: spawn, farTime:0, blocked:0,
       wpIndex: (idx * 2) % waypoints.length,
       yaw: (idx * 1.1) % (Math.PI * 2),
       speed: 0,
@@ -138,10 +139,11 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
   }
 
   /** Find nearest interactive resident within `maxDist` of (x, z). */
-  function findNearestNpc(x, z, maxDist = 5.5) {
+  function findNearestNpc(x, z, maxDist = 5.5, y = null) {
     let best = null;
     let bestD = maxDist;
     for (const npc of npcs) {
+      if (!npc.root.visible || !npc.loaded || (y !== null && Math.abs(npc.root.position.y-y)>2)) continue;
       const d = Math.hypot(npc.root.position.x - x, npc.root.position.z - z);
       if (d < bestD) {
         bestD = d;
@@ -153,7 +155,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
 
   /** Trigger a friendly greeting interaction with the nearest resident. */
   function greetNearest(playerPos) {
-    const npc = findNearestNpc(playerPos.x, playerPos.z, 6.2);
+    const npc = findNearestNpc(playerPos.x, playerPos.z, 5.2, playerPos.y);
     if (!npc) return null;
     npc.greetTimer = 2.6;
     npc.pauseTimer = Math.max(npc.pauseTimer, 3.0);
@@ -162,7 +164,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
     return npc;
   }
 
-  function update(dt, focusPos, playerPos = null, activeVehiclePos = null) {
+  function update(dt, focusPos, playerPos = null, activeVehiclePos = null, contact = null) {
     if (dt <= 0) return;
     const trafficList = getTrafficVehicles();
 
@@ -173,6 +175,23 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
 
       // Distance-based streaming & Animation LOD
       if (distCam > MED_LOD_DIST + 15) {
+        // Keep distant patrols moving without loading or ticking a skeleton.
+        npc.farTime += dt;
+        if (npc.farTime >= .5) {
+          const step=npc.farTime;
+          npc.farTime=0;
+          npc.pauseTimer=Math.max(0,npc.pauseTimer-step);
+          npc.greetTimer=Math.max(0,npc.greetTimer-step);
+          if (npc.chatPartner) { npc.chatPartner.chatPartner=null; npc.chatPartner=null; }
+          if (!npc.pauseTimer && npc.id!==contact) {
+            const goal=npc.waypoints[npc.wpIndex];
+            const d=Math.hypot(goal.x-pos.x,goal.z-pos.z);
+            const t=Math.min(1,npc.baseSpeed*step/Math.max(.01,d));
+            const safe=collision.safe(pos.x+(goal.x-pos.x)*t,pos.z+(goal.z-pos.z)*t,pos.y+1,npc.root,.38);
+            if (safe && Math.abs(safe.y-pos.y)<.8) pos.set(safe.x,safe.y,safe.z);
+            if (!safe || d<2 || Math.abs(safe.y-pos.y)>=.8) npc.wpIndex=(npc.wpIndex+1)%npc.waypoints.length;
+          }
+        }
         npc.lod = 'far';
         npc.root.visible = false;
         continue;
@@ -300,7 +319,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
         npc.action = 'observing';
       } else {
         npc.action = 'walking';
-        const wp = npc.waypoints[npc.wpIndex];
+        const wp = npc.id===contact ? npc.home : npc.waypoints[npc.wpIndex];
         tmpDir.set(wp.x - pos.x, 0, wp.z - pos.z);
         const distWp = tmpDir.length();
         if (distWp < 2.2) {
@@ -349,6 +368,11 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
 
       // Drive skeletal locomotion strictly from ACTUAL horizontal displacement (zero foot sliding!)
       const actualSpeed = Math.hypot(pos.x - prevX, pos.z - prevZ) / Math.max(0.001, stepDt);
+      npc.blocked = targetSpeed>.45 && actualSpeed<.08 ? npc.blocked+stepDt : 0;
+      if (npc.blocked>1.25) {
+        npc.wpIndex=(npc.wpIndex+1)%npc.waypoints.length;
+        npc.blocked=0;
+      }
       const c = Math.cos(npc.yaw);
       const s = Math.sin(npc.yaw);
       const footSurface =
@@ -357,6 +381,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
           : null;
 
       npc.pose(stepDt, actualSpeed, true, 0, turnRate, 0, footSurface, talking, {
+        heading:npc.yaw, travelX:pos.x-prevX, travelZ:pos.z-prevZ,
         greet: greetVal,
         work: npc.action === 'observing' && npc.personality === 'worker',
       });

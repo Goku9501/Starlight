@@ -42,7 +42,7 @@ export const FLEET_5KM_SPAWNS = [
   { id: 'F12_OliveValleyVan', type: 'V01', name: 'Olive Valley Expedition', E: 2665, N: 4040, yaw: -Math.PI * 0.5, district: 'D10' },
   { id: 'F13_ObservatoryHauler', type: 'V04', name: 'Summit Support Hauler', E: 1320, N: 3820, yaw: -0.6, district: 'D11' },
   // 3 Moored Coastal Boats (validated over deep water)
-  { id: 'B01_HarborLaunch', type: 'V06', name: 'Harbor Coastal Launch', E: 2295, N: 715, yaw: Math.PI, district: 'D01' },
+  { id: 'B01_HarborLaunch', type: 'V06', name: 'Harbor Coastal Launch', E: 2304.65, N: 746, yaw: Math.PI, district: 'D01' },
   { id: 'B02_LighthouseFerry', type: 'V06', name: 'Lighthouse Island Launch', E: 640, N: 520, yaw: Math.PI * 0.5, district: 'D07' },
   { id: 'B03_SaltCoastBoat', type: 'V06', name: 'East Coast Explorer Boat', E: 4320, N: 2950, yaw: Math.PI, district: 'D09' },
 ];

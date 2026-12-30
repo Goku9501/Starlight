@@ -229,7 +229,7 @@ function buildOldTownPlantGeometry(kind) {
  *  - 1-draw distant terracotta hillside silhouette proxy (>=1750 m)
  *  - Live patrolling Old Town NPCs
  */
-export function build5kmOldTownDistrict() {
+export function build5kmOldTownDistrict(lighting) {
   const root = new THREE.Group();
   root.name = 'District_D02_OldTown';
 
@@ -439,6 +439,7 @@ export function build5kmOldTownDistrict() {
     const w = map5kmToWorld(E, pr.southN + 4.0);
     const y = oldTownSurfaceY(E, pr.southN + 4.0);
     appendCylinder(propAcc, w.x, y - 0.1, w.z, 0.16, 0.11, 4.4, 6, DARK);
+    lighting?.streetLamp(detailGroup,w.x,y+4.15,w.z);
     appendBox(propAcc, w.x, y + 4.55, w.z, 1, 0, 0.6, 0.7, 0.6, GOLD);
   }
   for (const st of D02_OLD_TOWN.stairways) {
@@ -447,6 +448,7 @@ export function build5kmOldTownDistrict() {
       const w = map5kmToWorld(st.E + st.width * 0.5, N);
       const y = groundAtEN(st.E + st.width * 0.5, N);
       appendCylinder(propAcc, w.x, y, w.z, 0.14, 0.1, 3.8, 6, DARK);
+      lighting?.streetLamp(detailGroup,w.x,y+3.55,w.z);
       appendBox(propAcc, w.x, y + 3.95, w.z, 1, 0, 0.55, 0.65, 0.55, GOLD);
     }
   }

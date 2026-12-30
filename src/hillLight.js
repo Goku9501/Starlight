@@ -43,14 +43,14 @@ vec3 headlands(vec3 col,vec3 d,float sunAmt,vec3 mood) {
 // One clock drives the sky, sea, road grading, lamps and headlights.
 // Only the visibility range changes with zoom. A mountain road should have
 // the same near-field contrast as a street at sea level.
-export function createAtmosphere(sun, hemi, fog, sky, sea, direction) {
+export function createAtmosphere(sun, hemi, fog, sky, sea, direction, visibility = 1) {
   const mood = sky.uMood.value;
   const axisX = new T.Vector3(),
     axisY = new T.Vector3(),
     tint = new T.Color();
   function palette(hour) {
     const evening = Math.max(smoothstep(hour, 15.3, 17.8), 1 - smoothstep(hour, 7, 10));
-    const night = smoothstep(hour, 18.65, 20.1);
+    const night = Math.max(smoothstep(hour, 18.65, 20.1), 1 - smoothstep(hour, 5.5, 7.1));
     const lamps = Math.max(smoothstep(hour, 18, 19.65), 1 - smoothstep(hour, 6, 7.5));
     mood.set(lamps, evening, night);
     const shade = (out, day, gold, blue) =>
@@ -86,10 +86,10 @@ export function createAtmosphere(sun, hemi, fog, sky, sea, direction) {
     const ultraAerial = smoothstep(range, 2400, 5800);
     const vista = smoothstep(point.y, 40, 125) * (1 - aerial);
     fog.near = lerp(lerp(lerp(-25, 400, aerial), 1800, wideAerial), 6500, ultraAerial);
-    fog.far = lerp(lerp(lerp(lerp(340, 175, mood.z) + vista * 260, 1610, aerial), 7800, wideAerial), 18000, ultraAerial);
+    fog.far = lerp(lerp(lerp(lerp(340, 175, mood.z) * visibility + vista * 260, 1610, aerial), 7800, wideAerial), 18000, ultraAerial);
     sea.uFogNear.value = lerp(lerp(lerp(0, 460, aerial), 1900, wideAerial), 6800, ultraAerial);
     sea.uFogFar.value = lerp(
-      lerp(lerp(lerp(370, 210, mood.z) + vista * 260, 1650, aerial), 8200, wideAerial),
+      lerp(lerp(lerp(370, 210, mood.z) * visibility + vista * 260, 1650, aerial), 8200, wideAerial),
       18500,
       ultraAerial,
     );

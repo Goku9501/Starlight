@@ -191,7 +191,7 @@ export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null) {
 /**
  * Build Stage R — 5 km AI Road Traffic (3 InstancedMesh draw calls, 68 live vehicles across 20 roads).
  */
-export function build5kmTraffic() {
+export function build5kmTraffic(mood) {
   const net = init5kmRoadNetwork();
   const trackById = new Map();
   for (const r of net.roads) trackById.set(r.id, compileRoadTrack(r));
@@ -227,6 +227,26 @@ export function build5kmTraffic() {
   for (const [kind, list] of Object.entries(buckets)) {
     if (!list.length) continue;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.28 });
+    if (mood)
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.skyMood = mood;
+        shader.vertexShader =
+          'varying vec3 trafficPaint;\n' +
+          shader.vertexShader.replace(
+            '#include <color_vertex>',
+            '#include <color_vertex>\ntrafficPaint=color.rgb;',
+          );
+        shader.fragmentShader =
+          'varying vec3 trafficPaint; uniform vec3 skyMood;\n' +
+          shader.fragmentShader.replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+        if(distance(trafficPaint,vec3(${HEADLIGHT}))<.01)
+          totalEmissiveRadiance+=skyMood.x*vec3(2.,1.7,1.1);
+        if(distance(trafficPaint,vec3(${TAILLIGHT}))<.01)
+          totalEmissiveRadiance+=skyMood.x*vec3(1.,.025,.01);`,
+          );
+      };
     const inst = new THREE.InstancedMesh(buildVehicleGeometry(kind), mat, list.length);
     inst.name = `Traffic5km_${kind[0].toUpperCase()}${kind.slice(1)}s`;
     inst.castShadow = true;
@@ -243,16 +263,50 @@ export function build5kmTraffic() {
   const dummy = new THREE.Object3D();
   const livePoses = [];
 
-  function update(elapsed) {
+  let lastTime = 0;
+  // Advance by travelled arc length. Check the previous frame's poses so
+  // vehicle order does not affect following distance or crossing priority.
+  const snapshots = [];
+  function update(elapsed, obstacles = null) {
+    const dt = Math.min(.2, Math.max(0, elapsed-lastTime));
+    lastTime = elapsed;
+    if (obstacles) for (let i=0;i<livePoses.length;i++)
+      Object.assign(snapshots[i] ??= {},livePoses[i]);
     livePoses.length = 0;
     for (const [kind, { inst, list }] of Object.entries(meshes)) {
       const halfL = kind === 'truck' ? 3.1 : kind === 'van' ? 2.55 : 2.2;
       const halfW = kind === 'truck' ? 1.15 : kind === 'van' ? 1.05 : 0.95;
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
+        const previous = snapshots[livePoses.length];
+        let speed = v.speed;
+        if (obstacles && previous) {
+          const fx = Math.cos(previous.yaw),
+            fz = -Math.sin(previous.yaw);
+          let limit = v.speed;
+          for (const list of [obstacles, snapshots])
+            for (const other of list) {
+              if (other === previous || other.visible === false) continue;
+              const p = other.position || other;
+              const dx = p.x - previous.x,
+                dz = p.z - previous.z;
+              if (Math.abs(p.y - previous.y) > 2.6 || Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
+              const along = dx * fx + dz * fz;
+              if (along <= 0 || Math.abs(dx * fz - dz * fx) > halfW + (other.halfW || 0.48) + 0.22) continue;
+              const gap = Math.max(0, along - halfL - (other.halfL || 0.55) - 1.6);
+              const lead = other.speed ? Math.max(0, other.speed * Math.cos(other.yaw - previous.yaw)) : 0;
+              limit = Math.min(limit, Math.sqrt(12 * gap + lead * lead), gap / Math.max(0.001, dt));
+            }
+          speed = THREE.MathUtils.clamp(
+            limit,
+            Math.max(0, previous.speed - 10 * dt),
+            previous.speed + 3 * dt,
+          );
+          v.travel += speed * dt;
+        } else v.travel = elapsed * speed;
         let pose;
         if (v.track.closed) {
-          const dist = v.startDist + elapsed * v.speed * v.dir;
+          const dist = v.startDist + v.travel * v.dir;
           pose = sampleTrafficPose(v.track, dist, v.dir, null);
         } else {
           // Smooth continuous loop with semicircular U-turn arcs at both endpoints (zero lane teleport!)
@@ -261,7 +315,7 @@ export function build5kmTraffic() {
           const laneOff = Math.min(2.35, Math.max(1.5, v.track.width * 0.24));
           const arcLen = Math.PI * laneOff;
           const cycle = usable * 2 + arcLen * 2;
-          const raw = (((v.startDist + elapsed * v.speed) % cycle) + cycle) % cycle;
+          const raw = (((v.startDist + v.travel) % cycle) + cycle) % cycle;
           if (raw < usable) {
             pose = sampleTrafficPose(v.track, margin + raw, 1, null);
           } else if (raw < usable + arcLen) {
@@ -278,7 +332,7 @@ export function build5kmTraffic() {
         dummy.scale.setScalar(1);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
-        livePoses.push({ x: pose.x, y: pose.y, z: pose.z, yaw: pose.yaw, halfW, halfL, speed: v.speed });
+        livePoses.push(Object.assign(v.pose ??= {}, pose, {halfW,halfL,speed}));
       }
       inst.instanceMatrix.needsUpdate = true;
     }

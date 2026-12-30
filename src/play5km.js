@@ -58,7 +58,7 @@ export function get5kmDistrictAtEN(E, N) {
       best = d;
     }
   }
-  return { id: best.id, name: best.name, distM: Math.round(bestD) };
+  return { id: best.id, name: best.name, distM: Math.round(bestD), inside: bestD <= best.radiusM };
 }
 
 /**
@@ -93,7 +93,9 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
   let activeModel = null;
   let activePose = null;
   let activeDriver = null;
-  let loadingCharId = null;
+  let selection = 0;
+  let jumpHeld = false,
+    exitRequested = false;
 
   // Smooth boarding / exiting animation state
   let transfer = null; // { vehicle, leaving, t, duration, startLocal, door, side, exitSpot }
@@ -174,19 +176,19 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     const total = CHARACTER_ROSTER.length;
     const wrapped = ((index % total) + total) % total;
     const spec = CHARACTER_ROSTER[wrapped];
-    currentCharIndex = wrapped;
-    currentChar = spec;
-    state.charId = spec.id;
-    state.charName = spec.name;
-
-    if (heroes.has(spec.id)) {
-      activateHeroEntry(heroes.get(spec.id));
+    const request = ++selection;
+    function activate(entry) {
+      if (request !== selection) return false;
+      currentCharIndex = wrapped;
+      currentChar = spec;
+      state.charId = spec.id;
+      state.charName = spec.name;
+      activateHeroEntry(entry);
       return true;
     }
-
-    loadingCharId = spec.id;
+    if (heroes.has(spec.id)) return activate(heroes.get(spec.id));
     const gltf = await loadGLB5km(spec.file);
-    if (!gltf) return false;
+    if (request !== selection || !gltf) return false;
 
     const clone = SkeletonUtils.clone(gltf.scene);
     clone.visible = true;
@@ -198,10 +200,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     const entry = { id: spec.id, clone, motion, rig };
     heroes.set(spec.id, entry);
 
-    if (loadingCharId === spec.id) {
-      activateHeroEntry(entry);
-    }
-    return true;
+    return activate(entry);
   }
 
   function activateHeroEntry(entry) {
@@ -237,6 +236,10 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     footShadow.visible = state.active && !driving && state.grounded && !state.swimming;
   }
   syncVisibility();
+
+  function strafeModeForCamera(keys, state) {
+    return state.mode === 'foot' && (keys.strafe || keys.back || keys.left || keys.right);
+  }
 
   function snapCamera(camera, controls) {
     if (!camera || !controls) return;
@@ -281,6 +284,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     state.mode = v.spec.kind === 'water' ? 'boat' : 'car';
     state.vehicleName = v.name;
     state.vehicleType = v.type;
+    state.vehicleId = v.id;
     state.condition = Math.round(v.condition);
     state.fuel = Math.round(v.fuel);
     state.lowRange = !!v.lowRange;
@@ -292,16 +296,20 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
   }
 
   /** Spawn or teleport the playable explorer/vehicle to any 5 km map coordinate (E, N) safely. */
-  function teleportToEN(E, N, forceMode = null) {
+  function teleportToEN(E, N, forceMode = null, savedId = null) {
     const clampedE = THREE.MathUtils.clamp(E, 40, WORLD_5KM - 40);
     const clampedN = THREE.MathUtils.clamp(N, 40, WORLD_5KM - 40);
     const w = map5kmToWorld(clampedE, clampedN);
 
+    const selected = savedId || vehFleet.getActiveVehicle()?.id;
+    exitRequested = jumpHeld = false;
+    jumpQueued = coyoteTimer = greetTimer = sprintHold = landingStun = 0;
+    transfer?.door?.open(0);
     // Cancel any active transfer or detach old vehicle cleanly
     transfer = null;
     if (vehFleet.isDriving()) {
       activeDriver?.attach?.(null);
-      vehFleet.exitVehicle();
+      vehFleet.park();
     }
 
     const wantMode = forceMode || (col.waterDepth(w.x, w.z) > 0.7 ? 'boat' : state.mode === 'boat' ? 'car' : state.mode);
@@ -318,7 +326,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     velocity.set(0, 0, 0);
 
     if (wantMode === 'boat') {
-      const boat = vehFleet.summonNear(w.x, w.z, state.yaw, true);
+      const boat = vehFleet.summonNear(w.x, w.z, state.yaw, true, selected);
       if (boat) {
         if (boat.cabin) activeDriver?.attach?.(boat);
         syncStateFromVehicle(boat);
@@ -328,7 +336,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
       }
       // Fallback to dry on-foot if no water nearby (Audit #3: NEVER spawn boat underground!)
     } else if (wantMode === 'car') {
-      const car = vehFleet.summonNear(w.x, w.z, state.yaw, false);
+      const car = vehFleet.summonNear(w.x, w.z, state.yaw, false, selected);
       if (car) {
         if (car.cabin) activeDriver?.attach?.(car);
         syncStateFromVehicle(car);
@@ -339,6 +347,8 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
       // Fallback to dry on-foot if over deep ocean (Audit #4: NEVER spawn car underwater!)
     }
 
+    state.vehicleId = null;
+    state.vehicleName = state.vehicleType = '';
     // On-foot spawn (supports dry ground OR graceful swimming if placed in sea)
     const land = col.safe(w.x, w.z, 260, null, 0.45);
     if (land) {
@@ -373,54 +383,109 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     return true;
   }
 
-  function enterPlay(E, N, mode = 'foot', yaw = null) {
+  function enterPlay(E, N, mode = 'foot', yaw = null, savedId = null) {
     state.active = true;
     if (typeof yaw === 'number' && Number.isFinite(yaw)) state.yaw = yaw;
-    teleportToEN(E, N, mode);
+    teleportToEN(E, N, mode, savedId);
     vehFleet.preloadNear(state.x, state.z);
   }
 
   function exitPlay() {
+    transfer?.door?.open(0);
+    exitRequested = false;
     state.active = false;
     state.speed = 0;
     state.cruise = false;
     transfer = null;
     if (vehFleet.isDriving()) {
       activeDriver?.attach?.(null);
-      vehFleet.exitVehicle();
+      vehFleet.park();
     }
     syncVisibility();
   }
 
-  /** Enter nearest vehicle (with smooth door/seat animation) or exit current vehicle safely. */
+  function finishExit(spot) {
+    const info = vehFleet.exitVehicle(false, spot);
+    if (!info) {
+      onNotify?.('Exit blocked. Move to a clear spot.');
+      return;
+    }
+    activeDriver?.attach(null);
+    Object.assign(state, {
+      mode: 'foot',
+      x: info.x,
+      y: info.y,
+      z: info.z,
+      yaw: info.yaw,
+      swimming: !!info.water,
+      grounded: !info.water,
+      airborne: false,
+      speed: 0,
+      vy: 0,
+      cruise: false,
+      vehicleId: null,
+      vehicleName: '',
+      vehicleType: '',
+    });
+    velocity.set(0, 0, 0);
+    group.position.set(state.x, state.y, state.z);
+    group.rotation.y = state.yaw;
+    activePose?.reset();
+    syncVisibility();
+  }
+
+  function startExit(v) {
+    exitRequested = false;
+    const spot = vehFleet.exitVehicle(true);
+    if (!spot) {
+      onNotify?.('Both sides blocked. Move to a clear spot.');
+      return;
+    }
+    if (!v.cabin || !activeDriver) {
+      finishExit(spot);
+      return;
+    }
+    const start = v.root.worldToLocal(new THREE.Vector3(spot.x, spot.y, spot.z));
+    const side = Math.sign(start.x) || 1;
+    transfer = {
+      vehicle: v,
+      exit: spot,
+      start,
+      side,
+      t: 0,
+      duration: 0.86,
+      door: v.cabin.doorFor(side),
+      rotation: v.root.quaternion
+        .clone()
+        .invert()
+        .multiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, v.yaw)),
+    };
+  }
+
   function toggleVehicle() {
     if (!state.active || transfer) return state.mode;
-
     if (vehFleet.isDriving()) {
       const v = vehFleet.getActiveVehicle();
-      const exitInfo = vehFleet.exitVehicle();
-      if (!exitInfo) return state.mode;
-      activeDriver?.attach?.(null);
-      state.mode = 'foot';
-      state.x = exitInfo.x;
-      state.y = exitInfo.y;
-      state.z = exitInfo.z;
-      state.yaw = exitInfo.yaw;
-      state.swimming = !!exitInfo.water;
-      state.grounded = !state.swimming;
-      state.speed = 0;
       state.cruise = false;
-      state.vehicleName = '';
-      state.vehicleType = '';
-      group.position.set(state.x, state.y, state.z);
-      group.rotation.y = state.yaw;
-      activePose?.reset?.();
-      syncVisibility();
-      return 'foot';
+      if (v.motion.free) {
+        onNotify?.('Wait for landing or use R to recover.');
+        return state.mode;
+      }
+      if (Math.abs(v.speed) > 0.15) exitRequested = true;
+      else startExit(v);
+      return state.mode;
     }
 
     // On foot -> find nearby parked vehicle first, else summon safely if on road/water
-    const near = vehFleet.findNearestVehicle(group.position, 8.5);
+    const near = vehFleet.findNearestVehicle(group.position, 7.5);
+    if (
+      near &&
+      Math.hypot(group.position.x - near.root.position.x, group.position.z - near.root.position.z) >
+        near.spec.halfW + 2.25
+    ) {
+      onNotify?.('Walk closer to the driver’s door.');
+      return state.mode;
+    }
     if (near) {
       vehFleet.enterVehicle(near);
       if (near.cabin) {
@@ -465,16 +530,22 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     const h = Math.min(Math.max(dt, 0), 0.1);
     greetTimer = Math.max(0, greetTimer - h);
 
-    // Handle animated seat-in boarding transfer
+    const pressedJump=!!keys.jump && !jumpHeld;
+    jumpHeld=!!keys.jump;
+    const current=vehFleet.getActiveVehicle();
+    if (exitRequested && current && Math.abs(current.speed)<=.15 && !current.motion.free) startExit(current);
+    // Use the same hand, door and step trajectory in reverse when leaving.
     if (transfer) {
       transfer.t += h / transfer.duration;
       const u = Math.min(1, transfer.t);
       const doorOpen = Math.sin(Math.PI * THREE.MathUtils.smoothstep(u, 0.05, 0.92));
       transfer.door?.open?.(doorOpen);
-      activeDriver?.drive?.(transfer.vehicle, h, { t: u, side: transfer.side, start: transfer.start, rotation: transfer.rotation });
+      activeDriver?.drive?.(transfer.vehicle, h, { ...transfer, t: transfer.exit ? 1-u : u });
       if (u >= 1) {
         transfer.door?.open?.(0);
+        const spot=transfer.exit;
         transfer = null;
+        if (spot) finishExit(spot);
         syncVisibility();
       }
     }
@@ -491,9 +562,9 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     const drivenVeh = vehFleet.getActiveVehicle();
 
     if (drivenVeh) {
-      inputScratch.direction = transfer ? 0 : throttleIn;
-      inputScratch.steer = transfer ? 0 : steerIn;
-      inputScratch.brake = transfer ? true : (!!keys.jump || (forward && back));
+      inputScratch.direction = transfer || exitRequested ? 0 : throttleIn;
+      inputScratch.steer = transfer || exitRequested ? 0 : steerIn;
+      inputScratch.brake = transfer || exitRequested ? true : !!keys.jump || (forward && back);
       inputScratch.full = !!keys.sprint;
       inputScratch.cruise = !transfer && !!state.cruise;
       inputScratch.parking = !!keys.handbrake;
@@ -506,6 +577,8 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         activeDriver?.drive?.(drivenVeh, h, null);
       }
       syncStateFromVehicle(drivenVeh);
+      group.position.copy(drivenVeh.root.position);
+      if (transfer) state.animState = transfer.exit ? 'exit_vehicle' : 'board_vehicle';
     } else {
       // Update nearby parked vehicles & markers
       vehFleet.update(h, inputScratch, elapsed, group.position, group.position, sunHour);
@@ -600,7 +673,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         if (state.grounded) coyoteTimer = 0.12;
         else coyoteTimer = Math.max(0, coyoteTimer - subDt);
 
-        if (keys.jump && !state.swimming && coyoteTimer > 0) {
+        if (s===0 && pressedJump && !state.swimming) {
           jumpQueued = 0.14;
         }
         if (jumpQueued > 0 && !state.swimming && coyoteTimer > 0) {
@@ -667,7 +740,11 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         0,
         {
           swimming: state.swimming,
-          strafe: strafeMode ? sideEff : 0,
+          // Local movement, including diagonals and coasting through a turn.
+          strafe: strafeMode ? (velocity.z * s - velocity.x * c) / Math.max(0.4, velocity.length()) : 0,
+          travelX: state.x - prevX,
+          travelZ: state.z - prevZ,
+          heading: state.yaw,
           back: strafeMode && fwdEff < 0,
           greet: greetTimer > 0 ? 1 : 0,
         },
@@ -702,7 +779,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         }
 
         const moving = Math.abs(state.speed) > 0.35;
-        const follow = !orbiting && manualTime <= 0 && (isCar || isBoat ? (moving || Math.abs(state.yaw - previousYaw) > 1e-4) : moving);
+        const follow = !strafeModeForCamera(keys, state) && !orbiting && manualTime <= 0 && (isCar || isBoat ? (moving || Math.abs(state.yaw - previousYaw) > 1e-4) : moving);
         const fast = spec ? THREE.MathUtils.smoothstep(Math.abs(state.speed), 1, spec.maxSpeed) : 0;
 
         lookAhead = THREE.MathUtils.damp(lookAhead, follow && (isCar || isBoat) ? fast * 1.5 * dirSign : 0, 8, h);

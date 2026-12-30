@@ -1,0 +1,25 @@
+5km Stage R (Traffic & Playable World) passed: 68 AI vehicles (31 coupes, 22 vans, 15 trucks) in 3 draws (9528 tris), O(1) bridge deck height (8.6 m), 120 Hz Roadster steering (rack 33/50ms, yaw 67/200ms, R=3.81m, 90° in 1150ms, 72km/h lane=2.64m), car/foot/boat & all 12 districts verified.
+5 km hull clearance, live yielding, save migration, all 11 objectives, economy and incremental terrain passed
+C01 80 poses, peak sole height error (mm) 0.058
+C02 80 poses, peak sole height error (mm) 0.078
+C03 80 poses, peak sole height error (mm) 0.088
+C04 80 poses, peak sole height error (mm) 0.092
+C05 80 poses, peak sole height error (mm) 0.091
+C06 80 poses, peak sole height error (mm) 0.089
+C07 80 poses, peak sole height error (mm) 0.248
+C08 80 poses, peak sole height error (mm) 0.254
+C09 80 poses, peak sole height error (mm) 0.205
+C10 80 poses, peak sole height error (mm) 0.293
+C11 80 poses, peak sole height error (mm) 0.179
+C12 80 poses, peak sole height error (mm) 0.306
+C13 80 poses, peak sole height error (mm) 0.288
+C14 80 poses, peak sole height error (mm) 0.204
+C15 80 poses, peak sole height error (mm) 0.246
+C16 80 poses, peak sole height error (mm) 0.121
+C17 80 poses, peak sole height error (mm) 0.101
+C18 80 poses, peak sole height error (mm) 0.136
+Grip contacts 1080 max error m 2.274846706538671e-13 C02 V04 Right palm 0
+2520 sustained turns and slaloms on four surfaces passed
+Manual camera hold and 180-degree orbit return passed
+Island lighting, shadow alignment, lamp tracking, trail and bank checks passed
+Ground clearances, grass recovery, stone, trunk and canopy checks passed

@@ -112,6 +112,11 @@ export function damageAt(v, deltaV, face, sign = 1, offset = 0) {
   const landing = face === 'suspension';
   const threshold = landing ? 6.4 : face === 'roof' ? 1.65 : 2.7;
   if (!(deltaV > threshold)) return;
+  if (v.strikes) {
+    // Bound save size. Rebuild private panel geometry from the recent impact history.
+    if (v.strikes.length >= 24) v.strikes.shift();
+    v.strikes.push([deltaV, face, sign, offset]);
+  }
   const d = (v.damage ??= { level: 0, parts: new Map(), suspension: 0, power: 0, roof: 0 });
   const energy = (deltaV * deltaV - threshold * threshold) / (landing ? 80 : face === 'roof' ? 42 : 240);
   const amount = 1 - Math.exp(-energy);

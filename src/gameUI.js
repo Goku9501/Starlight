@@ -286,7 +286,7 @@ export function create5kmGameUI({
         <div class="ag-stack">
           <button id="ag-p-resume" class="ag-btn ag-btn-primary">${openedFromMainMenu ? 'Back to Title' : 'Resume Game'}</button>
           ${!openedFromMainMenu ? '<button id="ag-p-save" class="ag-btn">Save Game</button>' : ''}
-          ${!openedFromMainMenu ? '<button id="ag-p-recover" class="ag-btn">Recover Vehicle / Unstuck</button>' : ''}
+          ${!openedFromMainMenu && fleet.isDriving() ? '<button id="ag-p-recover" class="ag-btn">Recover Vehicle / Unstuck</button>' : ''}
           ${!openedFromMainMenu ? '<button id="ag-p-mainmenu" class="ag-btn ag-btn-ghost">Return to Main Menu</button>' : ''}
         </div>
       `;
@@ -294,8 +294,7 @@ export function create5kmGameUI({
       const saveBtn = document.getElementById('ag-p-save');
       if (saveBtn) {
         saveBtn.onclick = () => {
-          onSaveGame?.();
-          showToast('Game saved.');
+          showToast(onSaveGame?.() ? 'Game saved.' : 'Save failed. Check browser storage.');
         };
       }
       const recBtn = document.getElementById('ag-p-recover');
@@ -308,7 +307,7 @@ export function create5kmGameUI({
       const mmBtn = document.getElementById('ag-p-mainmenu');
       if (mmBtn) {
         mmBtn.onclick = () => {
-          onSaveGame?.();
+          if (!onSaveGame?.()) { showToast('Save failed. Check browser storage.'); return; }
           onReturnToMenu?.();
           setInMenu(true);
         };
@@ -319,27 +318,18 @@ export function create5kmGameUI({
         .map((m) => {
           const isDone = missions.progress.completedMissions.includes(m.id);
           const isAct = m.id === activeId;
-          return `
-            <div class="ag-card ${isDone ? 'done' : isAct ? 'active' : ''}">
-              <div class="ag-card-head">
-                <strong>${m.title}</strong>
-                <span class="ag-badge">${isDone ? 'COMPLETED' : isAct ? 'ACTIVE' : `+${m.rewardCredits} CR`}</span>
-              </div>
-              <p>${m.summary}</p>
-              ${!isDone && !isAct ? `<button class="ag-btn-sm" data-track-mission="${m.id}">Track Objective</button>` : ''}
-            </div>
-          `;
-        })
-        .join('');
+          return `<div class="ag-card ${isDone?'done':isAct?'active':''}">
+            <div class="ag-card-head"><strong>${m.title}</strong>
+            <span class="ag-badge">${isDone?'COMPLETED':isAct?'ACTIVE':'LOCKED'}</span></div>
+            <p>${m.summary}</p><p>${m.rewardCredits} CR</p>
+            ${isAct?'<button class="ag-btn-sm" data-track-mission>Track objective</button>':''}
+          </div>`;
+        }).join('');
       modalBody.innerHTML = `<h2>Objectives &amp; Exploration</h2><div class="ag-scroll-list">${cards}</div>`;
-      for (const b of modalBody.querySelectorAll('[data-track-mission]')) {
-        b.onclick = () => {
-          missions.setActiveMission(b.dataset.trackMission);
-          missions.setWaypointEN(null, null);
-          showToast('Objective updated on compass.');
-          renderModalTab('objectives');
-        };
-      }
+      modalBody.querySelector('[data-track-mission]')?.addEventListener('click',()=>{
+        missions.setWaypointEN(null,null);
+        showToast('Objective on compass.');
+      });
     } else if (tab === 'garage') {
       const itemsHtml = missions.garageItems
         .map((it) => {
@@ -348,12 +338,13 @@ export function create5kmGameUI({
             (it.category === 'tires' && fleet.upgrades.tires === it.value) ||
             (it.category === 'suspension' && fleet.upgrades.suspension === it.value) ||
             (it.category === 'auxLights' && !!fleet.upgrades.auxLights);
-          const label = equipped ? 'EQUIPPED' : owned ? 'Equip' : `Buy · ${it.cost} CR`;
+          const unavailable = it.category === 'action' && !fleet.isDriving();
+          const label = unavailable ? 'Board a vehicle' : equipped ? 'EQUIPPED' : owned ? 'Equip' : `Buy · ${it.cost} CR`;
           return `
             <div class="ag-card ${equipped ? 'active' : ''}">
               <div class="ag-card-head"><strong>${it.name}</strong><span class="ag-badge">${it.cost} CR</span></div>
               <p>${it.desc}</p>
-              <button class="ag-btn-sm" data-garage-item="${it.id}" ${equipped ? 'disabled' : ''}>${label}</button>
+              <button class="ag-btn-sm" data-garage-item="${it.id}" ${equipped || unavailable ? 'disabled' : ''}>${label}</button>
             </div>
           `;
         })
@@ -379,8 +370,9 @@ export function create5kmGameUI({
         };
       }
       for (const b of modalBody.querySelectorAll('[data-pick-char]')) {
-        b.onclick = () => {
-          player.setCharacterByIndex(Number(b.dataset.pickChar));
+        b.onclick = async () => {
+          const activated = await player.setCharacterByIndex(Number(b.dataset.pickChar));
+          if (!activated || !b.isConnected || activeTab !== 'garage') return;
           showToast('Character switched.');
           renderModalTab('garage');
         };

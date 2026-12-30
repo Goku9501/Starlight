@@ -10,7 +10,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const port = Number(process.env.AAA_PORT || 19799);
-const outDir = path.join('audit', 'aaa-verify');
+const outDir = process.env.CAPTURE_DIR || path.join('audit', 'aaa-verify');
 fs.mkdirSync(outDir, { recursive: true });
 
 (async () => {
@@ -31,6 +31,12 @@ fs.mkdirSync(outDir, { recursive: true });
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
     page.on('pageerror', (e) => { errors.push('pageerror: ' + e.message); console.error('[pageerror]', e.message); });
     page.on('console', (m) => { if (m.type() === 'error') { errors.push('console.error: ' + m.text()); console.error('[console.error]', m.text()); } });
+
+    if (process.env.VOYAGE) {
+      await require('./voyage-5km.cjs')(page, port, outDir);
+      assert.deepEqual(errors, []);
+      return;
+    }
 
     // 1. Load default `/` -> must launch 5 km world on Cinematic Main Menu with ZERO developer clutter!
     await page.goto(`http://127.0.0.1:${port}/`);
@@ -175,6 +181,12 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.keyboard.up('KeyW');
     const nightHeadlights = await page.evaluate(() => window.__world5km.fleet.getHeadlightsOn());
     assert.equal(nightHeadlights, true, 'Vehicle headlights must auto-engage at night');
+    await page.keyboard.press('n');
+    await page.waitForFunction(()=>!window.__world5km.fleet.getHeadlightsOn());
+    await page.keyboard.press('n');
+    await page.waitForFunction(()=>window.__world5km.fleet.getHeadlightsOn());
+    await page.evaluate(()=>window.__world5km.setSunHour(12));
+    await page.waitForFunction(()=>!window.__world5km.fleet.getHeadlightsOn());
 
     // 7. Coastal Launch Boating in Harbor Bay (V06 GLB over water)
     await page.evaluate(() => {
@@ -216,8 +228,11 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.click('.ag-nav-btn[data-tab="settings"]');
     await page.waitForTimeout(200);
     await page.selectOption('#ag-set-quality', 'ultra');
+    await page.waitForFunction(()=>window.__world5km.stats().shadowSize===4096,null,{timeout:5000});
     await page.selectOption('#ag-set-quality', 'low');
+    await page.waitForFunction(()=>window.__world5km.stats().shadowSize===512,null,{timeout:5000});
     await page.selectOption('#ag-set-quality', 'high');
+    await page.waitForFunction(()=>window.__world5km.stats().shadowSize===2048,null,{timeout:5000});
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
 
@@ -227,12 +242,14 @@ fs.mkdirSync(outDir, { recursive: true });
     const overflow800 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow800, false, 'Audit #13: 800x600 viewport must have zero horizontal HUD overflow');
 
+    await require('./regression-5km.cjs')(page,outDir);
+
     // Final audio context count check (Audit #17)
     const finalCtxCount = await page.evaluate(() => window.__world5km.stats().audioContexts);
     assert.ok(finalCtxCount <= 1, `Audit #17: Expected <=1 AudioContext, got ${finalCtxCount}`);
     assert.deepEqual(errors, [], 'Browser runtime errors: ' + errors.join('; '));
 
-    console.log('\nALL AAA 5 KM VERIFICATION CHECKS PASSED (0 errors)! Shots saved to audit/aaa-verify/');
+    console.log('\nALL AAA 5 KM VERIFICATION CHECKS PASSED (0 errors)! Shots saved to ' + outDir + '');
   } finally {
     await browser?.close();
     server.kill();

@@ -217,7 +217,7 @@ function buildDowntownPlantGeometry(kind) {
  *  - 1-draw iconic distant skyline proxy (>=1950 m)
  *  - 20 live patrolling Downtown commuters & plaza strollers
  */
-export function build5kmDowntownDistrict() {
+export function build5kmDowntownDistrict(lighting) {
   const root = new THREE.Group();
   root.name = 'District_D04_Downtown';
 
@@ -308,6 +308,7 @@ export function build5kmDowntownDistrict() {
       // Warm bronze urban promenade street lamps on both sides
       if (r % 40 === 2 && Math.abs(r - 126) > 22) {
         for (const side of [-8.2, 8.2]) {
+          lighting?.streetLamp(detailGroup,w.x+rx*side,y+4.95,w.z+rz*side);
           appendCylinder(plazaAcc, w.x + rx * side, y, w.z + rz * side, 0.16, 0.11, 5.2, 6, DARK);
           appendBox(plazaAcc, w.x + rx * side, y + 5.35, w.z + rz * side, 1, 0, 0.65, 0.7, 0.65, PAL.gold);
         }

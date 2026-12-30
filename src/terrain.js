@@ -761,7 +761,7 @@ export function createMediterraneanSea({
 }
 
 /** Sun, hemisphere, haze, camera-following shadows and a fixed pool of night lights. */
-export function createLightingSystem(scene, skyUniforms, seaUniforms, camera) {
+export function createLightingSystem(scene, skyUniforms, seaUniforms, camera, visibility = 1) {
   const hemi = new THREE.HemisphereLight('#bfe6ff', '#d4a373', 0.9);
   scene.add(hemi);
 
@@ -785,7 +785,7 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms, camera) {
   scene.fog = fog;
 
   const sunDir = new THREE.Vector3(0.5, 0.7, 0.4).normalize();
-  const atmosphere = createAtmosphere(sun, hemi, fog, skyUniforms, seaUniforms, sunDir);
+  const atmosphere = createAtmosphere(sun, hemi, fog, skyUniforms, seaUniforms, sunDir, visibility);
   const nightLights = [];
   // Keep a fixed shader budget instead of evaluating every lantern in the
   // kilometre on every fragment, including in direct sunlight.
@@ -889,6 +889,12 @@ export function createLightingSystem(scene, skyUniforms, seaUniforms, camera) {
     sun, hemi, fog, sunDir,
     mood: skyUniforms.uMood,
     registerNightLight,
+    streetLamp(parent, x, y, z) {
+      const lamp = new THREE.PointLight('#ffc079', 0, 18, 1.75);
+      lamp.position.set(x, y, z);
+      parent.add(lamp);
+      registerNightLight(lamp, 37);
+    },
     updateShadowFocus,
     updateTimeOfDay,
   };

@@ -187,7 +187,7 @@ function buildCoastalBoatGeometry() {
  *  - 1-draw iconic distant silhouette proxy (>=1950 m)
  *  - Rotating golden Fresnel lighthouse beacon beam + 14 wave-bobbing boats + 14 patrolling keepers
  */
-export function build5kmLighthouseDistrict() {
+export function build5kmLighthouseDistrict(mood) {
   const root = new THREE.Group();
   root.name = 'District_D07_LighthouseIslands';
 
@@ -557,6 +557,12 @@ export function build5kmLighthouseDistrict() {
 
     // 1. Rotate golden Fresnel lighthouse beam smoothly
     beamMesh.rotation.y = elapsed * 0.42;
+    if (mood) {
+      // Additive fog otherwise produces a solid white cone on the horizon.
+      const distance = cameraPos ? cameraPos.distanceTo(beamMesh.position) : 0;
+      beamMat.opacity=.18*mood.value.x*(1-THREE.MathUtils.smoothstep(distance,260,760));
+      beamMesh.visible=beamMat.opacity>.001;
+    }
 
     // 2. Gently bob 14 coastal sailboats & fishing skiffs on Mediterranean swell
     for (let i = 0; i < D07_LIGHTHOUSE.boats.length; i++) {

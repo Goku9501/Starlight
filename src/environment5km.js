@@ -83,7 +83,8 @@ function buildPineTreeGeometry() {
   const foliage = [1, 1, 1]; // Tinted per instance (dark evergreen -> sunlit gold spruce!)
   appendCone(acc, 0, -0.4, 0, 0.38, 0.18, 3.6, 6, trunk);
   appendCone(acc, 0, 2.2, 0, 2.45, 0.65, 3.8, 7, foliage);
-  appendCone(acc, 0, 4.7, 0, 1.92, 0.48, 3.4, 7, foliage);
+  appendCone(acc, -.63, 3.15, .61, 1.66, .3, 2.42, 6,[.72,.79,.68]);
+  appendCone(acc, .43, 4.7, -.25, 1.92, 0.48, 3.4, 7, foliage);
   appendCone(acc, 0, 7.1, 0, 1.28, 0.08, 3.1, 7, foliage);
   return finalizeAcc(acc);
 }
@@ -96,7 +97,8 @@ function buildBroadleafGeometry() {
   appendCone(acc, 0, -0.4, 0, 0.3, 0.14, 4.2, 6, bark);
   appendCone(acc, 0, 3.4, 0, 2.1, 2.3, 1.6, 7, crown);
   appendCone(acc, 0, 5.0, 0, 2.3, 0.35, 2.4, 7, crown);
-  appendCone(acc, 0.9, 4.2, 0.5, 1.2, 0.2, 1.8, 6, crown);
+  appendCone(acc, 1.42, 4.2, .76, 1.64, .38, 1.95, 6, crown);
+  appendCone(acc, -1.42, 3.8, -.76, 1.7, .45, 2.63, 6, [.83,.91,.79]);
   return finalizeAcc(acc);
 }
 
@@ -200,7 +202,7 @@ export function build5kmEnvironment({ scene, collision }) {
   const districtCenters = WORLD_CONFIG.districts.map((d) => ({
     E: d.anchorKm[0] * 1000,
     N: d.anchorKm[1] * 1000,
-    r: d.id === 'D04' ? 390 : d.id === 'D06' ? 360 : d.id === 'D09' ? 350 : d.id === 'D03' ? 260 : 210,
+    r: d.id.startsWith('D04_') ? 390 : d.id.startsWith('D06_') ? 360 : d.id.startsWith('D09_') ? 350 : d.id.startsWith('D03_') ? 260 : 210,
   }));
 
   function isClearForNature(E, N, allowNearRoad = false) {

@@ -1,6 +1,6 @@
 # Aurelia | Mediterranean coastal world
 
-Explore a 1 km × 1 km Three.js world with 11 camera presets, a moving tram, 18 named residents, seven additional pedestrians, four road traffic vehicles and four boats. Play mode offers 13 land vehicles and three boats.
+The default game is a 5 km × 5 km island with 12 districts, 18 named characters, 13 land vehicles, three boats and 11 linked objectives. A separate 1 km viewer is still available.
 
 ## Run locally
 
@@ -11,7 +11,20 @@ npm ci
 npm start
 ```
 
-Open [the local viewer](http://127.0.0.1:5173). Drag to orbit, scroll to zoom, use WASD to fly and Q/E to change altitude. Hold Shift to move faster. Click an asset to inspect it. Click either map to travel, or choose a resident to follow.
+Open [Aurelia](http://127.0.0.1:5173) and choose New Game or Continue. Use WASD to walk, Shift to run, Alt for careful steps, Q to strafe and Space to jump. Use the brackets to switch heroes. Talk to Matteo with E and follow the compass to the Harbor Expedition 4×4.
+
+Press F at the door to board. Press F while moving to brake and exit once stopped. Use L for low range, 4 for four-wheel drive, K for differential lock, T for the winch, N for lights and R for recovery. Recovery preserves damage. Repairs and fuel are available in the garage with G. M opens the map and Escape pauses.
+
+### 5 km verification
+
+- `npm test` runs the automated suite including 5 km terrain, collisions, handling, missions and traffic.
+- `npm run test:5km` runs the default game in Chromium. It uses checkpoint placement between objectives and a staged collision and rollover. Set `CAPTURE_DIR` to keep an independent set of screenshots.
+- `npm run test:voyage` measures a continuous 5,000 m coastal out-and-back under keyboard input. Allow about five minutes.
+- `STAGE=Local STRICT=1 npm run bench:5km` checks two overviews, 24 district views and four moving routes. Reports include mean, p95, longest frame and frames over the 30 FPS budget.
+
+## Legacy 1 km viewer
+
+The remaining controls and island notes apply to [the 1 km viewer](http://127.0.0.1:5173/?world=1km). Drag to orbit, scroll to zoom, use WASD to fly and Q/E to change altitude. Hold Shift to move faster. Click an asset to inspect it. Click either map to travel, or choose a resident to follow.
 
 ## Island lighting, Harbor Hill and vegetation
 

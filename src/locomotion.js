@@ -89,7 +89,8 @@ export function createLocomotion(model, id, options = {}) {
       z: 0,
       lift: 0,
       toe: 0,
-      planted: true,
+      planted: false,
+      lateralStep: 0,
     };
   });
   const len = (legs[0].height + legs[1].height) / 2;
@@ -196,7 +197,10 @@ export function createLocomotion(model, id, options = {}) {
     compress = damp(compress, 0, 12, dt);
 
     // Velocity-matched stride length: stance foot travels backward at exact -speed -> zero foot sliding!
-    const walkStride = len * (elderly ? 1.54 : 1.84 * trait.strideScale);
+    // Shorten careful steps and uphill strides. Maintain cadence as the
+    // character accelerates rather than stretching the knees at low speed.
+    const walkStride = len * (elderly ? 1.54 : 1.84 * trait.strideScale)
+      * M.lerp(.76,1,M.smoothstep(speed,.4,1.62)) * (1-.12*stairBlend);
     const runStride = len * (3.92 + 0.35 * sprint);
     const stride = M.lerp(walkStride, runStride, run);
     // Double-support contact during walking (0.525 > 0.5 ensures continuous ground support & zero hover),
@@ -210,11 +214,12 @@ export function createLocomotion(model, id, options = {}) {
 
     // Subtle double-frequency COM bobbing: lowest at weight acceptance, highest at mid-stance.
     const walkBob = len * 0.016 * move * (1 - run) * (0.5 - 0.5 * cos(2 * beat + 0.35));
-    let dip = len * (0.008 + compress + walkBob + run * 0.048 * (1 + cos(2 * beat - 1.3)));
+    let dip = walkBob + len * (0.008 + compress + run * 0.048 * (1 + cos(2 * beat - 1.3)));
 
     for (const leg of legs) {
       const t = (phase + (leg.sign < 0 ? 0 : 0.5)) % 1;
       const inSwing = t > contact;
+      const planted = leg.planted, lastZ=leg.z, lastX=leg.lateralStep;
       leg.planted = !inSwing && grounded && air < 0.2;
       const u = M.clamp((t - contact) / (1 - contact), 0, 1);
       const arc = sin(PI * u);
@@ -243,14 +248,28 @@ export function createLocomotion(model, id, options = {}) {
       const stanceRoll = !inSwing && move > 0.1 ? M.smoothstep(t, contact * 0.72, contact) * 0.065 * move * (1 - run) : 0;
       leg.toe = (swingToe - stanceRoll) * move + air * 0.29;
 
-      const h = surface && grounded ? surface(leg.lateral, leg.z) : 0;
+      // Carry each planted sole in the prior world frame through changes of
+      // heading and speed. Release it progressively before the next swing.
+      leg.lateralStep = -sideStep * move * z * .64;
+      if (state.heading!==undefined && planted && leg.planted && leg.heading!==undefined && dt>0) {
+        const a=state.heading, da=a-leg.heading;
+        const dx=state.travelX || 0, dz=state.travelZ || 0;
+        const localX=leg.lateral+lastX;
+        const lockedZ=lastZ*cos(da)+localX*sin(da)-dx*sin(a)-dz*cos(a);
+        const lockedX=localX*cos(da)-lastZ*sin(da)-dx*cos(a)+dz*sin(a)-leg.lateral;
+        const lock=move*(1-M.smoothstep(t/contact,.72,1))*(1-air);
+        leg.z+=M.clamp(lockedZ-leg.z,-.085,.085)*lock;
+        leg.lateralStep+=M.clamp(lockedX-leg.lateralStep,-.065,.065)*lock;
+      }
+      leg.heading=state.heading;
+      const h = surface && grounded ? surface(leg.lateral+leg.lateralStep, leg.z) : 0;
       leg.ground = damp(leg.ground, M.clamp(h, -0.19, 0.22), 29, dt);
       leg.lift += leg.ground + arc * arc * pivot * 0.057;
       leg.z += leg.sign * M.clamp(turn * 0.012, -0.093, 0.093) * pivot * (contact / 2 - t + recovery);
 
       // Clamp reach so knee never hyperextends or snaps straight
       const reach = leg.upper + leg.lower - 0.004;
-      dip = Math.max(dip, leg.height - leg.lift - Math.sqrt(Math.max(0, reach * reach - leg.z * leg.z)));
+      dip = Math.max(dip, leg.height - leg.lift - Math.sqrt(Math.max(0, reach * reach - leg.z * leg.z - leg.lateralStep**2)));
     }
 
     // Natural pelvis weight-shift (lateral sway over stance leg + axial counter-rotation + oblique tilt)
@@ -290,12 +309,12 @@ export function createLocomotion(model, id, options = {}) {
     for (const leg of legs) {
       const { hip, knee, ankle, upper: a, lower: b, sign, shoulder, elbow, free } = leg;
       const down = leg.height - dip - leg.lift;
-      const d = M.clamp(hypot(down, leg.z), Math.abs(a - b) + 0.001, a + b);
+      const d = M.clamp(hypot(down, leg.z, leg.lateralStep), Math.abs(a - b) + 0.001, a + b);
       const thigh = -atan2(leg.z, down) - angle((a * a + d * d - b * b) / (2 * a * d));
       const shin = thigh + angle((d * d - a * a - b * b) / (2 * a * b));
 
       // Counteract pelvis oblique tilt at the hip/ankle so legs stay vertical and feet stay flat
-      hip.rotation.z = -hipOblique * 0.75 - sideStep * 0.29 * move * sign * swing;
+      hip.rotation.z = -hipOblique * 0.75 + atan2(leg.lateralStep,Math.max(.1,down));
       ankle.rotation.z = -hip.rotation.z;
       hip.rotation.x = thigh - leg.thighBind;
       knee.rotation.x = shin - leg.shinBind - hip.rotation.x;
@@ -385,7 +404,7 @@ export function createLocomotion(model, id, options = {}) {
     stateName = 'idle';
     pose.stateName = stateName;
     pelvis.rotation.set(0, 0, 0);
-    for (const leg of legs) leg.ground = 0;
+    for (const leg of legs) { leg.ground = 0; leg.heading=undefined; leg.planted=false; }
     pose(0, 0);
   };
   return pose;

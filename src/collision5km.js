@@ -339,12 +339,72 @@ export function create5kmCollisionWorld({ getTrafficVehicles = () => [] } = {}) 
     if (roadY !== null) return sample5kmRoadSurface(E, N);
     const s = sampleTerrain5km(x, z);
     if (s.biome === 'sea' || s.y < 0.05) return 'water';
-    if (s.biome === 'beach' || s.biome === 'salt_flats') return 'sand';
+    if (s.biome === 'beach' || s.biome === 'salt_flats' || s.biome === 'solar_basin' || s.biome === 'wind_mesa') return 'sand';
     if (s.biome === 'quarry') return s.y < 23 ? 'mud' : 'gravel';
     if (s.biome === 'downtown' || s.biome === 'old_town' || s.biome === 'harbor' || s.biome === 'oasis') return 'paving';
     if (s.biome === 'mountain' || s.biome === 'canyon') return 'rock';
-    if (s.biome === 'olive_valley' || s.biome === 'wind_mesa') return 'grass';
+    if (s.biome === 'olive_valleys' || s.biome === 'coastal_hills') return 'grass';
     return 'gravel';
+  }
+
+  // Separating-axis test for a rotating chassis or hull. Resolve against
+  // the short and long axes of both vehicles, including their corners.
+  function resolveHull(x, y, z, yaw, w, l, ignore) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), reach = w + l;
+    let nx = 0, nz = 0, kind = null, overlap, ax, az, dx, dz, bc, bs, bw, bl;
+    function axis(u, v) {
+      const d = dx*u + dz*v;
+      const depth = w*Math.abs(c*u-s*v) + l*Math.abs(s*u+c*v)
+        + bw*Math.abs(bc*u-bs*v) + bl*Math.abs(bs*u+bc*v) - Math.abs(d);
+      if (depth <= 0) return false;
+      if (depth < overlap) {
+        overlap = depth;
+        ax = d < 0 ? -u : u;
+        az = d < 0 ? -v : v;
+      }
+      return true;
+    }
+    function box(cx, cz, width, length, angle, tag) {
+      dx = x-cx; dz = z-cz;
+      if (Math.max(Math.abs(dx),Math.abs(dz)) > reach+width+length) return;
+      bc = Math.cos(angle); bs = Math.sin(angle); bw = width; bl = length;
+      overlap = Infinity;
+      if (!axis(c,-s) || !axis(s,c) || !axis(bc,-bs) || !axis(bs,bc)) return;
+      nx=ax; nz=az; kind=tag;
+      x+=nx*overlap; z+=nz*overlap;
+    }
+    querySerial++;
+    const xmax=Math.floor((x+reach)/CELL), zmax=Math.floor((z+reach)/CELL);
+    for (let i=Math.floor((x-reach)/CELL); i<=xmax; i++) {
+      for (let j=Math.floor((z-reach)/CELL); j<=zmax; j++) {
+        const list=staticGrid.get(cellKey(i,j));
+        if (!list) continue;
+        for (const b of list) {
+          if (b.seen===querySerial || y+1.85<b.minY || y+.35>b.maxY) continue;
+          b.seen=querySerial;
+          if (!b.isCylinder) {
+            box((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2,(b.maxX-b.minX)/2,(b.maxZ-b.minZ)/2,0,b.kind);
+            continue;
+          }
+          const u=(b.cx-x)*c-(b.cz-z)*s, v=(b.cx-x)*s+(b.cz-z)*c;
+          const a=THREE.MathUtils.clamp(u,-w,w)-u, f=THREE.MathUtils.clamp(v,-l,l)-v;
+          const d=Math.hypot(a,f);
+          if (d>=b.radius) continue;
+          if (!d) { box(b.cx,b.cz,b.radius,b.radius,yaw,b.kind); continue; }
+          nx=(a*c+f*s)/d; nz=(f*c-a*s)/d; kind=b.kind;
+          x+=nx*(b.radius-d); z+=nz*(b.radius-d);
+        }
+      }
+    }
+    for (const a of actors) {
+      if (!a.root || a.root===ignore || (a.kind==='npc' && !a.root.visible)) continue;
+      const p=a.root.position;
+      if (Math.abs(p.y-y)<a.height) box(p.x,p.z,a.halfW,a.halfL,a.root.rotation.y,a.kind);
+    }
+    for (const a of getTrafficVehicles()) {
+      if (Math.abs(a.y-y)<2.6) box(a.x,a.z,a.halfW,a.halfL,a.yaw+Math.PI/2,'traffic');
+    }
+    return {x,z,nx,nz,kind,hit:kind!==null};
   }
 
   /**
@@ -541,27 +601,30 @@ export function create5kmCollisionWorld({ getTrafficVehicles = () => [] } = {}) 
   }
 
   /** Find nearest valid dry spawn position around (x, z) (used for safe disembark & car summon). */
-  function findSafeLandNear(x, z, maxRadius = 28, ignore = null) {
+  function findSafeLandNear(x, z, maxRadius = 28, ignore = null, accepts = null) {
     const direct = safe(x, z, 200, ignore, 0.9);
-    if (direct) return direct;
+    if (direct && (!accepts || accepts(direct))) return direct;
     for (let rad = 3; rad <= maxRadius; rad += 3) {
       for (let a = 0; a < 12; a++) {
         const ang = (a / 12) * Math.PI * 2;
         const hit = safe(x + Math.cos(ang) * rad, z + Math.sin(ang) * rad, 200, ignore, 0.9);
-        if (hit) return hit;
+        if (hit && (!accepts || accepts(hit))) return hit;
       }
     }
     return null;
   }
 
   /** Find nearest valid open-water spawn position around (x, z) for boats (depth >= 0.75 m). */
-  function findSafeWaterNear(x, z, maxRadius = 80) {
+  function findSafeWaterNear(x, z, maxRadius = 80, accepts = null) {
     const lim = HALF_5KM - 30;
     const check = (wx, wz) => {
       if (Math.abs(wx) > lim || Math.abs(wz) > lim) return null;
       const raw = getRawTerrainHeight5km(wx, wz);
       const surf = ground(wx, wz, 20, 4);
-      if (raw <= -0.75 && surf < 0.3) return { x: wx, y: 0, z: wz };
+      if (raw <= -0.75 && surf < 0.3) {
+        const spot = { x: wx, y: 0, z: wz };
+        if (!accepts || accepts(spot)) return spot;
+      }
       return null;
     };
     const direct = check(x, z);
@@ -588,6 +651,7 @@ export function create5kmCollisionWorld({ getTrafficVehicles = () => [] } = {}) 
     wet,
     surface,
     resolveCircle,
+    resolveHull,
     cameraClearance,
     safe,
     findSafeLandNear,

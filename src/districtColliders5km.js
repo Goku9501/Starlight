@@ -53,16 +53,30 @@ export function registerAll12DistrictColliders(collision) {
       true,
     );
   }
-  if (Array.isArray(D01.piers)) {
-    for (const pier of D01.piers) {
-      const len = pier.length || 60;
-      const w = pier.width || 10;
-      const E = pier.E ?? pier.baseE;
-      const N = (pier.N ?? pier.baseN) - len * 0.5;
-      if (Number.isFinite(E) && Number.isFinite(N)) {
-        const wp = map5kmToWorld(E, N);
-        collision.addStaticBox(wp.x - w * 0.5, -2, wp.z - len * 0.5, wp.x + w * 0.5, D01.pierDeckY ?? 2.15, wp.z + len * 0.5, 'deck', true);
-      }
+  // Mirror the rendered capstones, timber arms and raised pavilion. Piers
+  // use northings for both ends and have no generic 'N' or 'length'.
+  function deck(E, N, w, d, y) {
+    const p = map5kmToWorld(E,N);
+    collision.addStaticBox(p.x-w/2,-6,p.z-d/2,p.x+w/2,y,p.z+d/2,'deck',true);
+  }
+  for (const p of D01.piers) {
+    const stone=p.material==='stone';
+    const y=stone?D01.quayDeckY:D01.pierDeckY;
+    deck(p.E,(p.startN+p.endN)/2,p.width+(stone?.5:0),p.startN-p.endN,y+(stone?.3:0));
+    for(const f of p.fingers) deck(p.E+f.side*(p.width+f.len)/2,f.N,f.len,f.width,y-.025);
+    if (p.pavilion) {
+      deck(p.E,p.endN+14,13,13,y+.7);
+      const pos=map5kmToWorld(p.E,p.endN+14);
+      for(const dx of [-5.2,5.2]) for(const dz of [-5.2,5.2])
+        collision.addStaticCylinder(pos.x+dx,y+.6,pos.z+dz,.5,5.6,'column');
+    }
+  }
+  for(const t of D01.landmarks) footprints.push({E:t.E,N:t.N,w:t.width,d:t.depth,h:t.height});
+  for(let E=2005;E<=2625;E+=26) {
+    for(const N of [933,999]){
+      const p=map5kmToWorld(E,N);
+      collision.addStaticCylinder(p.x,D01.quayDeckY,p.z,.18,5,'lamp');
+      if(N===933)collision.addStaticCylinder(p.x+6,D01.quayDeckY,p.z+3.2,.35,.85,'bollard');
     }
   }
 
