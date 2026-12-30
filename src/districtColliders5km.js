@@ -15,7 +15,7 @@ import D11 from '../world/districts/D11_solar_basin.json' with { type: 'json' };
 import D12 from '../world/districts/D12_observatory_peak.json' with { type: 'json' };
 import { map5kmToWorld } from './worldData.js';
 
-const ALL_DISTRICTS = [D01, D02, D03, D04, D05, D06, D07, D08, D09, D10, D11, D12];
+export const ALL_DISTRICTS = [D01, D02, D03, D04, D05, D06, D07, D08, D09, D10, D11, D12];
 const STRUCT_KEYS = [
   'warehouses',
   'houses',

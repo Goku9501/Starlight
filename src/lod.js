@@ -71,6 +71,9 @@ function residentLevel(near, span, cell) {
   return { geometry, cloth, version: -1 };
 }
 const animatedFields = ['position', 'normal'];
+// Skeleton clones share immutable source geometry. Drape vertices and
+// seated draw ranges remain private to their fitted instance.
+const staticResidentLevels = new WeakMap();
 export function residentDetail(root, anchor = root) {
   const pieces = [];
   root.traverse((obj) => {
@@ -79,7 +82,13 @@ export function residentDetail(root, anchor = root) {
       span = obj.material.userData.drape;
     // Build from the fitted instance (including seated draw ranges), never
     // from the undeformed GLB or another copy of this resident.
-    pieces.push({ obj, near, mid: residentLevel(near, span, 0.022), far: residentLevel(near, span, 0.06) });
+    const share = !span && near.drawRange.start === 0 && near.drawRange.count === Infinity;
+    let levels = share && staticResidentLevels.get(near);
+    if (!levels) {
+      levels = { mid: residentLevel(near, span, .022), far: residentLevel(near, span, .06) };
+      if (share) staticResidentLevels.set(near, levels);
+    }
+    pieces.push({ obj, near, ...levels });
   });
   const pedestrian = anchor === root;
   let lod = 0;
@@ -120,22 +129,28 @@ export function residentDetail(root, anchor = root) {
 }
 
 const colors = new WeakMap();
+let colorSampler;
 function textureColor(texture) {
   if (!texture) return new T.Color(1, 1, 1);
-  if (!colors.has(texture)) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(texture.image, 0, 0, 1, 1);
+  const image = texture.image;
+  if (!colors.has(image)) {
+    if (!colorSampler) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      colorSampler = canvas.getContext('2d', { willReadFrequently: true });
+    }
+    const ctx = colorSampler;
+    ctx.clearRect(0,0,1,1);
+    ctx.drawImage(image, 0, 0, 1, 1);
     colors.set(
-      texture,
+      image,
       new T.Color()
         .fromArray(ctx.getImageData(0, 0, 1, 1).data)
         .multiplyScalar(1 / 255)
         .convertSRGBToLinear(),
     );
   }
-  return colors.get(texture);
+  return colors.get(image);
 }
 const farMaterial = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 });
 function proxy(meshes, cell) {
@@ -449,20 +464,21 @@ export function vehicleDetail(root, sourceScene, options = {}) {
   };
 }
 
-export function batch(file, gltf, placements, parent, manifest, inspectable, physics, nature, lighting) {
+export function batch(file, gltf, placements, parent, manifest, inspectable, physics, nature, lighting, options = {}) {
   const name = file.split('/').pop().slice(0, -4),
     id = name.split('_')[0];
   const size = Math.max(...(manifest?.dimensions_m || [10]));
   const small = /^(P|F)/.test(id),
     tree = /^(TR|K06)/.test(id);
   const building = /^(H|B(?!03)|K0[1-5])/.test(id);
-  const nearLimit = small ? 68 : tree ? 48 : building ? Math.max(58, size * 6) : Math.max(135, size * 15);
-  const farLimit = small ? 195 : tree ? 650 : 1450;
+  const shrub = options.compactFoliage && id.startsWith("F");
+  const nearLimit = shrub ? 22 : small ? 68 : tree ? 48 : building ? Math.max(58, size * 6) : Math.max(135, size * 15);
+  const farLimit = shrub ? 125 : small ? 195 : tree ? 650 : 1450;
   const meshes = [];
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse((obj) => {
     if (!obj.isMesh) return;
-    const geometry = installedGeometry(id, obj.geometry);
+    const geometry = options.wholeStation && (id==='B03'||id==='T06') ? obj.geometry : installedGeometry(id, obj.geometry);
     if (!geometry) return;
     meshes.push({ geometry, material: obj.material, localMat: obj.matrixWorld.clone() });
   });

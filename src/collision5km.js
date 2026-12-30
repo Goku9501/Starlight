@@ -283,9 +283,8 @@ export function create5kmCollisionWorld({ getTrafficVehicles = () => [] } = {}) 
       for (let i = 0; i < list.length; i++) {
         const d = list[i];
         if (x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ) {
-          if (d.maxY <= refY + stepMax && d.maxY > bestY) {
-            bestY = d.maxY;
-          }
+          const floor = d.sampleY ? d.sampleY(x,z) : d.maxY;
+          if (floor <= refY + stepMax && floor > bestY) bestY = floor;
         }
       }
     }
@@ -338,7 +337,7 @@ export function create5kmCollisionWorld({ getTrafficVehicles = () => [] } = {}) 
     const roadY = sample5kmRoadDeckHeight(E, N);
     if (roadY !== null) return sample5kmRoadSurface(E, N);
     const s = sampleTerrain5km(x, z);
-    if (s.biome === 'sea' || s.y < 0.05) return 'water';
+    if (s.biome === 'sea' || s.y < 0.05) return ground(x,z) > .35 ? 'paving' : 'water';
     if (s.biome === 'beach' || s.biome === 'salt_flats' || s.biome === 'solar_basin' || s.biome === 'wind_mesa') return 'sand';
     if (s.biome === 'quarry') return s.y < 23 ? 'mud' : 'gravel';
     if (s.biome === 'downtown' || s.biome === 'old_town' || s.biome === 'harbor' || s.biome === 'oasis') return 'paving';

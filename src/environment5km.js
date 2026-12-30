@@ -421,6 +421,7 @@ export function build5kmEnvironment({ scene, collision }) {
   return {
     group,
     towers,
+    forest: {pines:pineData,broadleafs:broadleafData,pineMesh,broadleafMesh},
     update,
     stats: () => ({
       pines: pineData.length,

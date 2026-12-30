@@ -17,13 +17,47 @@ export function adaptiveResolution() {
   let scale = 1,
     slow = 0,
     fast = 0;
+  let misses = 0, cooldown = 0, lateWindow = 0, hold = 0;
   return {
     get scale() {
       return scale;
     },
     reset() {
       scale = 1;
-      slow = fast = 0;
+      slow = fast = misses = cooldown = lateWindow = hold = 0;
+    },
+    // Respond to a cluster of missed refreshes before the one-second
+    // meter sample. Isolated GC or input stalls should not cause a resize.
+    frame(ms, recording = false) {
+      // Periodic readbacks can miss a refresh every couple of seconds
+      // while still averaging 59 FPS. Leave headroom until capture settles.
+      if (recording) {
+        hold = Math.max(0, hold - ms);
+        lateWindow = Math.max(0, lateWindow - ms);
+        if (ms >= 29) {
+          if (lateWindow > 0) {
+            hold = 20000;
+            fast = 0;
+            if (scale > .8 && cooldown <= 0) {
+              scale = .8;
+              cooldown = 650;
+              misses = slow = 0;
+              return true;
+            }
+          }
+          lateWindow = 4000;
+        }
+      }
+      if (cooldown > 0) {
+        cooldown -= ms;
+        return false;
+      }
+      misses = ms > 21 ? misses + 1 : Math.max(0, misses - .5);
+      if (misses < 4 || scale <= .6) return false;
+      scale = Math.max(.6, scale - .1);
+      cooldown = 650;
+      slow = fast = misses = 0;
+      return true;
     },
     sample(fps) {
       slow = fps < 54 ? slow + 1 : 0;
@@ -32,7 +66,7 @@ export function adaptiveResolution() {
       if (slow >= 2 || fps < 30) {
         scale = Math.max(0.6, scale - 0.1);
         slow = 0;
-      } else if (fast >= 6) {
+      } else if (fast >= 6 && (!hold || scale < .8)) {
         scale = Math.min(1, scale + 0.05);
         fast = 0;
       }

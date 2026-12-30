@@ -242,6 +242,14 @@ export function driverRig(model, id, root, pose) {
     model.quaternion.identity();
     if (transfer) {
       start.copy(transfer.start).addScaledVector(up, base.y);
+      // Bring the hips to the door before lifting the leading knee.
+      // Reversing t gives the same step away from the sill on exit.
+      if (!cabin.spec.boat && v.spec) {
+        const approach = smoothstep(t, .015, .345);
+        const gap = Math.max(0, Math.abs(start.x) - v.spec.halfW - .38);
+        start.x -= side * gap * approach;
+        start.z = lerp(start.z, clamp(start.z, seat.z - .35, seat.z + .35), approach);
+      }
       model.position.lerpVectors(start, seat, slip);
       const lift = seat.y - start.y;
       model.position.y =

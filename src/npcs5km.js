@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { map5kmToWorld } from './worldData.js';
 import { CHARACTER_ROSTER, loadGLB5km } from './assets5km.js';
+import { ALL_DISTRICTS } from './districtColliders5km.js';
+import { residentDetail } from './lod.js';
 import { createLocomotion } from './locomotion.js';
 
 const NEAR_LOD_DIST = 48;
@@ -68,10 +70,37 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
   const npcs = [];
   const tmpDir = new THREE.Vector3();
 
-  // Create 18 named Aurelia resident agents across all 12 districts (each using their unique C01-C18 GLB!)
-  CHARACTER_ROSTER.forEach((spec, idx) => {
+  // Local roles borrow a rig, never the identity or quest state of a resident.
+  const roster=CHARACTER_ROSTER.slice();
+  function local(model,name,district,path,station=null) {
+    roster.push({...CHARACTER_ROSTER[model-1],id:'local_'+roster.length,name,district,
+      modelId:CHARACTER_ROSTER[model-1].id,homeEN:path[0],path,station});
+  }
+  for (const [i,d] of ALL_DISTRICTS.entries()) {
+    const district='D'+String(i+1).padStart(2,'0');
+    for(const [j,n] of d.npcs.slice(0,5).entries()) {
+      let path=n.path;
+      if(n.mode==='orbit') {
+        const [E,N]=i===2?[2800,1700]:[2700,2500];
+        path=Array.from({length:12},(_,k)=>{
+          const a=n.startDeg*Math.PI/180+k*n.dir*Math.PI/6;
+          return [E+Math.cos(a)*n.radius,N+Math.sin(a)*n.radius];
+        });
+      }
+      if(!path?.length || !path.every(p=>p.every(Number.isFinite))) continue;
+      local([8,11,14,15,2,16,4,10][(j+i*3)%8],n.role||'Resident',district,path);
+    }
+  }
+  for(const [id,E,N] of [[11,2296,927],[17,2302,927],[2,2316,927],[6,2299,911],[14,2322,898]])
+    local(id,'Market trader','D01',[[E,N+(N>920?1.55:-1.55)]],N>920?0:Math.PI);
+  local(16,'Shopper','D01',[[2294,924],[2302,924],[2317,924],[2325,924]]);
+  local(4,'Visitor','D01',[[2305,914],[2297,914],[2289,914]]);
+  local(8,'Longshoreman','D01',[[2420,910],[2440,910],[2440,898],[2420,898]]);
+  roster.forEach((spec, idx) => {
     const homeW = map5kmToWorld(spec.homeEN[0], spec.homeEN[1]);
-    const spawn = collision.safe(homeW.x, homeW.z, 260, null, 0.5) || {
+    const site = collision.safe(homeW.x, homeW.z, 260, null, 0.5);
+    if(spec.modelId && !site) return;
+    const spawn = site || {
       x: homeW.x,
       y: Math.max(0.5, collision.ground(homeW.x, homeW.z, 260, 4)),
       z: homeW.z,
@@ -83,11 +112,17 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
     root.visible = false;
     group.add(root);
 
-    const waypoints = buildPatrolWaypoints(spec.homeEN[0], spec.homeEN[1], idx + 1, collision);
+    const waypoints = spec.path ? spec.path.map(([E,N])=>{
+      const {x,z}=map5kmToWorld(E,N);
+      return collision.safe(x,z,260,null,.45);
+    }).filter(Boolean) : buildPatrolWaypoints(spec.homeEN[0], spec.homeEN[1], idx + 1, collision);
     const baseSpeed = (PERSONALITY_SPEED[spec.personality] || 1.45) * (0.92 + ((idx * 7) % 5) * 0.04);
 
     const agent = {
       id: spec.id,
+      modelId: spec.modelId || spec.id,
+      ambient: !!spec.modelId,
+      station: spec.station,
       name: spec.name,
       district: spec.district,
       personality: spec.personality,
@@ -101,14 +136,14 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       waypoints,
       home: spawn, farTime:0, blocked:0,
       wpIndex: (idx * 2) % waypoints.length,
-      yaw: (idx * 1.1) % (Math.PI * 2),
+      yaw: spec.station ?? (idx * 1.1) % (Math.PI * 2),
       speed: 0,
       baseSpeed,
       pauseTimer: (idx % 3) * 1.8,
       greetTimer: 0,
       chatPartner: null,
       chatTimer: 0,
-      medAccum: 0,
+      medAccum: (idx % 4) * .012,
       lod: 'far',
       action: 'walking',
       untrack: null,
@@ -129,10 +164,11 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       enableShadows(clone);
       npc.root.add(clone);
       npc.model = clone;
-      npc.pose = createLocomotion(clone, npc.id, {
+      npc.pose = createLocomotion(clone, npc.modelId, {
         personality: npc.personality,
         initialPhase: (npcs.indexOf(npc) * 0.173) % 1,
       });
+      npc.detail=residentDetail(npc.root);
       npc.loaded = true;
       npc.untrack = collision.track(npc.root, 0.34, 0.34, 1.8, 'npc');
     });
@@ -143,7 +179,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
     let best = null;
     let bestD = maxDist;
     for (const npc of npcs) {
-      if (!npc.root.visible || !npc.loaded || (y !== null && Math.abs(npc.root.position.y-y)>2)) continue;
+      if (npc.ambient || !npc.root.visible || !npc.loaded || (y !== null && Math.abs(npc.root.position.y-y)>2)) continue;
       const d = Math.hypot(npc.root.position.x - x, npc.root.position.z - z);
       if (d < bestD) {
         bestD = d;
@@ -164,9 +200,11 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
     return npc;
   }
 
-  function update(dt, focusPos, playerPos = null, activeVehiclePos = null, contact = null) {
+  const view={position:null};
+  function update(dt, focusPos, playerPos = null, activeVehiclePos = null, contact = null, camera = null) {
     if (dt <= 0) return;
     const trafficList = getTrafficVehicles();
+    view.position=camera?.position || focusPos;
 
     for (let i = 0; i < npcs.length; i++) {
       const npc = npcs[i];
@@ -183,7 +221,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
           npc.pauseTimer=Math.max(0,npc.pauseTimer-step);
           npc.greetTimer=Math.max(0,npc.greetTimer-step);
           if (npc.chatPartner) { npc.chatPartner.chatPartner=null; npc.chatPartner=null; }
-          if (!npc.pauseTimer && npc.id!==contact) {
+          if (!npc.pauseTimer && npc.id!==contact && npc.station==null) {
             const goal=npc.waypoints[npc.wpIndex];
             const d=Math.hypot(goal.x-pos.x,goal.z-pos.z);
             const t=Math.min(1,npc.baseSpeed*step/Math.max(.01,d));
@@ -203,7 +241,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
         continue;
       }
 
-      npc.root.visible = true;
+      npc.detail(view);
       npc.lod = distCam <= NEAR_LOD_DIST ? 'near' : 'medium';
 
       // Medium LOD throttles skeletal updates to ~18 Hz to keep 60 FPS effortless
@@ -235,8 +273,11 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       }
       for (let t = 0; t < trafficList.length; t++) {
         const tv = trafficList[t];
-        const dx = pos.x - tv.x;
-        const dz = pos.z - tv.z;
+        if(Math.abs(pos.y-tv.y)>2.4) continue;
+        const vx=Math.cos(tv.yaw)*tv.speed, vz=-Math.sin(tv.yaw)*tv.speed;
+        const time=THREE.MathUtils.clamp(((pos.x-tv.x)*vx+(pos.z-tv.z)*vz)/Math.max(.1,tv.speed**2),0,.85);
+        const dx = pos.x - tv.x-vx*time;
+        const dz = pos.z - tv.z-vz*time;
         const d2 = dx * dx + dz * dz;
         if (d2 < 81) {
           const d = Math.sqrt(d2) || 1;
@@ -256,7 +297,7 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       } else if (npc.pauseTimer <= 0 && npc.greetTimer <= 0 && !yieldForVehicle && npc.lod === 'near') {
         for (let j = i + 1; j < npcs.length; j++) {
           const other = npcs[j];
-          if (!other.loaded || other.chatPartner || other.greetTimer > 0) continue;
+          if (!other.loaded || !other.root.visible || other.chatPartner || other.greetTimer > 0 || other.station!=null || npc.station!=null) continue;
           const d = pos.distanceTo(other.root.position);
           if (d > 1.2 && d < 3.0) {
             npc.chatPartner = other;
@@ -313,6 +354,17 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
         if (Math.hypot(avoidX, avoidZ) > 0.25) {
           targetYaw = Math.atan2(avoidX, avoidZ);
           targetSpeed = Math.min(1.8, npc.baseSpeed);
+        }
+      } else if (npc.station!=null) {
+        const dx=npc.home.x-pos.x, dz=npc.home.z-pos.z;
+        if(Math.hypot(dx,dz)>.28) {
+          npc.action='returning';
+          targetYaw=Math.atan2(dx,dz);
+          targetSpeed=1.15;
+        } else {
+          npc.action='selling';
+          targetYaw=npc.station;
+          talking=.32;
         }
       } else if (npc.pauseTimer > 0) {
         npc.pauseTimer -= stepDt;
@@ -376,14 +428,14 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       const c = Math.cos(npc.yaw);
       const s = Math.sin(npc.yaw);
       const footSurface =
-        npc.lod === 'near'
+        npc.lod === 'near' && distCam < 26
           ? (side, along) => collision.ground(pos.x + c * side + s * along, pos.z - s * side + c * along, pos.y + 0.3, 0.45) - pos.y
           : null;
 
       npc.pose(stepDt, actualSpeed, true, 0, turnRate, 0, footSurface, talking, {
         heading:npc.yaw, travelX:pos.x-prevX, travelZ:pos.z-prevZ,
         greet: greetVal,
-        work: npc.action === 'observing' && npc.personality === 'worker',
+        work: npc.action === 'selling' || npc.action === 'observing' && npc.personality === 'worker',
       });
     }
   }
@@ -402,7 +454,8 @@ export function create5kmNpcSystem({ scene, collision, getTrafficVehicles = () =
       }
     },
     stats: () => ({
-      totalNamed: npcs.length,
+      totalNamed: CHARACTER_ROSTER.length,
+      localRoles: npcs.length-CHARACTER_ROSTER.length,
       loaded: npcs.filter((n) => n.loaded).length,
       activeNear: npcs.filter((n) => n.lod === 'near' && n.loaded).length,
       activeMedium: npcs.filter((n) => n.lod === 'medium' && n.loaded).length,

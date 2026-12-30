@@ -54,6 +54,39 @@ function maxGradeForClass(cls) {
 }
 
 let cachedNetwork = null;
+const LIFT = 0.24, SHOULDER = 3, BED = 0.16;
+
+// Meet the two verges of each approach, including the through road on
+// T junctions. The same convex perimeter clips the paint and supports tires.
+function intersection(j) {
+  // A hairpin can have both arms on one side of its control point.
+  for (let i=0;i<8;i++) j.mouths.push({x:4*Math.cos(i*Math.PI/4), z:4*Math.sin(i*Math.PI/4)});
+  const sorted = j.mouths.sort((a,b) => a.x-b.x || a.z-b.z);
+  function chain(points) {
+    const out = [];
+    for (const c of points) {
+      while (out.length > 1) {
+        const b = out.at(-1), a = out.at(-2);
+        if ((b.x-a.x)*(c.z-a.z) > (b.z-a.z)*(c.x-a.x)+1e-6) break;
+        out.pop();
+      }
+      out.push(c);
+    }
+    return out.slice(0,-1);
+  }
+  j.outline = chain(sorted).concat(chain(sorted.slice().reverse()));
+  j.edges = j.outline.map((a,i) => {
+    const b = j.outline[(i+1)%j.outline.length];
+    const len = Math.hypot(b.x-a.x,b.z-a.z);
+    const x = (b.z-a.z)/len, z = (a.x-b.x)/len;
+    return { x, z, limit: x*a.x+z*a.z };
+  });
+}
+function junctionEdge(j, E, N) {
+  let d = -Infinity;
+  for (const e of j.edges) d = Math.max(d, e.x*(E-j.E)+e.z*(j.N-N)-e.limit);
+  return d;
+}
 
 /**
  * Compile the 5 km road network from world/roads.json, grade elevations within slope caps,
@@ -67,7 +100,7 @@ export function init5kmRoadNetwork() {
   const junctions = SPEC.junctions.map((j) => {
     const rawY = rawHeightAtEN(j.E, j.N);
     const y = Math.max(2.6, rawY);
-    return { ...j, y, incidentRoads: [] };
+    return { ...j, y, incidentRoads: [], mouths: [] };
   });
 
   function findJunction(E, N, tol = 2.0) {
@@ -137,6 +170,22 @@ export function init5kmRoadNetwork() {
         samples[bestIdx].junctionId = j.id;
         samples[bestIdx].bridge = false;
         j.incidentRoads.push(def.id);
+        for (const dir of [-1, 1]) {
+          for (let step=1; step<samples.length; step++) {
+            const k=bestIdx+dir*step;
+            const a=samples[def.closed ? (k+samples.length)%samples.length : k];
+            if (!a || a.bridge) break;
+            const d=Math.hypot(a.E-j.E,a.N-j.N);
+            if (step===1) {
+              const x=(a.E-j.E)/d, z=(j.N-a.N)/d;
+              for (const side of [-def.width/2, def.width/2])
+                j.mouths.push({x:x*9-z*side, z:z*9+x*side});
+            }
+            // Run grade limiting from a level landing on each arm.
+            a.pinY = a.y = j.y;
+            if (d>=12) break;
+          }
+        }
       }
     }
 
@@ -325,6 +374,13 @@ export function init5kmRoadNetwork() {
     }
   }
 
+  const junctionGrid = [];
+  for (const j of junctions) {
+    intersection(j);
+    for(let x=Math.floor((j.E-22)/GRID_CELL);x<=Math.floor((j.E+22)/GRID_CELL);x++)
+      for(let y=Math.floor((j.N-22)/GRID_CELL);y<=Math.floor((j.N+22)/GRID_CELL);y++)
+        (junctionGrid[y*GRID_N+x] ??= []).push(j);
+  }
   // Register O(1) terrain grader so sampleTerrain5km() cleanly beds every non-bridge road
   register5kmRoadGrader((E, N, rawY) => {
     const gx = Math.floor(E / GRID_CELL);
@@ -354,25 +410,40 @@ export function init5kmRoadNetwork() {
         bestW = w;
         bestD = d;
         // Sit graded ground cleanly beneath finished pavement so uphill LOD triangles never clip the road
-        bestTargetY = mix(s.az, s.bz, t) - 0.32;
+        bestTargetY = mix(s.az, s.bz, t) - BED;
         bestShoulder = smoothstep(s.halfW + 0.5, s.halfW + 6.5, d) * (1 - smoothstep(s.halfW + 6.5, s.outerR, d));
       }
     }
+    const nearby = junctionGrid[gy*GRID_N+gx];
+    if (nearby) for (const j of nearby) {
+      const d = junctionEdge(j,E,N);
+      if (d >= 10 || (bestD < 1 && d > SHOULDER)) continue;
+      const w = 1-smoothstep(SHOULDER,10,d);
+      bestTargetY = mix(bestTargetY, j.y-BED, w);
+      bestW = Math.max(bestW,w);
+    }
     if (bestW <= 0.001) return null;
+    // A graded approach can extend under a neighbouring bridge segment.
+    // Clip its fill to the local deck without raising the channel underneath.
+    if (bridgeGrid[gy*GRID_N+gx]) {
+      const deck = sample5kmBridgeDeckHeight(E, N);
+      if (deck !== null) bestTargetY = Math.min(bestTargetY, deck - LIFT - BED);
+    }
     return { weight: bestW, targetY: bestTargetY, shoulder: bestShoulder };
   });
 
-  cachedNetwork = { roads, junctions, roadChunks, bridgeGrid, roadGrid: grid };
+  cachedNetwork = { roads, junctions, roadChunks, bridgeGrid, junctionGrid, roadGrid: grid };
   return cachedNetwork;
 }
 
 /** O(1) road surface material lookup ('asphalt' | 'paving' | 'gravel') at 5 km map coordinates (E, N). */
 export function sample5kmRoadSurface(E, N) {
-  const { roadGrid, bridgeGrid } = init5kmRoadNetwork();
+  const { roadGrid, bridgeGrid, junctionGrid } = init5kmRoadNetwork();
   const gx = Math.floor(E / GRID_CELL);
   const gy = Math.floor(N / GRID_CELL);
   if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return 'gravel';
   const k = gy * GRID_N + gx;
+  if (junctionGrid[k]?.some(j => junctionEdge(j,E,N)<=0)) return 'asphalt';
   const bList = bridgeGrid[k];
   if (bList) {
     for (let i = 0; i < bList.length; i++) {
@@ -400,15 +471,16 @@ export function sample5kmBridgeDeckHeight(E, N) {
   if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return null;
   const list = bridgeGrid[gy * GRID_N + gx];
   if (!list) return null;
-  let bestY = null;
+  let bestY = null, closest = Infinity;
   for (let i = 0; i < list.length; i++) {
     const s = list[i];
     const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
     const px = s.ax + s.vx * t;
     const py = s.ay + s.vy * t;
-    if (Math.hypot(E - px, N - py) <= s.halfW) {
-      const y = s.az + (s.bz - s.az) * t + 0.34;
-      if (bestY === null || y > bestY) bestY = y;
+    const d = Math.hypot(E-px,N-py);
+    if (d <= s.halfW && d<closest) {
+      closest=d;
+      bestY = s.az + (s.bz - s.az) * t + LIFT;
     }
   }
   return bestY;
@@ -419,38 +491,34 @@ export function sample5kmBridgeDeckHeight(E, N) {
  * Matches build5kmRoadNetworkMeshes() rendered pavement elevation so tires & soles never sink into roads.
  */
 export function sample5kmRoadDeckHeight(E, N) {
-  const { roadGrid, bridgeGrid } = init5kmRoadNetwork();
+  const { roadGrid, bridgeGrid, junctionGrid } = init5kmRoadNetwork();
   const gx = Math.floor(E / GRID_CELL);
   const gy = Math.floor(N / GRID_CELL);
   if (gx < 0 || gx >= GRID_N || gy < 0 || gy >= GRID_N) return null;
   const k = gy * GRID_N + gx;
   let bestY = null;
+  if (junctionGrid[k]) for (const j of junctionGrid[k]) {
+    const d = junctionEdge(j,E,N);
+    if (d <= 0) return j.y + LIFT + .012;
+    if (d < SHOULDER) bestY = j.y + LIFT - d*(BED+LIFT)/SHOULDER;
+  }
 
-  const bList = bridgeGrid[k];
-  if (bList) {
-    for (let i = 0; i < bList.length; i++) {
-      const s = bList[i];
-      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
-      if (Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t)) <= s.halfW + 0.15) {
-        const y = s.az + (s.bz - s.az) * t + 0.34;
-        if (bestY === null || y > bestY) bestY = y;
-      }
+  // End caps overlap the neighbouring segment for a full half-width.
+  // Selecting the highest cap would create a staircase on every hill.
+  let closest = Infinity, pavement = null;
+  for (let pass=0;pass<2;pass++) {
+    const list = pass===0 ? bridgeGrid[k] : roadGrid[k];
+    if (!list) continue;
+    for (const s of list) {
+      const t = clamp(((E-s.ax)*s.vx+(N-s.ay)*s.vy)/s.len2,0,1);
+      const d = Math.hypot(E-s.ax-s.vx*t,N-s.ay-s.vy*t);
+      const offset = Math.max(0,d-s.halfW);
+      if (offset > (pass===0 ? .15 : SHOULDER) || d>=closest) continue;
+      closest=d;
+      pavement=mix(s.az,s.bz,t)+LIFT-offset*(LIFT+BED)/SHOULDER;
     }
   }
-  if (bestY !== null) return bestY;
-
-  const rList = roadGrid[k];
-  if (rList) {
-    for (let i = 0; i < rList.length; i++) {
-      const s = rList[i];
-      const t = clamp(((E - s.ax) * s.vx + (N - s.ay) * s.vy) / s.len2, 0, 1);
-      const d = Math.hypot(E - (s.ax + s.vx * t), N - (s.ay + s.vy * t));
-      if (d <= s.halfW + 0.35) {
-        const y = s.az + (s.bz - s.az) * t + 0.18;
-        if (bestY === null || y > bestY) bestY = y;
-      }
-    }
-  }
+  if (pavement!==null) bestY=bestY===null?pavement:Math.max(bestY,pavement);
   return bestY;
 }
 
@@ -564,9 +632,9 @@ function appendRibbon(acc, pts, halfWidth, yLift, vScale = 1 / 14) {
     const y = p.y + yLift;
 
     // 4-vertex cross section: left skirt, left deck, right deck, right skirt (zero floating edges!)
-    const skirtDrop = 1.15;
+    const skirtDrop = BED+LIFT;
     const hw = halfWidth;
-    const sw = halfWidth + 0.75;
+    const sw = halfWidth + SHOULDER;
     acc.pos.push(
       p.x - rx * sw, y - skirtDrop, p.z - rz * sw,
       p.x - rx * hw, y, p.z - rz * hw,
@@ -597,7 +665,7 @@ function appendRibbon(acc, pts, halfWidth, yLift, vScale = 1 / 14) {
 }
 
 /** Append a box primitive (for bridge parapets & piers) into a geometry accumulator. */
-function appendOrientedBox(acc, cx, cy, cz, dirX, dirZ, length, height, width) {
+function appendOrientedBox(acc, cx, cy, cz, dirX, dirZ, length, height, width, grade=0) {
   const rx = -dirZ;
   const rz = dirX;
   const hl = length * 0.5;
@@ -612,7 +680,7 @@ function appendOrientedBox(acc, cx, cy, cz, dirX, dirZ, length, height, width) {
     [hl, -hh, hw],
     [hl, hh, hw],
     [-hl, hh, hw],
-  ].map(([l, y, w]) => [cx + dirX * l + rx * w, cy + y, cz + dirZ * l + rz * w]);
+  ].map(([l, y, w]) => [cx + dirX * l + rx * w, cy + y + grade*l, cz + dirZ * l + rz * w]);
 
   const faces = [
     [[4, 5, 6, 7], [rx, 0, rz]],
@@ -624,6 +692,10 @@ function appendOrientedBox(acc, cx, cy, cz, dirX, dirZ, length, height, width) {
   ];
   for (const [f, nrm] of faces) {
     const base = acc.pos.length / 3;
+    if (grade && nrm[1]) {
+      const ny=nrm[1]/Math.hypot(1,grade);
+      nrm.splice(0,3,-dirX*grade*ny,ny,-dirZ*grade*ny);
+    }
     for (const ci of f) {
       acc.pos.push(corners[ci][0], corners[ci][1], corners[ci][2]);
       acc.norm.push(nrm[0], nrm[1], nrm[2]);
@@ -672,7 +744,7 @@ export function build5kmRoadNetworkMeshes() {
     if (road.closed) pts.push({ ...pts[0] });
 
     const bucket = buckets[road.surface] || buckets.asphalt;
-    const lift = road.class === 'highway' ? 0.26 : road.class === 'arterial' ? 0.24 : 0.22;
+    const lift = LIFT;
     appendRibbon(bucket, pts, road.width * 0.5, lift);
 
     // Build bridge parapets and grounded piers on every bridge span
@@ -697,11 +769,14 @@ export function build5kmRoadNetworkMeshes() {
       const mz = (a.z + b.z) * 0.5;
       const hw = road.width * 0.5 + 0.35;
 
+      // Follow the road grade so the concrete underslab cannot cut
+      // across the downhill end of the asphalt on rising spans.
+      const grade=(b.y-a.y)/len;
       // Left & right bridge stone guardrails
-      appendOrientedBox(buckets.bridges, mx - rx * hw, my + 0.55, mz - rz * hw, dirX, dirZ, len + 0.3, 1.1, 0.55);
-      appendOrientedBox(buckets.bridges, mx + rx * hw, my + 0.55, mz + rz * hw, dirX, dirZ, len + 0.3, 1.1, 0.55);
+      appendOrientedBox(buckets.bridges, mx - rx * hw, my + 0.55, mz - rz * hw, dirX, dirZ, len + 0.3, 1.1, 0.55, grade);
+      appendOrientedBox(buckets.bridges, mx + rx * hw, my + 0.55, mz + rz * hw, dirX, dirZ, len + 0.3, 1.1, 0.55, grade);
       // Deck slab underside
-      appendOrientedBox(buckets.bridges, mx, my - 0.55, mz, dirX, dirZ, len + 0.2, 0.9, road.width + 0.9);
+      appendOrientedBox(buckets.bridges, mx, my - 0.55, mz, dirX, dirZ, len + 0.2, 0.9, road.width + 0.9, grade);
 
       // Spaced concrete/stone bridge piers extending solidly below raw seabed/riverbed
       pierDist += len;
@@ -716,26 +791,23 @@ export function build5kmRoadNetworkMeshes() {
     }
   }
 
-  // Smooth round intersection discs at every shared junction node
-  const discSegs = 20;
   for (const j of junctions) {
-    const w = map5kmToWorld(j.E, j.N);
-    const r = Math.max(7.2, Math.min(10.5, j.radius * 0.42));
-    const y = j.y + 0.28;
-    const base = buckets.junctions.pos.length / 3;
-    buckets.junctions.pos.push(w.x, y, w.z);
-    buckets.junctions.norm.push(0, 1, 0);
-    buckets.junctions.uv.push(0.5, 0.5);
-    for (let k = 0; k <= discSegs; k++) {
-      const ang = (k / discSegs) * Math.PI * 2;
-      const vx = w.x + Math.cos(ang) * r;
-      const vz = w.z + Math.sin(ang) * r;
-      buckets.junctions.pos.push(vx, y, vz);
-      buckets.junctions.norm.push(0, 1, 0);
-      buckets.junctions.uv.push(0.5 + Math.cos(ang) * 0.5, 0.5 + Math.sin(ang) * 0.5);
-      if (k > 0) {
-        buckets.junctions.idx.push(base, base + k + 1, base + k);
-      }
+    const w = map5kmToWorld(j.E,j.N);
+    const y = j.y + LIFT + .012;
+    const acc = buckets.junctions;
+    const base = acc.pos.length/3;
+    acc.pos.push(w.x,y,w.z);
+    acc.norm.push(0,1,0);
+    acc.uv.push(.5,.5);
+    for (let i=0;i<j.outline.length;i++) {
+      const {x,z}=j.outline[i];
+      const e=j.edges[i], prev=j.edges[(i+j.edges.length-1)%j.edges.length];
+      const m=SHOULDER/(1+e.x*prev.x+e.z*prev.z);
+      acc.pos.push(w.x+x,y,w.z+z,w.x+x+(prev.x+e.x)*m,y-BED-LIFT-.012,w.z+z+(prev.z+e.z)*m);
+      acc.norm.push(0,1,0,0,1,0);
+      acc.uv.push(x,z,x,z);
+      const a=base+1+2*i, b=base+1+2*((i+1)%j.outline.length);
+      acc.idx.push(base,b,a, a,b,a+1, a+1,b,b+1);
     }
   }
 

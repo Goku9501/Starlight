@@ -1339,3 +1339,17 @@ body.photo #aurelia-game-ui {
     padding: 8px 10px;
   }
 }
+
+/* Keep the objective legible against the sun, including bearings behind us. */
+.ag-compass-marker {
+  border-radius: 9px;
+  padding: 1px 6px;
+  white-space: nowrap;
+  background: rgba(26,33,34,.77);
+}
+.ag-objective-whisper { text-shadow: 0 1px 4px #21180e, 0 1px 10px #21180e; }
+.ag-veh-hud, .ag-foot-hud, .ag-inclinometers { bottom: max(20px, env(safe-area-inset-bottom)); }
+@media (max-width: 990px) {
+  .ag-compass-wrap { top: 76px; width: min(380px,85vw); }
+  .ag-toast { bottom: 132px; }
+}

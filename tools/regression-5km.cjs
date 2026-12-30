@@ -24,7 +24,36 @@ module.exports = async function regressions(page, dir) {
   await key.up('Shift');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await wait(() => Math.abs(window.__world5km.playerState().speed) < 0.05);
+  const focus = await page.evaluate(async () => {
+    const w = window.__world5km;
+    const afterBlur = w.missions.loadSave();
+    function press(options) {
+      const e = new KeyboardEvent('keydown', {key:'w', code:'KeyW', cancelable:true, ...options});
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    }
+    const blocked = press({repeat:true, metaKey:true}) && press({repeat:true, ctrlKey:true});
+    const deliberate = press({repeat:false, metaKey:true});
+    press({repeat:true});
+    for (let i = 0; i < 8; i++) await new Promise(requestAnimationFrame);
+    const event = new Event('beforeunload',{cancelable:true});
+    window.dispatchEvent(event);
+    const state = w.playerState(), checkpoint = w.missions.loadSave();
+    return {blocked, deliberate, leftStopped: Math.abs(state.speed)<.05, audio:w.audio.running,
+      blurSave:afterBlur?.charId, confirmed:event.defaultPrevented,
+      saved:checkpoint?.E===2500+state.x && checkpoint?.N===2500-state.z};
+  });
+  assert.deepEqual(focus, {blocked:true, deliberate:false, leftStopped:true, audio:true,
+    blurSave:'C07', confirmed:true, saved:true});
+  console.log('Focus loss, held shortcut protection, live audio, leave warning and checkpoint passed');
   await key.up('w');
+  const warning = page.waitForEvent('dialog', {timeout:8000});
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0); });
+  const dialog = await warning;
+  await dialog.dismiss();
+  assert.equal(dialog.type(), 'beforeunload');
+  assert.equal((await game()).active, true);
+  console.log('Native browser leave prompt dismissed, active session preserved');
   await key.down('q');
   await key.down('a');
   await wait(() => window.__world5km.playerState().animState.startsWith('strafe'));

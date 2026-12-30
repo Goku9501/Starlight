@@ -1,0 +1,8 @@
+Trip GL linkProgram 0 14351.799999998882 //MeshDepthMaterial//20
+Trip GL linkProgram 0 14357.5 //MeshStandardMaterial//20
+Trip GL getProgramInfoLog 10.5 14357.599999999627 //MeshStandardMaterial//20
+Trip GL linkProgram 0 14369.699999999255 //MeshStandardMaterial//288
+Trip GL getProgramInfoLog 9.900000000372529 14369.799999998882 //MeshStandardMaterial//288
+Trip GL linkProgram 0 14381.299999998882 //MeshStandardMaterial//28
+Trip GL getProgramInfoLog 8.200000001117587 14381.39999999851 //MeshStandardMaterial//28
+146.7 41.90 {"t":14348.099999999627,"arg":14347.9,"raf":1,"env5km.update":0,"player5km.update":0.4,"npcs5km.update":0.1,"meadow":0,"places.update":0.3,"renderer.render":40}

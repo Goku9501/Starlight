@@ -97,6 +97,10 @@ export function register5kmRoadGrader(fn) {
  * Sample raw ungraded 5 km terrain elevation, biome, masks, and linear RGB color at Three.js (wx, wz).
  */
 export function sampleRawTerrain5km(wx, wz) {
+  return evaluateTerrain(wx, wz, false);
+}
+
+function evaluateTerrain(wx, wz, heightOnly) {
   const { E, N } = worldToMap5km(wx, wz);
 
   // 1. Mainland coastline SDF with organic coastal noise along open ocean borders
@@ -237,6 +241,9 @@ export function sampleRawTerrain5km(wx, wz) {
     }
   }
 
+  // Physics, foot contacts and the sea depth bake only need elevation.
+  if (heightOnly) return y;
+
   // 9. Smooth painterly biome blending (no hard sticker outlines) + biome classification
   const color = [0, 0, 0];
   const micro = fbm(E * 0.012, N * 0.012, 2) * 0.5 + 0.5;
@@ -376,11 +383,14 @@ export function sampleTerrain5km(wx, wz) {
 }
 
 export function getRawTerrainHeight5km(wx, wz) {
-  return sampleRawTerrain5km(wx, wz).y;
+  return evaluateTerrain(wx, wz, true);
 }
 
 export function getTerrainHeight5km(wx, wz) {
-  return sampleTerrain5km(wx, wz).y;
+  const raw = getRawTerrainHeight5km(wx, wz);
+  if (!roadGrader) return raw;
+  const g = roadGrader(wx + HALF_5KM, HALF_5KM - wz, raw);
+  return g && g.weight > .001 ? mix(raw, g.targetY, g.weight) : raw;
 }
 
 /** Bake a 512 x 512 shore depth DataTexture for the 5 km Mediterranean sea shader. */

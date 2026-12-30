@@ -89,6 +89,7 @@ export function createLocomotion(model, id, options = {}) {
       z: 0,
       lift: 0,
       toe: 0,
+      slope: 0,
       planted: false,
       lateralStep: 0,
     };
@@ -263,6 +264,11 @@ export function createLocomotion(model, id, options = {}) {
       }
       leg.heading=state.heading;
       const h = surface && grounded ? surface(leg.lateral+leg.lateralStep, leg.z) : 0;
+      // Read toe and heel separately on a grade. Ease the ankle back to
+      // neutral as the foot unloads and during the airborne stride.
+      const heel = surface && leg.planted ? surface(leg.lateral+leg.lateralStep,leg.z-.085) : h;
+      const toe = surface && leg.planted ? surface(leg.lateral+leg.lateralStep,leg.z+.145) : h;
+      leg.slope=damp(leg.slope,M.clamp(atan2(toe-heel,.23),-.27,.27),22,dt);
       leg.ground = damp(leg.ground, M.clamp(h, -0.19, 0.22), 29, dt);
       leg.lift += leg.ground + arc * arc * pivot * 0.057;
       leg.z += leg.sign * M.clamp(turn * 0.012, -0.093, 0.093) * pivot * (contact / 2 - t + recovery);
@@ -318,22 +324,24 @@ export function createLocomotion(model, id, options = {}) {
       ankle.rotation.z = -hip.rotation.z;
       hip.rotation.x = thigh - leg.thighBind;
       knee.rotation.x = shin - leg.shinBind - hip.rotation.x;
-      ankle.rotation.x = -0.72 * grade + leg.toe - knee.rotation.x - hip.rotation.x;
+      ankle.rotation.x = -0.36 * grade - 0.76 * leg.slope + leg.toe - knee.rotation.x - hip.rotation.x;
 
       // Natural opposing arm pendulum with relaxed wrist follow-through
       const arm = -sign * (swing * move + pivot * 0.18 * cos(beat)) * trait.armScale;
+      // Forearms follow shoulder reversals a fraction of a beat later.
+      const follow = -sign * cos(beat + (0.5-contact)*PI - .32) * move;
       if (free) {
-        leg.wrist.rotation.set(-0.06 * run + 0.085 * arm, sign * 0.14 * run, -sign * 0.04 * move);
+        leg.wrist.rotation.set(-0.06 * run + 0.105 * follow, sign * 0.14 * run, -sign * 0.04 * move);
       }
       shoulder.rotation.set(
         free
           ? (0.33 + 0.44 * run + 0.12 * sprint) * arm + run * 0.3 + sign * air * 0.42 + 0.026 * breath * idle
           : 0.018 * arm,
-        0,
+        free ? sign*(.09*run+.045*move)*Math.max(0,-arm) : 0,
         free ? sign * (0.06 + air * 0.32 + 0.09 * run + 0.05 * Math.abs(effort)) : 0,
       );
       // Slight elbow flexion on forward arm swing, extending gently on backswing
-      const swingFlex = Math.max(0, -arm) * 0.18 * move;
+      const swingFlex = Math.max(0, -follow) * 0.21 * move;
       elbow.rotation.x = free
         ? -0.095 - move * 0.12 - swingFlex - jog * 0.22 - run * 0.85 - air * 0.36 + 0.06 * arm
         : 0;
@@ -404,7 +412,7 @@ export function createLocomotion(model, id, options = {}) {
     stateName = 'idle';
     pose.stateName = stateName;
     pelvis.rotation.set(0, 0, 0);
-    for (const leg of legs) { leg.ground = 0; leg.heading=undefined; leg.planted=false; }
+    for (const leg of legs) { leg.slope = leg.ground = 0; leg.heading=undefined; leg.planted=false; }
     pose(0, 0);
   };
   return pose;

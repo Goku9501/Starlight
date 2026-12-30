@@ -36,15 +36,15 @@ export const FLEET_5KM_SPAWNS = [
   { id: 'F06_DowntownBuggy', type: 'V05', name: 'Skybridge Off-Roader', E: 2745, N: 2230, yaw: Math.PI * 0.5, district: 'D04' },
   { id: 'F07_CanyonVan', type: 'V01', name: 'Canyon Overlander 4x4', E: 1895, N: 1620, yaw: Math.PI, district: 'D05' },
   { id: 'F08_QuarryHauler', type: 'V04', name: 'Quarry Six-Wheel Hauler', E: 845, N: 2280, yaw: 0.4, district: 'D06' },
-  { id: 'F09_LighthouseBuggy', type: 'V05', name: 'Headland Trail Buggy', E: 560, N: 710, yaw: -Math.PI * 0.5, district: 'D07' },
+  { id: 'F09_LighthouseBuggy', type: 'V05', name: 'Headland Trail Buggy', E: 571, N: 499, yaw: -Math.PI * 0.5, district: 'D07' },
   { id: 'F10_WindMesaVan', type: 'V01', name: 'Wind Mesa Ranger 4x4', E: 3790, N: 1580, yaw: Math.PI, district: 'D08' },
   { id: 'F11_SaltFlatsBuggy', type: 'V05', name: 'Salt Flats Rally Buggy', E: 3960, N: 3120, yaw: 0.2, district: 'D09' },
   { id: 'F12_OliveValleyVan', type: 'V01', name: 'Olive Valley Expedition', E: 2665, N: 4040, yaw: -Math.PI * 0.5, district: 'D10' },
   { id: 'F13_ObservatoryHauler', type: 'V04', name: 'Summit Support Hauler', E: 1320, N: 3820, yaw: -0.6, district: 'D11' },
   // 3 Moored Coastal Boats (validated over deep water)
   { id: 'B01_HarborLaunch', type: 'V06', name: 'Harbor Coastal Launch', E: 2304.65, N: 746, yaw: Math.PI, district: 'D01' },
-  { id: 'B02_LighthouseFerry', type: 'V06', name: 'Lighthouse Island Launch', E: 640, N: 520, yaw: Math.PI * 0.5, district: 'D07' },
-  { id: 'B03_SaltCoastBoat', type: 'V06', name: 'East Coast Explorer Boat', E: 4320, N: 2950, yaw: Math.PI, district: 'D09' },
+  { id: 'B02_LighthouseFerry', type: 'V06', name: 'Lighthouse Island Launch', E: 607, N: 606, yaw: Math.PI * 0.5, district: 'D07' },
+  { id: 'B03_SaltCoastBoat', type: 'V06', name: 'East Coast Explorer Boat', E: 4396, N: 2950, yaw: Math.PI, district: 'D09' },
 ];
 
 let sharedLoader = null;

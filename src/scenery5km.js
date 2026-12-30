@@ -76,6 +76,17 @@ export function streamMeadow(scene) {
     scene.add(mesh);
     return { mesh, count };
   }
+  // Wider, sparse clumps retain a mid-distance silhouette beyond the
+  // individual pressure-responsive blades. Same fixed slot count.
+  const distant = pool(tuft(), 96, true);
+  distant.mesh.name='5km meadow drifts';
+  distant.mesh.material.customProgramCacheKey=()=> 'drifts';
+  const wind=distant.mesh.material.onBeforeCompile;
+  distant.mesh.material.onBeforeCompile=shader=>{
+    wind(shader);
+    shader.vertexShader=shader.vertexShader.replace('1.-smoothstep(19.,29.,dist5)',
+      'smoothstep(13.,27.,dist5)*(1.-smoothstep(60.,96.,dist5))');
+  };
   const blades = pool(tuft(), 224, true),
     stones = pool(new THREE.DodecahedronGeometry(1), 8, false);
   function fill(tx, tz, index, detail) {
@@ -137,16 +148,57 @@ export function streamMeadow(scene) {
     }
     slots[index] = { tx, tz, g, s, detail };
   }
+  const farSlots = [];
+  function drift(tx,tz,index,detail) {
+    const {mesh,count}=distant;
+    let seed=(Math.imul(tx,15485863)^Math.imul(tz,32452843))>>>0;
+    const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+    const start=index*count;
+    let used=0;
+    for(let i=0;i<24*detail && used<count;i++) {
+      const x=tx*32+rand()*32,z=tz*32+rand()*32;
+      const t=sampleTerrain5km(x,z);
+      if(t.y<.6||bare.has(t.biome)||dry.has(t.biome)) continue;
+      color.set(rand()>.46?'#adad64':'#d1ac5c');
+      for(let j=0;j<4 && used<count;j++) {
+        const px=x+rand()*2,pz=z+rand()*2;
+        if(sample5kmRoadDeckHeight(px+2500,2500-pz)!==null) continue;
+        dummy.position.set(px,sampleTerrain5km(px,pz).y-.065,pz);
+        dummy.rotation.y=rand()*6.28;
+        dummy.scale.set(3,1.2+rand()*.53,3);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(start+used,dummy.matrix);
+        mesh.setColorAt(start+used++,color);
+      }
+    }
+    mesh.instanceMatrix.array.fill(0,(start+used)*16,(start+count)*16);
+    for(const attr of [mesh.instanceMatrix,mesh.instanceColor]) {
+      attr.addUpdateRange(start*attr.itemSize,count*attr.itemSize);
+      attr.needsUpdate=true;
+    }
+    farSlots[index]={tx,tz,detail,used};
+  }
   const order = Array.from({ length: 49 }, (_, i) => [(i % 7) - 3, Math.floor(i / 7) - 3]).sort(
     ([a, b], [c, d]) => a * a + b * b - c * c - d * d,
   );
   return function update(state, elapsed, detail) {
-    blades.mesh.visible = stones.mesh.visible = false;
+    distant.mesh.visible = blades.mesh.visible = stones.mesh.visible = false;
     if (!state.active || state.mode === 'boat') return;
     time.value = elapsed;
     actor.value.set(state.x, state.y, state.z);
     radius.value = state.mode === 'foot' ? 0.6 : 2;
-    let work = 3;
+    let work = 3, distantWork=1;
+    for (const [dx,dz] of order) {
+      const tx=Math.floor(state.x/32)+dx, tz=Math.floor(state.z/32)+dz;
+      const index=(((tx%7)+7)%7)+7*(((tz%7)+7)%7);
+      const slot=farSlots[index];
+      if(!slot||tx!==slot.tx||tz!==slot.tz||detail!==slot.detail) {
+        if(!distantWork) continue;
+        distantWork--;
+        drift(tx,tz,index,detail);
+      }
+      distant.mesh.visible ||= farSlots[index].used>0;
+    }
     for (const [dx, dz] of order) {
       const tx = Math.floor(state.x / 10) + dx,
         tz = Math.floor(state.z / 10) + dz;

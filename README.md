@@ -15,10 +15,20 @@ Open [Aurelia](http://127.0.0.1:5173) and choose New Game or Continue. Use WASD 
 
 Press F at the door to board. Press F while moving to brake and exit once stopped. Use L for low range, 4 for four-wheel drive, K for differential lock, T for the winch, N for lights and R for recovery. Recovery preserves damage. Repairs and fuel are available in the garage with G. M opens the map and Escape pauses.
 
+For OBS, enable **Settings → Recording mode** or open [Aurelia in recording mode](http://127.0.0.1:5173/?record=1). It limits the game buffer to the pixel count of 720p and shadows to 1024 pixels. It keeps the selected scenery and effects. The checkbox is saved, and the URL overrides it for that launch. OBS controls the final video resolution and frame rate.
+
+With automatic resolution on, recording mode reserves at least 10% on each axis for encoding headroom. The HUD stays at the browser’s resolution. Use the arrow keys or cruise when switching apps. Release W before pressing Command or Ctrl. The game saves every five seconds of play, on focus loss and before leaving. Choose **Continue Journey** to recover the latest checkpoint. A browser can reserve shortcuts or exit without delivering an event.
+
 ### 5 km verification
+
+See the [frame times and Firefox recording checks](audit/FRAME-PACING.md). Run `STRICT=1 npm run test:road-trip` to fail on any interval over 1000/30 ms or an average below 59.5 FPS.
+
+[Gameplay and asset verification](audit/ISLAND-5KM.md) covers the default game at `/`. Run these checks separately on a hardware-accelerated browser. Set `CAPTURE_DIR` to keep each run in a different directory.
 
 - `npm test` runs the automated suite including 5 km terrain, collisions, handling, missions and traffic.
 - `npm run test:5km` runs the default game in Chromium. It uses checkpoint placement between objectives and a staged collision and rollover. Set `CAPTURE_DIR` to keep an independent set of screenshots.
+- `npm run test:coverage5km` visits all districts and observes the supplied 3D models in the renderer.
+- `npm run test:road-trip` drives the buggy 5 km using keyboard events. It measures position on every animation frame and takes about three minutes.
 - `npm run test:voyage` measures a continuous 5,000 m coastal out-and-back under keyboard input. Allow about five minutes.
 - `STAGE=Local STRICT=1 npm run bench:5km` checks two overviews, 24 district views and four moving routes. Reports include mean, p95, longest frame and frames over the 30 FPS budget.
 

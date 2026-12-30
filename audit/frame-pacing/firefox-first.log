@@ -1,0 +1,10 @@
+{"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"}
+{"activated":true,"audio":true,"width":1280,"height":635}
+{"blocked":true,"stillActive":true,"contextLost":false}
+Dialog beforeunload
+Dialog dismissed, session retained
+{"stayed":true,"save":"F02_HarborBuggy","done":true,"count":11139,"sent":2789}
+finished { frames: 2789, gap: 111 }
+info: Output 'gameplay': Total frames output: 2828
+OBS received 2789, encoded 2828
+OBS closed 0 null

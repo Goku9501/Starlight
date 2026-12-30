@@ -6,9 +6,32 @@ import { adaptiveResolution, graphics, pixelRatio, profiles } from '../src/quali
 import { terrainTiles } from '../src/terrain.js';
 import { N } from '../src/earthworks.js';
 import { detourSteps, walkAround } from '../src/footpaths.js';
-import { batch, updateVisibility } from '../src/lod.js';
+import { batch, updateVisibility, residentDetail } from '../src/lod.js';
 
 const auto = adaptiveResolution();
+assert.equal(auto.frame(34,true),false);
+for (let i=0; i<120; i++) auto.frame(16.7,true);
+assert.equal(auto.frame(34,true),true);
+assert.equal(auto.scale,.8);
+for (let s=0; s<19; s++) {
+  for (let i=0; i<60; i++) auto.frame(16.7,true);
+  assert.equal(auto.sample(59),false);
+}
+for (let i=0; i<60; i++) auto.frame(16.7,true);
+assert.equal(auto.sample(60),true);
+auto.reset();
+assert.equal(auto.frame(95), false);
+for (let i = 0; i < 12; i++) assert.equal(auto.frame(16.7), false);
+for (let i = 0; i < 3; i++) assert.equal(auto.frame(25), false);
+assert.equal(auto.frame(25), true);
+assert.equal(auto.scale, 0.9);
+for (let i = 0; i < 25; i++) assert.equal(auto.frame(25), false);
+for (let i = 0; i < 180; i++) auto.frame(35);
+assert.equal(auto.scale, 0.6);
+for (let i = 0; i < 6; i++) auto.sample(60);
+assert.ok(auto.scale > 0.6);
+auto.reset();
+assert.equal(auto.scale, 1);
 assert.equal(auto.sample(52), false);
 assert.equal(auto.sample(60), false);
 assert.equal(auto.sample(51), false);
@@ -36,6 +59,26 @@ for (const profile of Object.values(profiles)) {
     }
 }
 Object.assign(graphics, profiles.high);
+
+// Only unchanged source meshes can share distant geometry. Draw ranges
+// hide seated body parts and drape vertices are animated per character.
+const residentSource = new T.BoxGeometry(1,1,1);
+function residentAtDistance(geometry, drape) {
+  const mesh = new T.SkinnedMesh(geometry,new T.MeshBasicMaterial());
+  mesh.material.userData.drape = drape;
+  const update = residentDetail(mesh);
+  update({position:new T.Vector3(0,0,45)});
+  const far = mesh.geometry;
+  assert.notEqual(far,geometry);
+  update({position:new T.Vector3(0,0,3)});
+  assert.equal(mesh.geometry,geometry);
+  return far;
+}
+assert.equal(residentAtDistance(residentSource),residentAtDistance(residentSource));
+assert.notEqual(residentAtDistance(residentSource,[0,4]),residentAtDistance(residentSource,[0,4]));
+const seated = residentSource.clone();
+seated.setDrawRange(0,6);
+assert.notEqual(residentAtDistance(seated),residentAtDistance(seated));
 
 // Check that all original, oriented triangles occur exactly once in terrain tiles.
 const geo = new T.PlaneGeometry(1000, 1000, N, N);

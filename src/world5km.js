@@ -18,6 +18,7 @@ import {
   createMapViewport,
 } from './worldData.js';
 import { createSkyDome, createMediterraneanSea, createLightingSystem, createTerrainDetailTexture } from './terrain.js';
+import { streamPlaces } from './places5km.js';
 import { streamMeadow, shadeDistricts } from './scenery5km.js';
 import { createStreamingTerrain } from './terrainChunks.js';
 import { sampleTerrain5km, getTerrainHeight5km, getRawTerrainHeight5km, build5kmSeaDepthTexture, PRESETS_5KM } from './terrain5km.js';
@@ -67,20 +68,30 @@ export function boot5kmWorld() {
 
   let currentQuality = 'high';
   let autoResEnabled = true;
+  let recording = false;
   const autoRes = adaptiveResolution();
   try {
     const savedQ = localStorage.getItem('aurelia.quality');
     if (savedQ && Object.hasOwn(profiles, savedQ)) currentQuality = savedQ;
     autoResEnabled = localStorage.getItem('aurelia.auto') !== 'false';
+    recording = localStorage.getItem('aurelia.recording') === 'true';
   } catch {}
+  if (urlParams.has('record')) recording = urlParams.get('record') === '1';
   Object.assign(graphics, profiles[currentQuality]);
 
+  // Leave GPU headroom for capture and encoding. Keep the chosen view
+  // distance and effects, and restore the original preset when disabled.
+  const shadowSize = () => recording ? Math.min(1024, graphics.shadow) : graphics.shadow;
   function resize() {
-    const scale = autoResEnabled ? autoRes.scale : 1;
+    const scale = autoResEnabled ? Math.min(autoRes.scale, recording ? .9 : 1) : 1;
+    const ratio = pixelRatio(devicePixelRatio, innerWidth, innerHeight, recording, scale);
+    if (renderer.domElement.width === Math.floor(innerWidth * ratio) &&
+        renderer.domElement.height === Math.floor(innerHeight * ratio) &&
+        renderer.getPixelRatio() === ratio) return;
     renderer.setDrawingBufferSize(
       innerWidth,
       innerHeight,
-      pixelRatio(devicePixelRatio, innerWidth, innerHeight, false, scale),
+      ratio,
     );
   }
   resize();
@@ -122,7 +133,7 @@ export function boot5kmWorld() {
 
   let sunHour = 16.8; // Cinematic warm golden afternoon on launch (inspired by reference video)
   const lighting = createLightingSystem(scene, sky.uniforms, sea.uniforms, camera, 1.72);
-  lighting.sun.shadow.mapSize.setScalar(graphics.shadow);
+  lighting.sun.shadow.mapSize.setScalar(shadowSize());
   lighting.updateTimeOfDay(sunHour);
   lighting.updateShadowFocus(controls.target);
 
@@ -204,7 +215,7 @@ export function boot5kmWorld() {
 
   // 5 km AI Road Traffic (smooth semicircular U-turns, zero lane teleporting — Audit #18!)
   const traffic = build5kmTraffic(lighting.mood);
-  const trafficStats = traffic.stats();
+
   scene.add(traffic.group);
 
   // Collect legacy instanced district crowd proxies (*_NPCs_Bodies / *_NPCs_Legs) so close-range
@@ -233,6 +244,8 @@ export function boot5kmWorld() {
     collision.addStaticBox(x-2,2,z-1.1,x+2,5.4,z+1.1,'stall');
     collision.addStaticCylinder(x+2.41,2.55,z,.4,1.8,'planter');
   }
+  for (const E of [2296,2302,2316])
+    collision.addStaticCylinder(E-2500,2.6,1589,.085,5.1,'market pole');
   shadeDistricts(roadGroup,districtGroups,lighting);
   const meadow=streamMeadow(scene);
 
@@ -258,6 +271,8 @@ export function boot5kmWorld() {
 
   // Unified Playable Explorer (rigged C01-C18 GLB + Foot IK + driverRig + low-lag obstruction-free camera)
   const player5km = create5kmPlayController({ scene, collision, fleet, audio: audio5km, onNotify: notify });
+
+  const places = streamPlaces(scene,collision,lighting,env5km.forest,player5km,fleet,renderer);
 
   // Missions, Discovery, Garage Economy & v3 Persistent Save/Load (with v1/v2 migration)
   const missions = create5kmMissionAndSaveSystem({
@@ -393,8 +408,8 @@ export function boot5kmWorld() {
     Object.assign(graphics, profiles[qName]);
     try { localStorage.setItem('aurelia.quality', qName); } catch {}
     const shadow = lighting.sun.shadow;
-    if (shadow.mapSize.x !== graphics.shadow) {
-      shadow.mapSize.setScalar(graphics.shadow);
+    if (shadow.mapSize.x !== shadowSize()) {
+      shadow.mapSize.setScalar(shadowSize());
       shadow.map?.dispose();
       shadow.map = null;
       shadow.needsUpdate = true;
@@ -622,6 +637,12 @@ export function boot5kmWorld() {
     getQuality: () => currentQuality,
     setQuality: applyGraphicsQuality,
     getAutoRes: () => autoResEnabled,
+    getRecording: () => recording,
+    setRecording: (on) => {
+      recording = on;
+      try { localStorage.setItem('aurelia.recording', String(on)); } catch {}
+      applyGraphicsQuality(currentQuality);
+    },
     setAutoRes: (on) => {
       autoResEnabled = !!on;
       try { localStorage.setItem('aurelia.auto', String(autoResEnabled)); } catch {}
@@ -758,9 +779,24 @@ export function boot5kmWorld() {
     for (const key of Object.keys(keysHeld)) keysHeld[key] = false;
     player5km.state.cruise = false;
   }
-  window.addEventListener('blur', releaseControls);
-  document.addEventListener('visibilitychange', () => {
+  // A held movement key can keep repeating across a focus or modifier
+  // change. Only a fresh keydown may restart movement after interruption.
+  window.addEventListener('blur', checkpointOnLeave);
+  function checkpointOnLeave() {
     releaseControls();
+    if (player5km.state.active && !ui.isInMenu())
+      missions.saveGame({playerState:player5km.state,fleet,sunHour});
+  }
+  window.addEventListener('pagehide',checkpointOnLeave);
+  window.addEventListener('beforeunload',event=>{
+    if (!player5km.state.active || ui.isInMenu()) return;
+    checkpointOnLeave();
+    event.preventDefault();
+    event.returnValue=true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) checkpointOnLeave();
+    else releaseControls();
     clock.getDelta();
     frames = 0;
     lastSample = performance.now();
@@ -768,7 +804,7 @@ export function boot5kmWorld() {
   renderer.domElement.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     contextLost = true;
-    releaseControls();
+    checkpointOnLeave();
     notify('Graphics interrupted. Waiting for the browser to restore the display.');
   });
   renderer.domElement.addEventListener('webglcontextrestored', () => {
@@ -782,14 +818,31 @@ export function boot5kmWorld() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     const k = e.key.toLowerCase();
+    // Escape still belongs to the open dialog when a settings control
+    // has keyboard focus. Leave native editing and navigation keys alone.
+    if (k === 'escape' && ui.isModalOpen() && !e.repeat) {
+      ui.closeModal();
+      return;
+    }
+    if (e.target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target?.tagName)) return;
+    if (e.metaKey || e.ctrlKey || k === 'meta' || k === 'control') {
+      // Cancel the repeat only when the browser delivers it to the page.
+      // A deliberate fresh close still gets the native leave confirmation.
+      if (player5km.state.active && e.repeat && k === 'w') e.preventDefault();
+      if (keysHeld.forward || keysHeld.back || keysHeld.left || keysHeld.right || player5km.state.cruise)
+        checkpointOnLeave();
+      else releaseControls();
+      return;
+    }
 
     // Prevent Spacebar from clicking focused HUD buttons and accidentally exiting gameplay (Audit #2!)
     if (e.code === 'Space' && (player5km.state.active || !ui.isInMenu())) {
       e.preventDefault();
     }
 
+    if (player5km.state.active && e.key.startsWith('Arrow')) e.preventDefault();
+    if (e.repeat || document.hidden || contextLost) return;
     if (isSimPaused() && !['escape','g','m'].includes(k)) return;
     if (k === 'w' || e.key === 'ArrowUp') keysHeld.forward = true;
     else if (k === 's' || e.key === 'ArrowDown') keysHeld.back = true;
@@ -801,13 +854,9 @@ export function boot5kmWorld() {
     else if (e.code === 'Space') keysHeld.jump = true;
     else if (k === 'x') keysHeld.handbrake = true;
 
-    // Ignore held-key auto-repeat on all discrete toggle actions (Audit #12!)
-    if (e.repeat) return;
-
     if (k === 'escape') {
       if (mapOpen) setMapOpen(false);
       else if (!ui.isInMenu()) ui.togglePause();
-      else if (ui.isPaused()) ui.closeModal();
     } else if (k === 'm' && !ui.isInMenu()) {
       if (ui.isPaused()) ui.closeModal();
       setMapOpen(!mapOpen);
@@ -929,7 +978,7 @@ export function boot5kmWorld() {
     oliveValleys.update(simTime, camera.position);
     solarBasin.update(simTime, camera.position);
     observatory.update(simTime, camera.position);
-    traffic.update(simTime,roadUsers);
+    traffic.update(simTime,roadUsers,camera.position);
     lighting.updateShadowFocus(controls.target);
   }
 
@@ -944,8 +993,9 @@ export function boot5kmWorld() {
     }
   }
 
-  // Hide loading overlay immediately once 5 km world is ready
-  terrain.update(controls.target.x, controls.target.z);
+  // The first animation tick loads the harbor. Building an overview ring
+  // here would immediately discard most of it on the title flyover.
+  const spawnFocus = map5kmToWorld(2285, 920);
   const loader = document.getElementById('loader');
   loader?.classList.add('spawn-ready', 'fade-out');
 
@@ -961,21 +1011,30 @@ export function boot5kmWorld() {
   let frames = 0;
   let lastSample = performance.now();
   let autosaveTimer = 0;
+  let resizeNextFrame = false;
   const camDirTmp = new THREE.Vector3();
 
   function animate() {
     requestAnimationFrame(animate);
-    if (document.hidden || contextLost) return;
+    // The loss event can arrive one animation frame after the GL context
+    // stops accepting calls. Do not submit a shader program in that gap.
+    if (document.hidden || contextLost || renderer.getContext().isContextLost()) return;
     // Allow dt up to 0.1s so fixed-step physics stays consistent even at low FPS (Audit #20!)
     const rawDt = Math.min(clock.getDelta(), 0.1);
     const paused = isSimPaused();
+    if (autoResEnabled && player5km.state.active && !paused && autoRes.frame(rawDt * 1000, recording))
+      resizeNextFrame = true;
+    if (resizeNextFrame) {
+      resizeNextFrame = false;
+      resize();
+    }
     const dt = paused ? 0 : rawDt;
     simTime += dt;
 
     sea.uniforms.uTime.value = simTime;
     if (!paused) {
       connections.update(simTime);
-      traffic.update(simTime, roadUsers);
+      traffic.update(simTime, roadUsers,camera.position);
       harbor.update(simTime, camera.position);
       oldTown.update(simTime, camera.position);
       oasis.update(simTime, camera.position);
@@ -1001,7 +1060,7 @@ export function boot5kmWorld() {
     // Cinematic Main Menu slow scenic flyover over Harbor, Old Town & Mountain Lookout
     if (ui.isInMenu() && !document.body.classList.contains('photo') && !player5km.state.active) {
       const ang = simTime * 0.065;
-      const focusW = map5kmToWorld(2360, 1020);
+      const focusW = spawnFocus;
       camera.position.set(
         focusW.x + Math.sin(ang) * 340,
         92 + Math.sin(ang * 1.3) * 16,
@@ -1009,13 +1068,13 @@ export function boot5kmWorld() {
       );
       controls.target.set(focusW.x, 18, focusW.z);
       controls.update();
-      npcs5km.update(dt, controls.target, null, null, missions.getActiveMission()?.targetNpcId);
+      npcs5km.update(dt, controls.target, null, null, missions.getActiveMission()?.targetNpcId,camera);
       fleet.update(dt, { direction: 0, steer: 0 }, simTime, controls.target, null, sunHour);
     } else if (player5km.state.active) {
       if (!paused) {
         player5km.update(dt, keysHeld, simTime, camera, controls, sunHour);
         const veh = fleet.getActiveVehicle();
-        npcs5km.update(dt, player5km.group.position, veh ? null : player5km.group.position, veh ? veh.root.position : null, missions.getActiveMission()?.targetNpcId);
+        npcs5km.update(dt, player5km.group.position, veh ? null : player5km.group.position, veh ? veh.root.position : null, missions.getActiveMission()?.targetNpcId,camera);
       }
 
       // District discovery, mission checks, contextual interaction prompt & minimal HUD update
@@ -1024,7 +1083,7 @@ export function boot5kmWorld() {
       if (!paused) {
         missions.update(player5km.state, distInfo.inside ? distInfo.id : null);
         autosaveTimer += dt;
-        if (autosaveTimer >= 12) {
+        if (autosaveTimer >= 5) {
           autosaveTimer = 0;
           missions.saveGame({ playerState: player5km.state, fleet, sunHour });
         }
@@ -1044,7 +1103,7 @@ export function boot5kmWorld() {
       ui.updateHud({
         cameraYawRad: camYaw,
         playerState: player5km.state,
-        districtName: distInfo.name,
+        districtName: distInfo.inside ? distInfo.name : 'Outskirts · ' + distInfo.name,
         sunHour,
         interactPrompt: prompt,
       });
@@ -1065,7 +1124,7 @@ export function boot5kmWorld() {
         braking: player5km.state.braking,
       });
 
-      if (speedoEl && player5km.state.mode !== 'foot') {
+      if (isDevMode && speedoEl && player5km.state.mode !== 'foot') {
         speedoEl.textContent = `${Math.round(Math.abs(player5km.state.speed) * 3.6)} km/h`;
       }
     } else {
@@ -1108,6 +1167,7 @@ export function boot5kmWorld() {
     terrain.update(controls.target.x, controls.target.z, player5km.state.active);
     lighting.updateShadowFocus(controls.target);
     meadow(player5km.state,simTime,graphics.detail);
+    places.update(camera,paused ? 0 : dt);
     renderer.render(scene, camera);
 
     if (minimapDot && isDevMode) {
@@ -1122,9 +1182,9 @@ export function boot5kmWorld() {
     const now = performance.now();
     if (now - lastSample > 1000) {
       const fps = Math.round((1000 * frames) / (now - lastSample));
-      if (autoResEnabled && autoRes.sample(fps)) {
-        resize();
-      }
+      // Changing the drawing buffer clears its pixels. Leave this frame
+      // intact for presentation and capture until we can draw the next.
+      if (autoResEnabled && autoRes.sample(fps)) resizeNextFrame = true;
       if (meter && !meter.hidden) {
         meter.value = `${fps} fps · ${renderer.info.render.calls} draws · ${(renderer.info.render.triangles / 1e6).toFixed(2)} M tris`;
       }
@@ -1161,6 +1221,11 @@ export function boot5kmWorld() {
     exitPlay: () => player5km.exitPlay(),
     teleport: teleportCameraOrPlayer,
     playerState: () => ({ ...player5km.state }),
+    inFrame: () => {
+      const p=player5km.state;
+      const q=new THREE.Vector3(p.x,p.y+.85,p.z).project(camera);
+      return Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<=1;
+    },
     setCharacter: (idx) => player5km.setCharacterByIndex(idx),
     setSunHour,
     setQuality: applyGraphicsQuality,
@@ -1175,8 +1240,11 @@ export function boot5kmWorld() {
     missions,
     collision,
     audio: audio5km,
+    places,
     stats: () => ({
+      places: places.stats(),
       contextLost,
+      recording,
       shadowSize: lighting.sun.shadow.map?.width,
       pixels: [renderer.domElement.width, renderer.domElement.height],
       calls: renderer.info.render.calls,
@@ -1185,7 +1253,7 @@ export function boot5kmWorld() {
       bounds,
       roadStats,
       connStats,
-      trafficStats,
+      trafficStats: traffic.stats(),
       envStats,
       fleetStats: fleet.stats(),
       npcStats: npcs5km.stats(),

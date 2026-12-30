@@ -29,7 +29,7 @@ fs.mkdirSync(outDir, { recursive: true });
     if (process.platform === 'darwin') args.push('--use-gl=angle', '--use-angle=metal');
     browser = await chromium.launch({ headless: true, args });
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
-    page.on('pageerror', (e) => { errors.push('pageerror: ' + e.message); console.error('[pageerror]', e.message); });
+    page.on('pageerror', (e) => { errors.push('pageerror: ' + e.message); console.error('[pageerror]', e.stack); });
     page.on('console', (m) => { if (m.type() === 'error') { errors.push('console.error: ' + m.text()); console.error('[console.error]', m.text()); } });
 
     if (process.env.VOYAGE) {
@@ -41,6 +41,27 @@ fs.mkdirSync(outDir, { recursive: true });
     // 1. Load default `/` -> must launch 5 km world on Cinematic Main Menu with ZERO developer clutter!
     await page.goto(`http://127.0.0.1:${port}/`);
     await page.waitForFunction(() => !!window.__world5km, null, { timeout: 60000 });
+    // Read only the frames in which the WebGL buffer changes size. A
+    // post-render resize can otherwise silently present one black frame.
+    await page.evaluate(() => {
+      const canvas = document.querySelector('#canvas-container canvas');
+      const gl = canvas.getContext('webgl2');
+      const pixels = new Uint8Array(4 * 16 * 16);
+      const check = window.resizeCheck = {samples:0, blank:0};
+      let width = canvas.width, height = canvas.height;
+      function inspect() {
+        if (!window.resizeCheck) return;
+        if (width !== canvas.width || height !== canvas.height) {
+          width = canvas.width;
+          height = canvas.height;
+          gl.readPixels((width>>1)-8, (height>>1)-8, 16, 16, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+          check.samples++;
+          if (!pixels.some((v,i) => i%4 !== 3 && v > 0)) check.blank++;
+        }
+        requestAnimationFrame(inspect);
+      }
+      requestAnimationFrame(inspect);
+    });
     await page.waitForTimeout(800);
 
     const menuState = await page.evaluate(() => ({
@@ -233,14 +254,33 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.waitForFunction(()=>window.__world5km.stats().shadowSize===512,null,{timeout:5000});
     await page.selectOption('#ag-set-quality', 'high');
     await page.waitForFunction(()=>window.__world5km.stats().shadowSize===2048,null,{timeout:5000});
+    await page.setViewportSize({width:1600,height:900});
+    await page.check('#ag-set-recording');
+    await page.waitForFunction(()=>{
+      const {recording, shadowSize, pixels:[w,h]}=window.__world5km.stats();
+      return recording && shadowSize===1024 && w*h<=1280*720;
+    },null,{timeout:5000});
+    assert.equal(await page.inputValue('#ag-set-quality'),'high');
+    await page.uncheck('#ag-set-recording');
+    await page.waitForFunction(()=>!window.__world5km.stats().recording && window.__world5km.stats().shadowSize===2048,null,{timeout:5000});
+    console.log('Recording limits and restoration of High settings passed');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(() => window.__world5km.isPaused()), false, 'Escape from a focused setting must resume play');
 
     // Responsive 800x600 check (Audit #13: zero horizontal overflow!)
     await page.setViewportSize({ width: 800, height: 600 });
     await page.waitForTimeout(250);
     const overflow800 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow800, false, 'Audit #13: 800x600 viewport must have zero horizontal HUD overflow');
+    const resizeCheck = await page.evaluate(() => {
+      const result = window.resizeCheck;
+      delete window.resizeCheck;
+      return result;
+    });
+    assert.ok(resizeCheck.samples > 0);
+    assert.equal(resizeCheck.blank, 0, 'Resizing cleared the finished frame');
+    console.log('Resized game frames', resizeCheck);
 
     await require('./regression-5km.cjs')(page,outDir);
 

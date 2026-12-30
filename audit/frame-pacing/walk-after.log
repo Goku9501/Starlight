@@ -1,0 +1,42 @@
+[
+  [ ' (idle)', 4819 ],
+  [ ' (program)', 193 ],
+  [ ' getProgramInfoLog', 139 ],
+  [ 'fabric.js update', 134 ],
+  [ 'three.module.js multiplyMatrices', 94 ],
+  [ 'three.module.js updateMatrixWorld', 91 ],
+  [ 'three.module.js WebGLRenderer.renderBufferDirect', 82 ],
+  [ 'terrain5km.js getRawTerrainHeight5km', 68 ],
+  [ 'lod.js decimate', 57 ],
+  [ 'three.module.js setValue', 55 ],
+  [ 'three.module.js projectObject', 51 ],
+  [ 'lod.js ', 46 ],
+  [ 'terrain.js distToPolyline2D', 45 ],
+  [ 'three.module.js getY', 45 ],
+  [ 'three.module.js update', 43 ],
+  [ 'terrain5km.js evaluateTerrain', 40 ],
+  [ 'three.module.js setXYZ', 38 ],
+  [ 'terrain.js fbm', 36 ],
+  [ 'GLTFLoader.js ', 33 ],
+  [ ' bindVertexArray', 31 ],
+  [ 'terrain5km.js rotatedEllipseDist', 30 ],
+  [ 'three.module.js setProgram', 30 ]
+]
+[
+  535,
+  {
+    fps: 22.86745269164604,
+    worst: 2683.3,
+    long: 6,
+    cpu95: 25.299999998882413,
+    cpuMax: 48.100000001490116
+  },
+  {
+    fps: 60.006510140251066,
+    worst: 17.800000000000182,
+    long: 0,
+    cpu95: 5.300000000745058,
+    cpuMax: 8.700000001117587
+  },
+  1303410
+]

@@ -486,37 +486,17 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
       onNotify?.('Walk closer to the driver’s door.');
       return state.mode;
     }
-    if (near) {
-      vehFleet.enterVehicle(near);
-      if (near.cabin) {
-        const localStart = near.root.worldToLocal(group.position.clone());
-        const side = localStart.x < 0 ? -1 : 1;
-        const door = near.cabin.doorFor?.(side) || null;
-        activeDriver?.attach?.(near);
-        transfer = {
-          vehicle: near,
-          t: 0,
-          duration: 0.72,
-          start: localStart,
-          side,
-          door,
-          rotation: near.root.quaternion.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw)),
-        };
-      }
-      syncStateFromVehicle(near);
-      syncVisibility();
-      return state.mode;
-    }
-
-    // No nearby vehicle -> summon a land vehicle (or boat if currently swimming in deep water!)
-    const preferBoat = state.swimming || col.waterDepth(state.x, state.z) > 0.7;
-    const summoned = vehFleet.summonNear(state.x, state.z, state.yaw, preferBoat);
-    if (summoned) {
-      if (summoned.cabin) activeDriver?.attach?.(summoned);
-      syncStateFromVehicle(summoned);
-      needsCameraSnap = true;
-      syncVisibility();
-    }
+    const v = near ? vehFleet.enterVehicle(near)
+      : vehFleet.summonNear(state.x,state.z,state.yaw,state.swimming || col.waterDepth(state.x,state.z)>.7,null,true);
+    if (!v) return state.mode;
+    // Preserve the actual on-foot pose while the vehicle and hero stream.
+    // Spawn/restore still use teleportToEN and go directly to the seat.
+    transfer = {
+      vehicle:v, t:0, duration:v.spec.kind==='water'?1.24:1.02,
+      origin:group.position.clone(), facing:group.quaternion.clone(),
+    };
+    state.animState='board_vehicle';
+    state.cruise=false;
     return state.mode;
   }
 
@@ -534,6 +514,26 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     jumpHeld=!!keys.jump;
     const current=vehFleet.getActiveVehicle();
     if (exitRequested && current && Math.abs(current.speed)<=.15 && !current.motion.free) startExit(current);
+    if (transfer?.origin) {
+      const v=transfer.vehicle;
+      if (!v.cabin || !activeDriver) {
+        transfer.wait = (transfer.wait || 0) + h;
+        if ((!v.loading && !v.cabin) || transfer.wait > 10) {
+          vehFleet.park();
+          transfer=null;
+          state.animState='idle';
+          onNotify?.('Unable to load vehicle. Try again.');
+        }
+        return;
+      }
+      v.root.updateWorldMatrix(true,false);
+      transfer.start=v.root.worldToLocal(transfer.origin);
+      transfer.side=Math.sign(transfer.start.x)||1;
+      transfer.door=v.cabin.doorFor?.(transfer.side);
+      transfer.rotation=v.root.quaternion.clone().invert().multiply(transfer.facing);
+      transfer.origin=null;
+      activeDriver.attach(v);
+    }
     // Use the same hand, door and step trajectory in reverse when leaving.
     if (transfer) {
       transfer.t += h / transfer.duration;
@@ -757,6 +757,10 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
 
     // Rock-solid, collision-avoiding third-person camera (on-foot + driving + boating)
     if (camera && controls) {
+      if (drivenVeh && drivenVeh.recovered) {
+        needsCameraSnap = true;
+        drivenVeh.recovered = false;
+      }
       if (needsCameraSnap) {
         snapCamera(camera, controls);
         return;
@@ -786,10 +790,18 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         chaseArm.subVectors(camera.position, controls.target);
 
         const targetY = state.y + (isBoat ? 2.15 : isCar ? 1.48 : 1.4);
+        // Follow the person's weight across the sill, including a reverse
+        // transfer onto a dock. Keep the existing orbit during the step.
+        const focus = camDesiredTmp.set(state.x,state.y,state.z);
+        if (transfer?.start) {
+          const u=THREE.MathUtils.smoothstep(transfer.t,.08,.86);
+          focus.copy(transfer.start).applyMatrix4(transfer.vehicle.root.matrixWorld)
+            .lerp(group.position,transfer.exit?1-u:u);
+        }
         camTargetTmp.set(
-          state.x + Math.sin(state.yaw) * lookAhead,
+          focus.x + Math.sin(state.yaw) * lookAhead,
           THREE.MathUtils.damp(controls.target.y, targetY, 12, h),
-          state.z + Math.cos(state.yaw) * lookAhead,
+          focus.z + Math.cos(state.yaw) * lookAhead,
         );
         controls.target.copy(camTargetTmp);
 
@@ -821,6 +833,9 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         camera.position.copy(controls.target).addScaledVector(chaseArm, clearFrac);
         const camGround = col.ground(camera.position.x, camera.position.z, camera.position.y + 4, 8);
         if (camera.position.y < camGround + 0.9) camera.position.y = camGround + 0.9;
+        // Aim after obstruction and ground correction. Updating OrbitControls
+        // here would push the camera back through walls at its minimum radius.
+        camera.lookAt(controls.target);
       }
     }
   }

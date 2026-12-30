@@ -1,0 +1,2 @@
+{"newGame":false,"input":0.3999999985098839,"timings":[{"method":"AudioContext","ms":80.19999999925494}],"first":16.699999999999818,"worst":17.700000000000728,"speed":15.40452806780469}
+{"newGame":true,"input":0.19999999925494194,"timings":[{"method":"AudioContext","ms":0.7000000011175871}],"first":16.199999999999818,"worst":17.700000000000728,"speed":15.40452806780469}

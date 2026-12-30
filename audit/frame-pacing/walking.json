@@ -1,0 +1,128 @@
+[
+  {
+    "id": "C01",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.7488113395271668
+  },
+  {
+    "id": "C02",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8093218514318449
+  },
+  {
+    "id": "C03",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8101575311132311
+  },
+  {
+    "id": "C04",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8101619615830804
+  },
+  {
+    "id": "C05",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8098379996644776
+  },
+  {
+    "id": "C06",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8101619999995541
+  },
+  {
+    "id": "C07",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.81000000000005
+  },
+  {
+    "id": "C08",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8082179999976781
+  },
+  {
+    "id": "C09",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8116200000000987
+  },
+  {
+    "id": "C10",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8100000000002298
+  },
+  {
+    "id": "C11",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8098380000007561
+  },
+  {
+    "id": "C12",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8083800000001414
+  },
+  {
+    "id": "C13",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8111340000018809
+  },
+  {
+    "id": "C14",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8106479999978721
+  },
+  {
+    "id": "C15",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8098380000007723
+  },
+  {
+    "id": "C16",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8100000000000898
+  },
+  {
+    "id": "C17",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8100000000002577
+  },
+  {
+    "id": "C18",
+    "ready": true,
+    "grounded": true,
+    "animation": "walk",
+    "distance": 0.8099999999999498
+  }
+]

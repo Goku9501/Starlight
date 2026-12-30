@@ -1,0 +1,18 @@
+{"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"}
+{"s":3,"mode":"foot","state":"idle","kmh":0,"inFrame":true,"contextLost":false,"count":71,"sent":24,"fps":23.1}
+{"s":6,"mode":"car","state":"board_vehicle","kmh":0,"inFrame":true,"contextLost":false,"count":251,"sent":69,"fps":41}
+{"s":9,"mode":"car","state":"sit_drive","kmh":18,"inFrame":true,"contextLost":false,"count":431,"sent":114,"fps":47.2}
+{"s":12,"mode":"car","state":"sit_drive","kmh":0,"inFrame":true,"contextLost":false,"count":611,"sent":159,"fps":50.4}
+{"s":15,"mode":"car","state":"sit_drive","kmh":17,"inFrame":true,"contextLost":false,"count":758,"sent":196,"fps":50.1}
+{"s":18,"mode":"car","state":"sit_drive","kmh":62,"inFrame":true,"contextLost":false,"count":938,"sent":240,"fps":51.7}
+{"s":21,"mode":"car","state":"sit_drive","kmh":94,"inFrame":true,"contextLost":false,"count":1116,"sent":286,"fps":52.8}
+{"s":24,"mode":"car","state":"sit_drive","kmh":94,"inFrame":true,"contextLost":false,"count":1296,"sent":331,"fps":53.7}
+{"s":27,"mode":"car","state":"sit_drive","kmh":72,"inFrame":true,"contextLost":false,"count":1476,"sent":376,"fps":54.4}
+{"s":30,"mode":"car","state":"sit_drive","kmh":52,"inFrame":true,"contextLost":false,"count":1656,"sent":419,"fps":54.9}
+{"s":33,"mode":"car","state":"sit_drive","kmh":34,"inFrame":true,"contextLost":false,"count":1836,"sent":464,"fps":55.4}
+{"s":36,"mode":"car","state":"sit_drive","kmh":18,"inFrame":true,"contextLost":false,"count":2016,"sent":509,"fps":55.8}
+{"done":true,"count":2016,"sent":509}
+finished { frames: 509, gap: 625 }
+info: Output 'gameplay': Total frames output: 546
+OBS received 509, encoded 546
+OBS closed 0 null

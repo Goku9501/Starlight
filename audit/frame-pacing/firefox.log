@@ -1,0 +1,12 @@
+{"browser":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"}
+{"recording":true,"shadow":1024,"activated":true,"audio":true,"width":1280,"height":720}
+{"reads":2789,"peakRead":35,"avgRead":20.483327357475797}
+{"blocked":true,"stillActive":true,"contextLost":false}
+Dialog beforeunload
+Dialog dismissed, session retained
+{"stayed":true,"save":"F02_HarborBuggy","count":11151,"sent":2789,"done":true}
+finished { frames: 2789, gap: 115 }
+info: Output 'gameplay': Total frames output: 2827
+OBS received 2789, encoded 2827
+OBS closed 0 null
+Decoded 2826 frames, 1 flat frames, minimum sampled luma spread 0

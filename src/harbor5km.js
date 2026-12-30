@@ -316,36 +316,6 @@ function buildPlantGeometries(kind) {
  */
 // Keep a clear east-west lane through spawn, with stalls framing the walk to Matteo.
 export const QUAY_STALLS = [[2296,927],[2302,927],[2316,927],[2322,927],[2299,911],[2305,911],[2322,898],[2328,898]];
-function appendMarket(acc){
-  const fruit=['#ed9833','#b3442c','#8fa642'].map(c=>new THREE.Color(c).toArray());
-  QUAY_STALLS.forEach(([E,N],i)=>{
-    const {x,z}=map5kmToWorld(E,N), y=harborSurfaceY(E,N);
-    const stripe=[PAL.portTeal,PAL.terracotta,PAL.cobalt,PAL.saffron][i%4];
-    const box=(a,b,c,w,h,d,col)=>appendBox(acc,x+a,y+b,z+c,1,0,w,h,d,col);
-    for(const sx of [-1,1]) for(const sz of [-1,1])
-      box(sx*1.85,1.33,sz*.98,.1,2.66,.1,PAL.darkTimber);
-    for(let j=-5;j<=5;j++){
-      const cloth=j%2?stripe:WHITE;
-      box(j*.4,2.74,0,.401,.12,2.95,cloth);
-      for(const side of [-1,1])box(j*.4,2.55,side*1.44,.401,.3,.06,cloth);
-    }
-    box(0,.43,0,3.8,.86,2,PAL.timber);
-    for(let j=-2;j<=2;j++)box(0,.45+j*.16,0,3.85,.12,2.06,PAL.darkTimber);
-    box(0,.89,0,4,.12,2.22,PAL.quayStone);
-    for(let j=-1;j<=1;j++){
-      box(j*1.16,1.03,0,1.09,.18,1.83,PAL.timber);
-      for(let k=0;k<10;k++){
-        appendCylinder(acc,x+j*1.16+(k%2-.5)*.45,y+1.09,z+(Math.floor(k/2)-2)*.33,.175,.11,.19,6,fruit[(j+i+1)%3]);
-      }
-    }
-    // Banded terracotta pots and compact, silvery olive leaves
-    appendCylinder(acc,x+2.41,y,z,.26,.39,.63,9,PAL.terracotta);
-    appendCylinder(acc,x+2.41,y+.55,z,.43,.43,.12,9,PAL.saffron);
-    appendCylinder(acc,x+2.41,y+.61,z,.06,.05,.75,6,TRUNK);
-    for(let j=0;j<5;j++)appendCylinder(acc,x+2.41+.29*Math.cos(j*2.4),y+1.15+j*.1,z+.27*Math.sin(j*2.4),.47,.19,.59,7,j%2?FOLIAGE_OLIVE:FOLIAGE_PALM);
-  });
-}
-
 export function build5kmHarborDistrict(lighting) {
   const root = new THREE.Group();
   root.name = 'District_D01_Harbor';
@@ -525,6 +495,17 @@ export function build5kmHarborDistrict(lighting) {
         appendBox(archAcc, bx, baseY + wh.h - 2.6, w.z - wh.d * 0.5 - 0.15, 1, 0, 2.4, 2.2, 0.3, GLASS);
       }
     }
+    // Recessed side bays, teal shutters and projecting limestone sills.
+    const sideBays = Math.max(2, Math.floor(wh.d/5));
+    for (const side of [-1,1]) for (let i=0;i<sideBays;i++) {
+      const x = w.x + side*(wh.w/2+.06);
+      const z = w.z + wh.d*((i+.5)/sideBays-.5);
+      const y = baseY + wh.h*.61;
+      appendBox(archAcc,x,y,z,1,0,.16,2.25,1.85,GLASS);
+      appendBox(archAcc,x,y-1.2,z,1,0,.57,.18,2.85,PAL.limestone);
+      appendBox(archAcc,x+side*.1,y,z,1,0,.08,2.25,.1,WHITE);
+      for(const dz of [-1.17,1.17]) appendBox(archAcc,x,y,z+dz,1,0,.25,2.25,.46,PAL.portTeal);
+    }
     // Proxy silhouette block
     appendBox(proxyAcc, w.x, baseY + wh.h * 0.5, w.z, 1, 0, wh.w, wh.h, wh.d, wallCol);
     appendGableRoof(proxyAcc, w.x, baseY + wh.h, w.z, wh.w, wh.d, ridgeH, roofCol);
@@ -600,7 +581,10 @@ export function build5kmHarborDistrict(lighting) {
     const dx = Math.cos(st.yaw || 0), dz = Math.sin(st.yaw || 0);
     for (let tier = 0; tier < st.stack; tier++) {
       const col = PAL[st.colors[tier % st.colors.length]] || PAL.portTeal;
-      appendBox(cargoAcc, w.x, baseY + 1.45 + tier * 2.95, w.z, dx, dz, 11.8, 2.85, 2.55, col);
+      const y=baseY+1.45+tier*2.95;
+      appendBox(cargoAcc,w.x,y,w.z,dx,dz,11.8,2.85,2.55,col);
+      for(let i=-8;i<=8;i++) appendBox(cargoAcc,w.x+dx*i*.69,y,w.z+dz*i*.69,dx,dz,.09,2.72,2.64,col);
+      for(const sign of [-1,1]) appendBox(cargoAcc,w.x,y+sign*1.31,w.z,dx,dz,11.85,.14,2.68,DARK);
     }
   }
 
@@ -617,7 +601,27 @@ export function build5kmHarborDistrict(lighting) {
   // 5. Harbor Promenade Lamps, Benches, Crates & Bollards (1 draw)
   // --------------------------------------------------------------------------
   const propsAcc = makeAcc();
-  appendMarket(propsAcc);
+  // Suspended sailcloth pennants follow the sag of the market ropes.
+  const cloth = [PAL.terracotta, WHITE, PAL.portTeal, GOLD];
+  for (const E of [2296,2302,2316]) {
+    const x=E-2500;
+    for (const z of [1573,1589]) appendCylinder(propsAcc,x,2.6,z,.085,.06,5.1,6,PAL.darkTimber);
+    const height = i => 7.62 - 2.95*(i/20)*(1-i/20);
+    for (let i=0;i<20;i++) {
+      const y=height(i), top=height(i+1), z=1573+i*.8;
+      const v=propsAcc.pos.length/3;
+      propsAcc.pos.push(x,y,z,x,top,z+.8,x,top-.026,z+.8,x,y-.026,z,
+        x,y-.01,z+.14,x,top-.01,z+.67,x+.12,y-.62,z+.44);
+      for(let k=0;k<7;k++){
+        propsAcc.norm.push(1,0,0);
+        propsAcc.uv.push(0,0);
+        propsAcc.col.push(...(k<4?DARK:cloth[(E+i)%4]));
+      }
+      for(const [a,b,c] of [[0,1,2],[0,2,3],[4,5,6]])
+        propsAcc.idx.push(v+a,v+b,v+c,v+c,v+b,v+a);
+    }
+  }
+
   for (let E = 2005; E <= 2625; E += 26) {
     for (const N of [933, 999]) {
       const w = map5kmToWorld(E, N);

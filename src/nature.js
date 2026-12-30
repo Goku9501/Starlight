@@ -67,7 +67,7 @@ function pressureField() {
 
 // Static boulders and trunks keep their collision meshes. Loose stones
 // use local buckets and a bounded set of awake bodies, with no mesh clones.
-export function createNature() {
+export function createNature(heightAt = getTerrainHeight) {
   const field = pressureField(),
     actor = new T.Vector4(0, -5000, 0, 0);
   const shock = new T.Vector4(0, -5000, 0, 0);
@@ -174,7 +174,7 @@ export function createNature() {
       s.x += s.vx * dt;
       s.z += s.vz * dt;
       s.y += s.vy * dt;
-      const ground = getTerrainHeight(s.x, s.z) + s.radius * 0.18;
+      const ground = heightAt(s.x, s.z) + s.radius * 0.18;
       const landed = s.y <= ground;
       if (landed) {
         s.y = ground;
@@ -227,12 +227,12 @@ export function createNature() {
           wheel.getWorldPosition(wheelPos);
           wheelPos.y -= gear.radius;
           // A bridge or elevated lane cannot flatten a meadow below it.
-          if (Math.abs(wheelPos.y - getTerrainHeight(wheelPos.x, wheelPos.z)) > 0.55) continue;
+          if (Math.abs(wheelPos.y - heightAt(wheelPos.x, wheelPos.z)) > 0.55) continue;
           field.stamp(wheelPos, 0.56, 255);
           strike(wheelPos, 0.39, Math.abs(vehicle.speed));
         }
       } else {
-        if (Math.abs(p.y - getTerrainHeight(p.x, p.z)) < 0.55) {
+        if (Math.abs(p.y - heightAt(p.x, p.z)) < 0.55) {
           field.stamp(p, 0.53, 195);
           strike(p, 0.38, walker.speed);
         }

@@ -519,7 +519,7 @@ export function createStreamingTerrain({
   const jobs = new Map(), keep = new Set();
   let lastX = Infinity, lastZ = Infinity;
   function drain() {
-    const until = performance.now() + 1.75;
+    const until = performance.now() + 1.1;
     for (const [entry, task] of jobs) {
       while (performance.now() < until) {
         const row = task.rows.next();

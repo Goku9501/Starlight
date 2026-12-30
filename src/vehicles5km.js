@@ -233,8 +233,9 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
 
     // Strict Audit #3 & #4 validation: boats ONLY on deep water, cars ONLY on dry land!
     const validPose = isWater
-      ? collision.findSafeWaterNear(w.x, w.z, 120)
-      : collision.findSafeLandNear(w.x, w.z, 45);
+      ? collision.findSafeWaterNear(w.x, w.z, 120, p => floats({spec}, p.x, p.z, spawn.yaw))
+      : collision.findSafeLandNear(w.x, w.z, 180, p =>
+          !collision.resolveHull(p.x,p.y,p.z,spawn.yaw,spec.halfW,spec.halfL,null).hit);
     const px = validPose ? validPose.x : w.x;
     const pz = validPose ? validPose.z : w.z;
     const py = isWater ? -0.22 : (validPose ? validPose.y : Math.max(0.4, collision.ground(px, pz, 260, 4)));
@@ -357,11 +358,17 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
         p &&
         [p.x, p.y, p.z, p.yaw].every(Number.isFinite) &&
         Math.max(Math.abs(p.x), Math.abs(p.z)) < HALF_5KM;
+      // Old saves may carry a submerged parked car or a beached launch.
+      // Restore only the pose from home and retain upgrades, damage and fuel.
+      const usable = p => valid(p) && (v.spec.kind==='water'
+        ? floats(v,p.x,p.z,p.yaw)
+        : collision.ground(p.x,p.z)>.05 && !collision.wet(p.x,p.z,p.y));
       const r = valid(saved) ? saved : v.home;
-      v.yaw = r.yaw;
-      v.root.position.set(r.x, r.y, r.z);
+      const pose = usable(r) ? r : v.home;
+      v.yaw = pose.yaw;
+      v.root.position.set(pose.x, pose.y, pose.z);
       v.root.rotation.set(0, v.yaw, 0, 'YXZ');
-      v.safePose = { ...(valid(r.safePose) ? r.safePose : v.home) };
+      v.safePose = { ...(usable(r.safePose) ? r.safePose : v.home) };
       v.condition = Number.isFinite(r.condition) ? THREE.MathUtils.clamp(r.condition, 0, 100) : 100;
       v.fuel = Number.isFinite(r.fuel) ? THREE.MathUtils.clamp(r.fuel, 0, 100) : 100;
       v.lowRange = !!r.lowRange;
@@ -516,7 +523,6 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
   function stepLandFixed(v, input) {
     const m = v.motion;
     if (m.free) {
-      v.impact = 0;
       const landed = freeStep(v, collision, input, constrainFlight);
       if (landed) readContact5km(v);
       if (v.impact > 3) audio?.impact(Math.min(1, v.impact / 16));
@@ -606,6 +612,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     if (res.hit) {
       const into = (dx * -res.nx + dz * -res.nz) / STEP;
       if (into > 3.5) {
+        v.impact=into;
         const dmg = Math.min(18, (into - 3.0) * 1.1);
         v.condition = Math.max(0, v.condition - dmg);
         const side = res.nx * cz - res.nz * sx;
@@ -682,7 +689,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       v.safePose.yaw = v.yaw;
     }
 
-    v.runningGear.advance(travel, m.roadAngle);
+    v.runningGear.advance(travel, m.roadAngle,angle,latTravel,input.parking);
     v.cabin?.turn?.(v.steerAngle);
   }
 
@@ -781,7 +788,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
   }
 
   /** Summon nearest land vehicle (or boat ONLY if on deep water!) safely without spawning underground/underwater. */
-  function summonNear(x, z, yaw, preferBoat = false, selectedId = null) {
+  function summonNear(x, z, yaw, preferBoat = false, selectedId = null, beside = false) {
     const selected = vehicles.find(v=>v.id===selectedId && (v.spec.kind==='water')===preferBoat);
     if (preferBoat) {
       const boat = selected || vehicles.find((v) => v.spec.kind === 'water');
@@ -798,6 +805,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       }
       boat.root.position.set(waterSpot.x, -0.22, waterSpot.z);
       boat.yaw = yaw;
+      boat.root.rotation.set(0,yaw,0);
       Object.assign(boat.safePose,{...waterSpot,yaw});
       applyClassTuning(boat);
       return enterVehicle(boat);
@@ -805,7 +813,16 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     const car =
       selected || vehicles.find((v) => v.type === 'V05') || vehicles.find((v) => v.spec.kind === 'land');
     if (!car) return null;
-    const landSpot = collision.findSafeLandNear(
+    const side=car.spec.halfW+.68;
+    let landSpot;
+    if (beside) {
+      for (const dir of [1,-1]) {
+        const px=x+Math.cos(yaw)*side*dir, pz=z-Math.sin(yaw)*side*dir;
+        const p=collision.safe(px,pz,260,car.root,.72);
+        if(p && Math.abs(p.y-collision.ground(x,z))<.45 &&
+          !hull(car,p.x,p.y,p.z,yaw).hit) {landSpot=p;break;}
+      }
+    } else landSpot = collision.findSafeLandNear(
       x,
       z,
       36,
@@ -935,6 +952,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     }
     winchActive = false;
     winchLine.visible = false;
+    v.recovered = true;
     onNotify?.(repairFull ? 'Vehicle repaired & refueled.' : 'Vehicle recovered.');
     return true;
   }
@@ -968,6 +986,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     if (activeVehicle && h > 0) {
       const v = activeVehicle;
       const m = v.motion;
+      v.impact=0;
       m.remainder += h;
       while (m.remainder + 1e-10 >= STEP) {
         if (v.spec.kind === 'land') stepLandFixed(v, input);

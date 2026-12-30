@@ -87,7 +87,7 @@ export function create5kmAudioEngine() {
   }
 
   function burst(bus, frequency, volume, duration, kind = 'noise', pan = 0) {
-    if (!ctx || ctx.state !== 'running' || !levels[bus]) return;
+    if (!activated || !ctx || ctx.state !== 'running' || !levels[bus]) return;
     const v = makeVoice(bus, frequency, kind, 0, pan);
     const now = ctx.currentTime;
     v.gain.setValueAtTime(0, now);
@@ -96,12 +96,20 @@ export function create5kmAudioEngine() {
     v.src.stop(now + duration + 0.02);
   }
 
-  function unlock() {
+  // Build the silent graph during world loading. Opening the audio device
+  // synchronously on the first steering key can block several frames.
+  let activated = false;
+  function prepare() {
     if (typeof window === 'undefined' || !window.AudioContext) return;
     if (!ctx) {
-      ctx = new window.AudioContext();
+      try {
+        ctx = new window.AudioContext();
+      } catch {
+        // Some browsers only allow creation during a trusted input event.
+        return;
+      }
       master = ctx.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = 0;
       master.connect(ctx.destination);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
@@ -118,17 +126,26 @@ export function create5kmAudioEngine() {
       windNoise = makeVoice('ambience', 260, 'noise', 0);
       forestNoise = makeVoice('ambience', 1200, 'noise', 0);
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  function unlock() {
+    if (!ctx) prepare();
+    if (!ctx || document.hidden) return;
+    activated = true;
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted')
+      ctx.resume().catch(() => {});
   }
 
   if (typeof window !== 'undefined') {
+    prepare();
+    if (ctx?.state === 'running') ctx.suspend().catch(() => {});
     for (const evt of ['keydown', 'pointerdown']) {
       window.addEventListener(evt, unlock, { capture: true });
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (ctx && document.hidden) ctx.suspend().catch(() => {});
-        else if (ctx) unlock();
+        else if (ctx && activated) unlock();
       });
     }
   }
@@ -150,7 +167,7 @@ export function create5kmAudioEngine() {
   }
 
   function update(dt, { paused = false, mode = 'free', speed = 0, grounded = true, swimming = false, surface = 'asphalt', altitude = 20, distToSea = 120, vehicle = null, lowRange = false, braking = false } = {}) {
-    if (!ctx || ctx.state !== 'running') return;
+    if (!activated || !ctx || ctx.state !== 'running') return;
     mod(master.gain, paused ? 0.04 : 0.52, 0.08);
     if (paused) return;
 

@@ -6,7 +6,10 @@
 import * as THREE from 'three';
 import TRAFFIC_5KM from '../world/traffic5km.json' with { type: 'json' };
 import { map5kmToWorld } from './worldData.js';
-import { init5kmRoadNetwork } from './roads5km.js';
+import { loadGLB5km } from './assets5km.js';
+import { VEHICLE_SPECS } from './vehicles.js';
+import { installWheels } from './wheels.js';
+import { init5kmRoadNetwork, sample5kmRoadDeckHeight } from './roads5km.js';
 
 export { TRAFFIC_5KM };
 
@@ -115,7 +118,7 @@ function buildVehicleGeometry(kind) {
 function compileRoadTrack(road) {
   const pts = road.samples.map((s) => {
     const w = map5kmToWorld(s.E, s.N);
-    return { x: w.x, y: s.y + 0.35, z: w.z, E: s.E, N: s.N };
+    return { x: w.x, y: s.y + 0.24, z: w.z, E: s.E, N: s.N };
   });
   if (road.closed && pts.length > 1) pts.push({ ...pts[0] });
   const cum = [0];
@@ -134,7 +137,7 @@ function compileRoadTrack(road) {
 }
 
 /** Sample world position, smooth lane offset (supports continuous U-turn arcs), yaw & road pitch. */
-export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null) {
+export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null, out = {}) {
   let d = distM % track.totalLen;
   if (d < 0) d += track.totalLen;
   const cum = track.cum;
@@ -170,22 +173,19 @@ export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null) {
     // Tangent along semicircle: d/dA = -rx * sinA + tx * cosA
     const vx = tx * cosA - rx * sinA;
     const vz = tz * cosA - rz * sinA;
-    return {
-      x: wx,
-      y: cy,
-      z: wz,
-      yaw: Math.atan2(-vz, vx),
-      pitch: Math.atan2(dy, horiz) * cosA,
-    };
+    out.x = wx;
+    out.y = cy;
+    out.z = wz;
+    out.yaw = Math.atan2(-vz,vx);
+    out.pitch = Math.atan2(dy,horiz)*cosA;
+  } else {
+    out.x = cx + rx*laneOff;
+    out.y = cy;
+    out.z = cz + rz*laneOff;
+    out.yaw = Math.atan2(-tz,tx);
+    out.pitch = Math.atan2(dy,horiz);
   }
-
-  return {
-    x: cx + rx * laneOff,
-    y: cy,
-    z: cz + rz * laneOff,
-    yaw: Math.atan2(-tz, tx),
-    pitch: Math.atan2(dy, horiz),
-  };
+  return out;
 }
 
 /**
@@ -256,7 +256,19 @@ export function build5kmTraffic(mood) {
       inst.setColorAt(idx, tmpColor);
     });
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    meshes[kind] = { inst, list };
+    const pool=meshes[kind] = { inst, list, cars:[], active:0 };
+    const type={coupe:'V02',van:'V01',truck:'V04'}[kind];
+    const spec=VEHICLE_SPECS[type];
+    pool.spec=spec;
+    // Split wheels once on a private clone. Pooled cars share immutable
+    // buffers and materials, independent of fleet deformation and repairs.
+    loadGLB5km(spec.file).then(gltf=>{
+      if (!gltf) return;
+      const model=gltf.scene.clone(true);
+      pool.gear=installWheels(model,type);
+      model.traverse(o=>{if(o.isMesh) o.receiveShadow=o.castShadow=true;});
+      pool.model=model;
+    });
     group.add(inst);
   }
 
@@ -266,16 +278,17 @@ export function build5kmTraffic(mood) {
   let lastTime = 0;
   // Advance by travelled arc length. Check the previous frame's poses so
   // vehicle order does not affect following distance or crossing priority.
-  const snapshots = [];
-  function update(elapsed, obstacles = null) {
+  const snapshots = [], pools = Object.values(meshes);
+  function update(elapsed, obstacles = null, eye = null) {
     const dt = Math.min(.2, Math.max(0, elapsed-lastTime));
     lastTime = elapsed;
     if (obstacles) for (let i=0;i<livePoses.length;i++)
       Object.assign(snapshots[i] ??= {},livePoses[i]);
     livePoses.length = 0;
-    for (const [kind, { inst, list }] of Object.entries(meshes)) {
-      const halfL = kind === 'truck' ? 3.1 : kind === 'van' ? 2.55 : 2.2;
-      const halfW = kind === 'truck' ? 1.15 : kind === 'van' ? 1.05 : 0.95;
+    for (const pool of pools) {
+      const {inst,list}=pool;
+      pool.active=0;
+      const {halfL,halfW}=pool.spec;
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
         const previous = snapshots[livePoses.length];
@@ -284,8 +297,9 @@ export function build5kmTraffic(mood) {
           const fx = Math.cos(previous.yaw),
             fz = -Math.sin(previous.yaw);
           let limit = v.speed;
-          for (const list of [obstacles, snapshots])
-            for (const other of list) {
+          for (let pass = 0; pass < 2; pass++) {
+            const targets = pass ? snapshots : obstacles;
+            for (const other of targets) {
               if (other === previous || other.visible === false) continue;
               const p = other.position || other;
               const dx = p.x - previous.x,
@@ -297,6 +311,7 @@ export function build5kmTraffic(mood) {
               const lead = other.speed ? Math.max(0, other.speed * Math.cos(other.yaw - previous.yaw)) : 0;
               limit = Math.min(limit, Math.sqrt(12 * gap + lead * lead), gap / Math.max(0.001, dt));
             }
+          }
           speed = THREE.MathUtils.clamp(
             limit,
             Math.max(0, previous.speed - 10 * dt),
@@ -304,10 +319,10 @@ export function build5kmTraffic(mood) {
           );
           v.travel += speed * dt;
         } else v.travel = elapsed * speed;
-        let pose;
+        const pose = v.pose ??= {};
         if (v.track.closed) {
           const dist = v.startDist + v.travel * v.dir;
-          pose = sampleTrafficPose(v.track, dist, v.dir, null);
+          sampleTrafficPose(v.track, dist, v.dir, null, pose);
         } else {
           // Smooth continuous loop with semicircular U-turn arcs at both endpoints (zero lane teleport!)
           const margin = 14;
@@ -317,24 +332,51 @@ export function build5kmTraffic(mood) {
           const cycle = usable * 2 + arcLen * 2;
           const raw = (((v.startDist + v.travel) % cycle) + cycle) % cycle;
           if (raw < usable) {
-            pose = sampleTrafficPose(v.track, margin + raw, 1, null);
+            sampleTrafficPose(v.track, margin + raw, 1, null, pose);
           } else if (raw < usable + arcLen) {
-            pose = sampleTrafficPose(v.track, margin + usable, 1, (raw - usable) / arcLen);
+            sampleTrafficPose(v.track, margin + usable, 1, (raw - usable) / arcLen, pose);
           } else if (raw < usable * 2 + arcLen) {
-            pose = sampleTrafficPose(v.track, margin + usable - (raw - usable - arcLen), -1, null);
+            sampleTrafficPose(v.track, margin + usable - (raw - usable - arcLen), -1, null, pose);
           } else {
-            pose = sampleTrafficPose(v.track, margin, -1, (raw - usable * 2 - arcLen) / arcLen);
+            sampleTrafficPose(v.track, margin, -1, (raw - usable * 2 - arcLen) / arcLen, pose);
+          }
+        }
+        const near = eye && pool.model && Math.hypot(eye.x-pose.x,eye.z-pose.z)<(v.close?125:110);
+        v.close=!!near;
+        if (near) {
+          const slot=pool.active++;
+          if (!pool.cars[slot]) {
+            const car=pool.model.clone(true);
+            const wheels=car.children.filter(c=>c.name==='Wheel');
+            group.add(car);
+            pool.cars.push({car,wheels});
+          }
+          const {car,wheels}=pool.cars[slot];
+          car.visible=true;
+          pose.y=sample5kmRoadDeckHeight(2500+pose.x,2500-pose.z)??pose.y;
+          car.position.set(pose.x,pose.y,pose.z);
+          car.rotation.set(-pose.pitch,pose.yaw+Math.PI/2,0,'YXZ');
+          const delta=pose.yaw-(previous?.yaw??pose.yaw);
+          const steer=Math.atan2(pool.gear.wheelbase*Math.sin(delta),Math.max(.01,speed*dt));
+          for(const wheel of wheels) {
+            wheel.rotation.x=v.travel/pool.gear.radius;
+            wheel.rotation.y=wheel.position.z>0?THREE.MathUtils.clamp(steer,-.55,.55):0;
           }
         }
         dummy.position.set(pose.x, pose.y, pose.z);
         // YXZ order: first yaw to road heading, then pitch to road grade around local Z (forward = +X)
         dummy.rotation.set(0, pose.yaw, pose.pitch, 'YXZ');
-        dummy.scale.setScalar(1);
+        dummy.scale.setScalar(near ? 0 : 1);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
-        livePoses.push(Object.assign(v.pose ??= {}, pose, {halfW,halfL,speed}));
+        pose.halfW = halfW;
+        pose.halfL = halfL;
+        pose.speed = speed;
+        livePoses.push(pose);
       }
+      for(let i=pool.active;i<pool.cars.length;i++) pool.cars[i].car.visible=false;
       inst.instanceMatrix.needsUpdate = true;
+      inst.boundingSphere=null;
     }
   }
 
@@ -349,7 +391,8 @@ export function build5kmTraffic(mood) {
       coupes: buckets.coupe.length,
       vans: buckets.van.length,
       trucks: buckets.truck.length,
-      draws: group.children.length,
+      draws: Object.keys(meshes).length,
+      detailedVehicles: Object.values(meshes).reduce((n,p)=>n+p.active,0),
     }),
   };
 }

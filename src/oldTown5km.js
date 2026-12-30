@@ -320,7 +320,7 @@ export function build5kmOldTownDistrict(lighting) {
   // 2. Dense Terraced Terracotta Houses & 34 m San Marco Campanile (1 draw)
   // --------------------------------------------------------------------------
   const archAcc = makeAcc();
-  for (const h of D02_OLD_TOWN.houses) {
+  for (const [index,h] of D02_OLD_TOWN.houses.entries()) {
     const w = map5kmToWorld(h.E, h.N);
     const yaw = h.yaw || 0;
     const cs = Math.cos(yaw), sn = Math.sin(yaw);
@@ -334,6 +334,7 @@ export function build5kmOldTownDistrict(lighting) {
 
     // Grounded stone cellar plinth descending 5.2 m into slope
     appendBox(archAcc, w.x, baseY - foundDepth * 0.5 + 0.6, w.z, dirX, dirZ, h.w + 0.6, foundDepth + 1.2, h.d + 0.6, PAL.darkStone);
+    if (index%3===0) continue; // GLB frontage on the retained cellar
     // Warm Mediterranean stucco house volume
     appendBox(archAcc, w.x, baseY + h.h * 0.5, w.z, dirX, dirZ, h.w, h.h, h.d, wallCol);
     // Stone cornice eaves band

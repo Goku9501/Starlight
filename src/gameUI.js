@@ -28,6 +28,8 @@ export function create5kmGameUI({
   setQuality,
   getAutoRes,
   setAutoRes,
+  getRecording,
+  setRecording,
   onStartNewGame,
   onContinueGame,
   onSaveGame,
@@ -204,6 +206,7 @@ export function create5kmGameUI({
   const charBadgeEl = document.getElementById('ag-char-badge');
   const animBadgeEl = document.getElementById('ag-anim-badge');
 
+  let lastVehicle='',lastHp=100;
   let inMenu = !isDevMode;
   let paused = false;
   let activeTab = 'pause';
@@ -244,7 +247,7 @@ export function create5kmGameUI({
     hudEl.classList.toggle('hidden', inMenu);
     if (inMenu) {
       refreshMainMenuSave();
-      closeModal(true);
+      closeModal();
     }
     blurActive();
   }
@@ -260,14 +263,14 @@ export function create5kmGameUI({
     blurActive();
   }
 
-  function closeModal(silent = false) {
+  function closeModal() {
     modalEl.classList.add('hidden');
     paused = false;
     if (openedFromMainMenu && inMenu) {
       mainMenuEl.classList.remove('hidden');
     }
     openedFromMainMenu = false;
-    if (!silent) onPauseChanged?.(false);
+    onPauseChanged?.(false);
     blurActive();
   }
 
@@ -394,6 +397,7 @@ export function create5kmGameUI({
             </select>
           </label>
           <label>Automatic Dynamic Resolution <input type="checkbox" id="ag-set-autores" ${autoR ? 'checked' : ''} /></label>
+          <label>Recording mode (720p budget, lighter shadows) <input type="checkbox" id="ag-set-recording" ${getRecording() ? 'checked' : ''} /></label>
           <label>Time of Day (<span id="ag-set-tod-val">${hr.toFixed(1)}h</span>)
             <input type="range" id="ag-set-tod" min="5.5" max="22.5" step="0.1" value="${hr}" />
           </label>
@@ -415,6 +419,7 @@ export function create5kmGameUI({
         showToast(`Graphics quality: ${e.target.value.toUpperCase()}`);
       };
       document.getElementById('ag-set-autores').onchange = (e) => setAutoRes(e.target.checked);
+      document.getElementById('ag-set-recording').onchange = (e) => setRecording(e.target.checked);
       const todIn = document.getElementById('ag-set-tod');
       const todLbl = document.getElementById('ag-set-tod-val');
       todIn.oninput = () => {
@@ -436,6 +441,7 @@ export function create5kmGameUI({
         <h2>Controls</h2>
         <div class="ag-controls-grid">
           <div><strong>W / A / S / D or Arrows</strong><span>Move / Drive / Sail</span></div>
+          <div><strong>Switching apps</strong><span>Release W before pressing Command or Ctrl to avoid closing the tab.</span></div>
           <div><strong>Alt / Shift</strong><span>Slow Walk / Run &amp; Boost</span></div>
           <div><strong>Q</strong><span>Strafe / Walk Backward</span></div>
           <div><strong>Space</strong><span>Jump (On Foot) / Brake (Vehicle)</span></div>
@@ -482,7 +488,7 @@ export function create5kmGameUI({
   document.getElementById('ag-btn-open-garage').onclick = () => openModal('garage', false);
   document.getElementById('ag-btn-open-pause').onclick = () => openModal('pause', false);
   document.getElementById('ag-nav-map').onclick = () => {
-    closeModal(true);
+    closeModal();
     onOpenMap?.();
   };
   for (const btn of modalEl.querySelectorAll('.ag-nav-btn[data-tab]')) {
@@ -497,6 +503,11 @@ export function create5kmGameUI({
     compassTrack.appendChild(el);
     return { ...t, el };
   });
+
+  // Replacing an unchanged text node invalidates HUD layout in Firefox.
+  function label(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
 
   function updateHud({ cameraYawRad, playerState, districtName, sunHour, interactPrompt }) {
     if (inMenu || !hudEl) return;
@@ -522,32 +533,44 @@ export function create5kmGameUI({
       // Bearing: North = -Z (0 deg), East = +X (90 deg)
       const bearingDeg = (((Math.atan2(dx, -dz) * 180) / Math.PI) % 360 + 360) % 360;
       const diff = ((bearingDeg - headingDeg + 540) % 360) - 180;
-      const clamped = Math.max(-82, Math.min(82, diff));
+      const clamped = Math.max(-61, Math.min(61, diff));
       compassMarker.classList.remove('hidden');
       compassMarker.style.left = `${50 + (clamped / 85) * 46}%`;
-      markerDistEl.textContent = distM >= 1000 ? `${(distM / 1000).toFixed(1)}km` : `${distM}m`;
+      const distance=distM>=1000?(distM/1000).toFixed(1)+' km':distM+' m';
+      label(markerDistEl, (diff< -61?'◀ ':'')+distance+(diff>61?' ▶':''));
     } else {
       compassMarker.classList.add('hidden');
     }
 
     // 2. Top-left District, Clock, Credits & Objective Whisper
-    districtNameEl.textContent = districtName;
+    label(districtNameEl, districtName);
     const hh = Math.floor(sunHour) % 24;
     const mm = Math.floor((sunHour - Math.floor(sunHour)) * 60);
-    clockTextEl.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
-    creditsTextEl.textContent = `${missions.progress.credits} CR`;
+    label(clockTextEl, `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+    label(creditsTextEl, `${missions.progress.credits} CR`);
     const activeM = missions.getActiveMission();
     if (activeM) {
-      objTitleEl.textContent = activeM.title;
-      objSubEl.textContent = activeM.summary;
+      label(objTitleEl, activeM.title);
+      const toNpc=activeM.targetNpcId && playerState.mode!=='foot';
+      const objective=toNpc && marker && Math.hypot(marker.x-playerState.x,marker.z-playerState.z)<9
+        ? 'Stop and press F to get out, then E to talk.'
+        : toNpc ? 'Follow the gold marker back to '+(activeM.targetNpcId==='C05'?'Matteo at the quay':'your contact')+'.' : activeM.summary;
+      label(objSubEl, marker?.kind==='waypoint' ? 'Following your map pin. Track objective in Objectives to return.' : objective);
     } else {
-      objTitleEl.textContent = 'Free Exploration';
-      objSubEl.textContent = `${missions.progress.discoveredDistricts.length}/12 Districts Discovered · Shift-click Map to set waypoint`;
+      label(objTitleEl, 'Free Exploration');
+      label(objSubEl, `${missions.progress.discoveredDistricts.length}/12 Districts Discovered · Shift-click Map to set waypoint`);
     }
 
     // 3. Contextual interaction prompt
+    const active = fleet.getActiveVehicle();
+    if (active?.motion.free?.asleep) interactPrompt='[R] Recover vehicle';
+    else if (active && playerState.condition<=0) interactPrompt='[G] Garage · Field repair';
+    if (active && active.id===lastVehicle && lastHp-playerState.condition>=3)
+      showToast('Impact · '+playerState.condition+'% condition · G for repairs',2200);
+    lastVehicle=active?.id;
+    lastHp=playerState.condition;
     if (interactPrompt) {
-      interactEl.textContent = interactPrompt;
+      label(interactEl, interactPrompt);
       interactEl.classList.remove('hidden');
     } else {
       interactEl.classList.add('hidden');
@@ -560,28 +583,29 @@ export function create5kmGameUI({
     footHudEl.classList.toggle('hidden', isVeh);
 
     if (isVeh) {
-      vehNameEl.textContent = playerState.vehicleName || (playerState.mode === 'boat' ? 'Coastal Launch' : 'Expedition 4x4');
-      vehSurfEl.textContent = (playerState.surface || 'asphalt').toUpperCase();
-      speedNumEl.textContent = String(Math.round(Math.abs(playerState.speed) * 3.6));
-      gearPillEl.textContent = playerState.speed < -0.3 ? 'R' : playerState.mode === 'boat' ? 'D' : `G${playerState.gear || 1}`;
-      flagRange.textContent = playerState.lowRange ? 'L' : 'H';
+      label(vehNameEl, playerState.vehicleName || (playerState.mode === 'boat' ? 'Coastal Launch' : 'Expedition 4x4'));
+      label(vehSurfEl, (playerState.surface || 'asphalt').toUpperCase());
+      label(speedNumEl, String(Math.round(Math.abs(playerState.speed) * 3.6)));
+      label(gearPillEl, playerState.speed < -0.3 ? 'R' : playerState.mode === 'boat' ? 'D' : `G${playerState.gear || 1}`);
+      label(flagRange, playerState.lowRange ? 'L' : 'H');
       flagRange.classList.toggle('on', !!playerState.lowRange);
       flagAwd.classList.toggle('on', !!playerState.awd);
       flagDiff.classList.toggle('on', !!playerState.diffLock);
       flagWinch.classList.toggle('on', fleet.getWinchActive());
       flagLights.classList.toggle('on', fleet.getHeadlightsOn());
+      barHp.style.background=playerState.condition<35?'#ff8766':playerState.condition<70?'#ffcc71':'';
       barHp.style.width = `${Math.max(0, Math.min(100, playerState.condition))}%`;
       barFuel.style.width = `${Math.max(0, Math.min(100, playerState.fuel))}%`;
 
       if (playerState.mode === 'car') {
         pitchBar.style.transform = `rotate(${-playerState.pitchDeg}deg)`;
         rollBar.style.transform = `rotate(${playerState.rollDeg}deg)`;
-        pitchVal.textContent = `${playerState.pitchDeg}°`;
-        rollVal.textContent = `${playerState.rollDeg}°`;
+        label(pitchVal, `${playerState.pitchDeg}°`);
+        label(rollVal, `${playerState.rollDeg}°`);
       }
     } else {
-      charBadgeEl.textContent = playerState.charName || 'Aria · Trail Explorer';
-      animBadgeEl.textContent = (playerState.animState || 'idle').replace(/_/g, ' ');
+      label(charBadgeEl, playerState.charName || 'Aria · Trail Explorer');
+      label(animBadgeEl, (playerState.animState || 'idle').replace(/_/g, ' '));
     }
   }
 
@@ -592,6 +616,7 @@ export function create5kmGameUI({
     isPaused: () => paused,
     openModal,
     closeModal,
+    isModalOpen: () => !modalEl.classList.contains('hidden'),
     togglePause: () => (paused ? closeModal() : openModal('pause', false)),
     openGarage: () => openModal('garage', false),
     updateHud,

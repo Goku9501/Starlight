@@ -1,0 +1,37 @@
+npm notice run aurelia-threejs-world@1.0.0 test:5km
+npm notice run node tools/aaa-5km-verify.cjs
+
+=== Aurelia 5 km AAA End-to-End Browser Verification ===
+1. Main Menu & Boot: {"inMenu":true,"devHudVisible":false,"mainMenuVisible":true,"audioContexts":0,"colliders":3570,"env":{"pines":1350,"broadleafs":620,"grassTufts":2400,"boulders":450,"lookoutTowers":4},"fleet":{"totalVehicles":16,"landCount":13,"boatCount":3,"loadedModels":2}}
+2. Rigged GLB Walk & Spacebar Jump: moved 2.85 m, active=true
+3. Hero switched to: C08
+4. Opening Mission Progress: {"done":["M01_HarborWelcome"],"active":"M02_CoastalDelivery","credits":250}
+5. Spawn Safety Audit (#3/#4/#5): {"inlandMode":"foot","inlandY":47.74,"oceanMode":"foot","oceanSwim":true}
+6. Golden-Hour Off-Road 4x4: {"mode":"car","lowRange":true,"diffLock":true,"speedKmh":28.8}
+Movement: walk/run/strafe, hero selection race, blur and held jump passed
+Transfers: door entry, moving exit request, braking, dismount and re-entry passed
+Impact: {
+  saved: true,
+  id: 'F01_HarborVan',
+  hp: 93.36184013601728,
+  fuel: 99.93912500000144,
+  parts: 14,
+  low: true
+}
+Reload, deformation replay, flight, inversion, landing, recovery and paid repair passed
+WebGL loss, restoration and resumed driving passed
+Checkpoint: M02_CoastalDelivery
+Checkpoint: M03_CanyonLookout
+Checkpoint: M04_OasisBazaar
+Checkpoint: M05_QuarryRockCrawl
+Checkpoint: M06_LighthouseVoyage
+Checkpoint: M07_WindMesaRidge
+Checkpoint: M08_SaltFlatsRun
+Checkpoint: M09_OliveRiverFord
+Checkpoint: M10_SolarHelios
+Checkpoint: M11_ObservatorySummit
+All 11 objective triggers passed
+Harbor pier, launch boarding and dry return passed
+Walking with all 18 playable characters passed
+
+ALL AAA 5 KM VERIFICATION CHECKS PASSED (0 errors)! Shots saved to /tmp/aurelia-recheck

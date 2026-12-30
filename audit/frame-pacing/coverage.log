@@ -1,0 +1,94 @@
+npm notice run aurelia-threejs-world@1.0.0 test:coverage5km
+npm notice run node tools/coverage-5km.cjs
+New game after pause {
+  totalNamed: 18,
+  localRoles: 68,
+  loaded: 14,
+  activeNear: 11,
+  activeMedium: 3
+}
+Camera off-screen 0 /120
+{
+  districts: [
+    { id: 'D01_harbor', calls: 261, npcs: 0, mode: 'foot' },
+    { id: 'D02_old_town', calls: 117, npcs: 2, mode: 'foot' },
+    { id: 'D03_oasis_market', calls: 96, npcs: 2, mode: 'foot' },
+    { id: 'D04_downtown', calls: 102, npcs: 1, mode: 'foot' },
+    { id: 'D05_canyon_gorge', calls: 115, npcs: 3, mode: 'foot' },
+    { id: 'D06_quarry', calls: 87, npcs: 0, mode: 'foot' },
+    { id: 'D07_lighthouse_islands', calls: 82, npcs: 1, mode: 'foot' },
+    { id: 'D08_wind_mesa', calls: 108, npcs: 2, mode: 'foot' },
+    { id: 'D09_salt_flats', calls: 93, npcs: 0, mode: 'foot' },
+    { id: 'D10_olive_valleys', calls: 51, npcs: 1, mode: 'foot' },
+    { id: 'D11_solar_basin', calls: 105, npcs: 1, mode: 'foot' },
+    { id: 'D12_observatory_peak', calls: 41, npcs: 2, mode: 'foot' }
+  ],
+  fleet: [ 'V01', 'V05', 'V02', 'V03', 'V04', 'V06' ],
+  seen: [
+    'B01',  'B02',  'B03',  'B04',  'B05',  'B06',
+    'F01',  'F02',  'F03',  'F04',  'F05',  'F06',
+    'F08',  'G01',  'G02',  'G03',  'G04',  'G05',
+    'G06',  'G07',  'G08',  'H01',  'H02',  'H03',
+    'H04',  'H05',  'H06',  'K01',  'K02',  'K03',
+    'K04',  'K05',  'K06',  'K07',  'K08',  'K10',
+    'P01',  'P02',  'P03',  'P04',  'P05',  'P06',
+    'P07',  'P08',  'P09',  'P10',  'T01',  'T02',
+    'T03',  'T04',  'T05',  'T06',  'T07',  'T08',
+    'TR01', 'TR02', 'TR03', 'TR04', 'TR05', 'TR06'
+  ],
+  planned: 60,
+  loaded: [
+    'T05', 'K10',  'G07',  'G05', 'P07',  'TR05',
+    'P08', 'TR04', 'G02',  'F03', 'F06',  'F05',
+    'F04', 'P05',  'F08',  'K06', 'H03',  'P01',
+    'P10', 'G01',  'G04',  'T01', 'P06',  'TR01',
+    'T03', 'TR03', 'P02',  'F02', 'H05',  'G08',
+    'F01', 'P04',  'P03',  'T07', 'TR02', 'P09',
+    'T06', 'T02',  'B03',  'B05', 'G06',  'T08',
+    'T04', 'K07',  'G03',  'H06', 'H02',  'K01',
+    'K03', 'K02',  'K05',  'H04', 'H01',  'B02',
+    'B01', 'K04',  'TR06', 'B04', 'B06',  'K08'
+  ],
+  failed: [],
+  visible: [
+    'G05',  'TR05',
+    'TR04', 'TR01',
+    'TR03', 'TR02',
+    'T08',  'T04',
+    'K05'
+  ],
+  missing: []
+}
+Testing F01_HarborVan
+Boarded and exited F01_HarborVan
+Testing F02_HarborBuggy
+Boarded and exited F02_HarborBuggy
+Testing F03_OldTownEV
+Boarded and exited F03_OldTownEV
+Testing F04_OasisTrike
+Boarded and exited F04_OasisTrike
+Testing F05_DowntownEV
+Boarded and exited F05_DowntownEV
+Testing F06_DowntownBuggy
+Boarded and exited F06_DowntownBuggy
+Testing F07_CanyonVan
+Boarded and exited F07_CanyonVan
+Testing F08_QuarryHauler
+Boarded and exited F08_QuarryHauler
+Testing F09_LighthouseBuggy
+Boarded and exited F09_LighthouseBuggy
+Testing F10_WindMesaVan
+Boarded and exited F10_WindMesaVan
+Testing F11_SaltFlatsBuggy
+Boarded and exited F11_SaltFlatsBuggy
+Testing F12_OliveValleyVan
+Boarded and exited F12_OliveValleyVan
+Testing F13_ObservatoryHauler
+Boarded and exited F13_ObservatoryHauler
+Testing B01_HarborLaunch
+Boarded and exited B01_HarborLaunch
+Testing B02_LighthouseFerry
+Boarded and exited B02_LighthouseFerry
+Testing B03_SaltCoastBoat
+Boarded and exited B03_SaltCoastBoat
+GLB requests 84
