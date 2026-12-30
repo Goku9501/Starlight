@@ -1,0 +1,524 @@
+{
+  "distance": 5000.277375743622,
+  "seconds": 152.5278000000015,
+  "firstInputMs": 0.29999999701976776,
+  "firstFrameMs": 16.699999999999818,
+  "audio": true,
+  "movingAt": 1,
+  "movingWorst": 17.79999999998836,
+  "frames": 9151,
+  "fps": 59.99562047049725,
+  "p95": 17.5,
+  "worst": 17.79999999998836,
+  "over33": 0,
+  "slow": [],
+  "off": 0,
+  "air": 0,
+  "maxError": 0.7129745676719539,
+  "samples": [
+    {
+      "m": 0,
+      "speed": 0,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 0
+      },
+      "pixels": [
+        1024,
+        576
+      ],
+      "calls": 170,
+      "triangles": 1049798,
+      "index": 5,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.0028722579177336348
+    },
+    {
+      "m": 250,
+      "speed": 32.86658745578786,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1088,
+        612
+      ],
+      "calls": 177,
+      "triangles": 1050652,
+      "index": 36,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.13344438465263012
+    },
+    {
+      "m": 500,
+      "speed": 32.82695745726444,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1216,
+        684
+      ],
+      "calls": 191,
+      "triangles": 1051537,
+      "index": 68,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 750,
+      "speed": 33.820621031134316,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 159,
+      "triangles": 1008409,
+      "index": 99,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 1000,
+      "speed": 34.03771156536921,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 150,
+      "triangles": 975303,
+      "index": 131,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 1250,
+      "speed": 33.637315406524856,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 177,
+      "triangles": 1047931,
+      "index": 163,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 1500,
+      "speed": 33.41171161307949,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 184,
+      "triangles": 1062980,
+      "index": 194,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 1750,
+      "speed": 33.927376396278774,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 179,
+      "triangles": 1000503,
+      "index": 225,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 2000,
+      "speed": 33.142888728247605,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 156,
+      "triangles": 997188,
+      "index": 257,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 2250,
+      "speed": 32.94469688704037,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 193,
+      "triangles": 1036805,
+      "index": 288,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 2500,
+      "speed": 33.411359658716044,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 186,
+      "triangles": 959372,
+      "index": 319,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 2750,
+      "speed": 33.67756643274473,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 159,
+      "triangles": 973876,
+      "index": 350,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 3000,
+      "speed": 33.230784043786684,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 158,
+      "triangles": 1007414,
+      "index": 381,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 3250,
+      "speed": 32.84542140262717,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 145,
+      "triangles": 967266,
+      "index": 412,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 3500,
+      "speed": 34.15298469700652,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 0,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 183,
+      "triangles": 1090110,
+      "index": 443,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 3750,
+      "speed": 34.227053427630324,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 21,
+        "mirror": true,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 231,
+      "triangles": 1523755,
+      "index": 474,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 4000,
+      "speed": 33.49381092427134,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 167,
+        "mirror": true,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 140,
+      "triangles": 954349,
+      "index": 505,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 4250,
+      "speed": 32.85753839985988,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 240,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 99,
+      "triangles": 878769,
+      "index": 535,
+      "hp": 100,
+      "near": 0,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.5313194993508548
+    },
+    {
+      "m": 4500,
+      "speed": 32.759466226171845,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 240,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 183,
+      "triangles": 944601,
+      "index": 569,
+      "hp": 100,
+      "near": 1,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.7129745676719539
+    },
+    {
+      "m": 4750,
+      "speed": 33.19589551395387,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 240,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 227,
+      "triangles": 1003449,
+      "index": 600,
+      "hp": 100,
+      "near": 2,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.7129745676719539
+    },
+    {
+      "m": 5000,
+      "speed": 32.93118906401114,
+      "visuals": {
+        "post": true,
+        "sky": true,
+        "captures": 2,
+        "reflections": 240,
+        "mirror": false,
+        "motion": 1
+      },
+      "pixels": [
+        1280,
+        720
+      ],
+      "calls": 213,
+      "triangles": 1038572,
+      "index": 630,
+      "hp": 100,
+      "near": 2,
+      "off": 0,
+      "air": 0,
+      "maxError": 0.7129745676719539
+    }
+  ]
+}

@@ -67,7 +67,7 @@ function pressureField() {
 
 // Static boulders and trunks keep their collision meshes. Loose stones
 // use local buckets and a bounded set of awake bodies, with no mesh clones.
-export function createNature(heightAt = getTerrainHeight) {
+export function createNature(heightAt = getTerrainHeight, leafScatter = false) {
   const field = pressureField(),
     actor = new T.Vector4(0, -5000, 0, 0);
   const shock = new T.Vector4(0, -5000, 0, 0);
@@ -83,9 +83,22 @@ export function createNature(heightAt = getTerrainHeight) {
   function material(mat, kind) {
     const grass = kind === 'grass',
       tree = kind === 'tree';
-    mat.customProgramCacheKey = () => 'wind-' + kind;
+    mat.customProgramCacheKey = () => 'wind-' + kind + leafScatter;
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, uniforms);
+      // Thin-leaf approximation for transmitted sunlight. Exclude bark and rock.
+      if (leafScatter && kind !== 'rock') {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `
+          #include <lights_fragment_end>
+          #if NUM_DIR_LIGHTS > 0
+            vec3 towardSun = directionalLights[0].direction;
+            float backlight = pow(max(0.,dot(-normalize(vViewPosition),towardSun)),4.);
+            float green = smoothstep(-.06,.08,diffuseColor.g-diffuseColor.r);
+            reflectedLight.directDiffuse += .19 * backlight * green * diffuseColor.rgb *
+              directionalLights[0].color * vec3(1.,.94,.55);
+          #endif
+        `);
+      }
       shader.vertexShader =
         `
         uniform float groundTime;

@@ -1,5 +1,6 @@
 // Authored scenery uses the same metre coordinates, collision grid and LOD
 // machinery as the rest of the island. No separate viewer or asset gallery.
+import { applyFinishes } from './finishes5km.js';
 import * as T from 'three';
 import manifest from '../ASSET_MANIFEST.json' with { type: 'json' };
 import { loadGLB5km } from './assets5km.js';
@@ -215,7 +216,7 @@ export function streamPlaces(scene,collision,lighting,forest,player,fleet,render
   scene.add(bases);
   for (const p of sets.get('K10')) lighting.streetLamp(scene,p.x,p.y+3.45,p.z);
   for (const p of sets.get('P01')) lighting.streetLamp(scene,p.x,p.y+1.97,p.z+.3);
-  const nature=createNature(getTerrainHeight5km);
+  const nature=createNature(getTerrainHeight5km,true);
   const walker={isActive:()=>player.state.active,getInfo:out=>Object.assign(out,player.state),root:player.group};
   const updates=[],models=[],loaded=[],failed=[],ready=[];
   const pending=Array.from(sets,([id,rows])=>({id,rows,meta:catalog.get(id)}));
@@ -255,6 +256,7 @@ export function streamPlaces(scene,collision,lighting,forest,player,fleet,render
       const group = new T.Group();
       group.name = 'Scenery_' + id;
       updates.push(batch(meta.file,gltf,rows,group,meta,models,null,nature,lighting,{wholeStation:true,compactFoliage:true}));
+      applyFinishes(group, /^(F|TR)/.test(id) ? 'foliage' : 'masonry');
       scene.add(group);
       // Start shader compilation while this batch is still distant. Compile
       // with the active lights and fog, without waiting for GPU completion.

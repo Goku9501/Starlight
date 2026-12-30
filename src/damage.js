@@ -10,6 +10,10 @@ function scuffedPaint(source) {
   if (source.vertexColors) return source;
   if (!paints.has(source)) {
     const material = source.clone();
+    // Three's clone omits shader extensions. Keep the original finish
+    // while vertex colours carry the additional abrasion.
+    material.onBeforeCompile = source.onBeforeCompile;
+    material.customProgramCacheKey = source.customProgramCacheKey;
     material.vertexColors = true;
     paints.set(source, material);
     source.addEventListener('dispose', function release() {

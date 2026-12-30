@@ -209,6 +209,45 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.evaluate(()=>window.__world5km.setSunHour(12));
     await page.waitForFunction(()=>!window.__world5km.fleet.getHeadlightsOn());
 
+    // The loaded buggy's stop lamps must respond to braking. Stage a rear
+    // strike, then use the same garage button and keyboard as the player.
+    await page.keyboard.down('Space');
+    await page.waitForFunction(() => window.__world5km.fleet.getActiveVehicle().rearLights?.material.emissiveIntensity > 4);
+    await page.keyboard.up('Space');
+    const costBefore = await page.evaluate(async () => {
+      const { damageAt } = await import('/src/damage.js');
+      const w = window.__world5km, v = w.fleet.getActiveVehicle();
+      if(v.type !== 'V05') throw Error('Expected buggy');
+      damageAt(v,17,'end',-1);
+      v.condition=24;
+      v.fuel=43;
+      return w.missions.progress.credits;
+    });
+    await page.waitForFunction(() => window.__world5km.playerState().condition<=24);
+    await page.keyboard.press('g');
+    await page.click('[data-garage-item="repair"]');
+    assert.match(await page.textContent('#ag-service'),/HP 100% .*Fuel 100%/);
+    await page.screenshot({path:path.join(outDir,'buggy_service.jpg'),quality:90,scale:'css'});
+    await page.click('[data-garage-item="repair"]');
+    assert.match(await page.textContent('#ag-service'),/Already fully serviced/);
+    assert.deepEqual(await page.evaluate(() => {
+      const w=window.__world5km, v=w.fleet.getActiveVehicle();
+      const saved=w.missions.loadSave().fleet.find(entry=>entry.id===v.id);
+      return [w.missions.progress.credits,v.condition,v.fuel,v.damage==null,
+        v.strikes.length,saved.condition,saved.fuel,saved.strikes.length];
+    }),[costBefore-50,100,100,true,0,100,100,0]);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.querySelector('#ag-hp-value').textContent==='HP 100%');
+    await page.evaluate(()=>{ window.__world5km.fleet.getActiveVehicle().condition=18; });
+    await page.waitForFunction(()=>document.querySelector('#ag-hp-value').textContent==='HP 18%');
+    await page.keyboard.press('r');
+    await page.waitForFunction(()=>document.querySelector('#ag-hp-value').textContent==='HP 100%');
+    assert.equal(await page.evaluate(()=>{
+      const w=window.__world5km;
+      return w.missions.loadSave().fleet.find(entry=>entry.id===w.fleet.getActiveVehicle().id).condition;
+    }),100);
+    console.log('Buggy brake lamps, paid garage, repeat charge prevention, R, HUD and saves passed');
+
     // 7. Coastal Launch Boating in Harbor Bay (V06 GLB over water)
     await page.evaluate(() => {
       window.__world5km.setSunHour(10.5);
@@ -219,6 +258,10 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.waitForTimeout(900);
     await page.screenshot({ path: path.join(outDir, '05_harbor_boat.jpg'), quality: 90, scale: 'css' });
     await page.keyboard.up('KeyW');
+
+    const bay = await page.evaluate(()=>window.__world5km.stats().visuals);
+    if (bay.sky) assert.ok(bay.post && bay.mirror && bay.reflections>0 && bay.captures>=3);
+    console.log('Bay optics',bay);
 
     // 8. World Map Modal (Audits #8, #9, #10, #11: zoomAt, pan, Shift-click waypoint, simulation paused!)
     await page.keyboard.press('KeyM');
@@ -252,6 +295,7 @@ fs.mkdirSync(outDir, { recursive: true });
     await page.waitForFunction(()=>window.__world5km.stats().shadowSize===4096,null,{timeout:5000});
     await page.selectOption('#ag-set-quality', 'low');
     await page.waitForFunction(()=>window.__world5km.stats().shadowSize===512,null,{timeout:5000});
+    assert.equal(await page.evaluate(()=>window.__world5km.stats().visuals.post),false);
     await page.selectOption('#ag-set-quality', 'high');
     await page.waitForFunction(()=>window.__world5km.stats().shadowSize===2048,null,{timeout:5000});
     await page.setViewportSize({width:1600,height:900});
@@ -261,6 +305,7 @@ fs.mkdirSync(outDir, { recursive: true });
       return recording && shadowSize===1024 && w*h<=1280*720;
     },null,{timeout:5000});
     assert.equal(await page.inputValue('#ag-set-quality'),'high');
+    assert.equal(await page.evaluate(()=>window.__world5km.stats().visuals.post),false);
     await page.uncheck('#ag-set-recording');
     await page.waitForFunction(()=>!window.__world5km.stats().recording && window.__world5km.stats().shadowSize===2048,null,{timeout:5000});
     console.log('Recording limits and restoration of High settings passed');

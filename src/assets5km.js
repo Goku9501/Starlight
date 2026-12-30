@@ -1,6 +1,7 @@
 // Shared 5 km GLB Asset Cache, Full 18-Character Roster (C01-C18), and 16-Vehicle Fleet Roster (13 land + 3 boats).
 // Loads each GLB once via GLTFLoader + MeshoptDecoder so characters, NPCs, and vehicles share GPU buffers cleanly.
 
+import { applyFinishes } from './finishes5km.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
@@ -65,7 +66,11 @@ export function loadGLB5km(file) {
   const p = new Promise((resolve) => {
     getLoader().load(
       file,
-      (gltf) => resolve(gltf),
+      (gltf) => {
+        const actor=CHARACTER_ROSTER.find(entry=>entry.file===file);
+        if(actor) applyFinishes(gltf.scene,actor.id);
+        resolve(gltf);
+      },
       undefined,
       (err) => {
         console.warn('[assets5km] Failed to load', file, err);

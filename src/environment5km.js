@@ -360,7 +360,32 @@ export function build5kmEnvironment({ scene, collision }) {
     dummy.updateMatrix();
     rockMesh.setMatrixAt(idx, dummy.matrix);
   });
+  // A single island-wide bounding sphere previously submitted all 450
+  // boulders to both the color and shadow passes at the quay. Keep full
+  // geometry and all colliders, packing only matrices inside the fog range.
+  const rockTransforms = rockMesh.instanceMatrix.array.slice();
+  rockMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   rockMesh.instanceMatrix.needsUpdate = true;
+  let rockX=Infinity, rockZ=Infinity, rockRange=0;
+  function updateBoulders(camera) {
+    // Allow for the edge of the view, tall rocks and travel between updates.
+    const range = Math.ceil((scene.fog?.far ?? 18000)*1.6/64)*64 + 64;
+    if (rockRange===range && Math.hypot(camera.x-rockX,camera.z-rockZ)<32) return;
+    rockX=camera.x;
+    rockZ=camera.z;
+    rockRange=range;
+    const packed=rockMesh.instanceMatrix.array;
+    let n=0;
+    for (let i=0;i<rockData.length;i++) {
+      const dx=rockData[i].x-rockX, dz=rockData[i].z-rockZ;
+      if (dx*dx+dz*dz>range*range) continue;
+      for (let k=0;k<16;k++) packed[n*16+k]=rockTransforms[i*16+k];
+      n++;
+    }
+    rockMesh.count=n;
+    rockMesh.boundingSphere=null;
+    rockMesh.instanceMatrix.needsUpdate=true;
+  }
   group.add(rockMesh);
 
   // 4. 4 Scenic Wooden Mountain Fire-Lookout Observation Towers & Campfires
@@ -402,6 +427,7 @@ export function build5kmEnvironment({ scene, collision }) {
   group.add(stars);
 
   function update(elapsed, cameraPos, sunHour = 10.5, detailScale = 1.0) {
+    updateBoulders(cameraPos);
     windUniform.value = elapsed;
     grassMesh.visible = detailScale >= 0.7;
     stars.position.set(cameraPos.x, 0, cameraPos.z);

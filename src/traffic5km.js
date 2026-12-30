@@ -3,6 +3,7 @@
 // in just 3 batched InstancedMesh draw calls (<7k tris total), seated cleanly in right-hand lanes
 // with slope-aligned pitch & heading across hills, switchbacks, and sea/river bridges.
 
+import { applyFinishes } from './finishes5km.js';
 import * as THREE from 'three';
 import TRAFFIC_5KM from '../world/traffic5km.json' with { type: 'json' };
 import { map5kmToWorld } from './worldData.js';
@@ -191,7 +192,7 @@ export function sampleTrafficPose(track, distM, dir = 1, turnPhase = null, out =
 /**
  * Build Stage R — 5 km AI Road Traffic (3 InstancedMesh draw calls, 68 live vehicles across 20 roads).
  */
-export function build5kmTraffic(mood) {
+export function build5kmTraffic(mood, prepareModel) {
   const net = init5kmRoadNetwork();
   const trackById = new Map();
   for (const r of net.roads) trackById.set(r.id, compileRoadTrack(r));
@@ -267,6 +268,10 @@ export function build5kmTraffic(mood) {
       const model=gltf.scene.clone(true);
       pool.gear=installWheels(model,type);
       model.traverse(o=>{if(o.isMesh) o.receiveShadow=o.castShadow=true;});
+      // All detail clones share these materials. Start compiling before
+      // the first close encounter so a new car cannot stall a driving frame.
+      applyFinishes(model,'paint');
+      prepareModel?.(model);
       pool.model=model;
     });
     group.add(inst);

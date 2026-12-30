@@ -210,7 +210,7 @@ export function create5kmMissionAndSaveSystem({ locate = null, onObjectiveComple
       const v=fleet?.getActiveVehicle();
       if (!v) return {ok:false,message:'Board the vehicle you want to repair.'};
       if (v.condition>=100 && v.fuel>=100 && !v.damage) return {ok:false,message:'Already fully serviced.'};
-      if (!fleet.recoverActive(true)) return {ok:false,message:'Unable to recover here.'};
+      if (!fleet.serviceActive()) return {ok:false,message:'Unable to recover here.'};
       progress.credits -= item.cost;
       return { ok: true, message: 'Vehicle repaired & refueled.' };
     }

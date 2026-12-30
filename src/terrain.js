@@ -602,6 +602,8 @@ export function createSkyDome(radius = 6500) {
   const uniforms = {
     uFogColor: { value: new THREE.Color() },
     uMood: { value: new THREE.Vector3() },
+    uSkyPhoto: { value: null },
+    uPhotoBlend: { value: 0 },
     uTopColor: { value: new THREE.Color('#196ba6') },
     uMidColor: { value: new THREE.Color('#4098c6') },
     uHorizonColor: { value: new THREE.Color('#cbe0e6') },
@@ -624,6 +626,8 @@ export function createSkyDome(radius = 6500) {
     fragmentShader: /* glsl */ `
       uniform vec3 uFogColor;
       uniform vec3 uMood;
+      uniform sampler2D uSkyPhoto;
+      uniform float uPhotoBlend;
       uniform vec3 uTopColor;
       uniform vec3 uMidColor;
       uniform vec3 uHorizonColor;
@@ -637,6 +641,21 @@ export function createSkyDome(radius = 6500) {
         vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.24, h));
         col = mix(col, uTopColor, smoothstep(0.20, 0.82, h));
         float sunAmt = max(dot(d, normalize(uSunDir)), 0.0);
+        if(uPhotoBlend>0. && h>.0) {
+          // The HDR sun is at (1218,239) in the 2048x1024 panorama.
+          // Rotate its azimuth and remap elevation to match the game clock.
+          vec2 east=normalize(uSunDir.xz+vec2(.00001,0.));
+          vec2 bearing=vec2(dot(d.xz,east),dot(d.xz,vec2(-east.y,east.x)));
+          float arc=asin(h)*.63661977;
+          float sunArc=clamp(asin(clamp(uSunDir.y,0.,1.))*.63661977,.14,.92);
+          float v=arc<sunArc ? .2666*arc/sunArc : .2666+.2334*(arc-sunArc)/(1.-sunArc);
+          vec2 st=vec2(fract(.59497+atan(bearing.y,bearing.x)*.15915494),.5+v);
+          vec3 photo=min(texture2D(uSkyPhoto,st).rgb,vec3(2.5));
+          vec3 tint=mix(vec3(1.),vec3(1.25,.66,.41),uMood.y);
+          tint=mix(tint,vec3(.038,.065,.15),uMood.z);
+          float blend=uPhotoBlend*smoothstep(.018,.15,h)*(.62-.18*uMood.y-.21*uMood.z);
+          col=mix(col,photo*tint,blend);
+        }
         col += uSunColor * pow(sunAmt, 12.0) * 0.25;
         col += uSunColor * pow(sunAmt, 260.0) * 1.25;
         col=headlands(col,d,sunAmt,uMood);
@@ -672,6 +691,9 @@ export function createMediterraneanSea({
     uFogColor: { value: new THREE.Color('#d7e7ef') },
     uFogNear: { value: 460.0 },
     uFogFar: { value: 1650.0 },
+    uMirror: { value: null },
+    uMirrorVP: { value: new THREE.Matrix4() },
+    uMirrorAmount: { value: 0 },
     uDepthOrigin: { value: new THREE.Vector2(depthOrigin[0], depthOrigin[1]) },
     uDepthSize: { value: depthSize },
   };
@@ -712,6 +734,9 @@ export function createMediterraneanSea({
       uniform vec3 uFogColor;
       uniform float uFogNear;
       uniform float uFogFar;
+      uniform sampler2D uMirror;
+      uniform mat4 uMirrorVP;
+      uniform float uMirrorAmount;
       uniform vec2 uDepthOrigin;
       uniform float uDepthSize;
       varying vec3 vWorldPos;
@@ -742,6 +767,14 @@ export function createMediterraneanSea({
 
         waterCol = mix(waterCol, vec3(0.92, 0.98, 1.0), foam * 0.87);
         waterCol = mix(waterCol, uFogColor, fresnel * 0.34);
+        if (uMirrorAmount > 0.) {
+          vec4 projected = uMirrorVP * vec4(vWorldPos,1.);
+          vec2 reflected = .5 + .5*projected.xy/max(.001,projected.w) + N.xz*.032;
+          vec2 edge = min(reflected,1.-reflected);
+          float fade = smoothstep(0.,.055,min(edge.x,edge.y));
+          waterCol = mix(waterCol,texture2D(uMirror,reflected).rgb,
+            uMirrorAmount*fade*(.15+.68*fresnel)*(1.-foam));
+        }
         waterCol += uSunColor * spec * 1.15;
 
         float camDist = length(cameraPosition - vWorldPos);

@@ -13,9 +13,11 @@ npm start
 
 Open [Aurelia](http://127.0.0.1:5173) and choose New Game or Continue. Use WASD to walk, Shift to run, Alt for careful steps, Q to strafe and Space to jump. Use the brackets to switch heroes. Talk to Matteo with E and follow the compass to the Harbor Expedition 4×4.
 
-Press F at the door to board. Press F while moving to brake and exit once stopped. Use L for low range, 4 for four-wheel drive, K for differential lock, T for the winch, N for lights and R for recovery. Recovery preserves damage. Repairs and fuel are available in the garage with G. M opens the map and Escape pauses.
+Press F at the door to board. Press F while moving to brake and exit once stopped. Use L to switch between low range for climbing and high range for road speed, 4 for four-wheel drive, K for differential lock, T for the winch, N for lights and R to recover and restore 100% HP. Recovery keeps the existing fuel level. Press G while driving to repair and refuel for 50 CR. M opens the map and Escape pauses.
 
-For OBS, enable **Settings → Recording mode** or open [Aurelia in recording mode](http://127.0.0.1:5173/?record=1). It limits the game buffer to the pixel count of 720p and shadows to 1024 pixels. It keeps the selected scenery and effects. The checkbox is saved, and the URL overrides it for that launch. OBS controls the final video resolution and frame rate.
+The 5 km island uses [a locally bundled photographic sky](EnvironmentAssets/Sky/README.md) blended with the time of day. High and Ultra add coastal reflections, depth-aware skin diffusion, contact shading, moving volumetric fog with sunlight and headlight beams, bloom, grading and peripheral camera blur at speed. Reduced motion in the operating system disables that blur. Medium keeps the sky lighting. Low renders directly without the HDR environment. The full effects require WebGL 2 floating-point render targets.
+
+For OBS, enable **Settings → Recording mode** or open [Aurelia in recording mode](http://127.0.0.1:5173/?record=1). It limits the game buffer to the pixel count of 720p and shadows to 1024 pixels. It raises the driving HUD and skips the planar and full-screen passes to reserve GPU time for capture. The checkbox is saved, and the URL overrides it for that launch. OBS controls the final video resolution and frame rate.
 
 With automatic resolution on, recording mode reserves at least 10% on each axis for encoding headroom. The HUD stays at the browser’s resolution. Use the arrow keys or cruise when switching apps. Release W before pressing Command or Ctrl. The game saves every five seconds of play, on focus loss and before leaving. Choose **Continue Journey** to recover the latest checkpoint. A browser can reserve shortcuts or exit without delivering an event.
 
@@ -94,6 +96,7 @@ npm run test:driving
 npm run test:steering
 npm run test:hill
 npm run test:lighting
+npm run test:render5km
 npm run test:ground
 npm run test:impact
 ```

@@ -6,6 +6,8 @@ import { init5kmRoadNetwork } from '../src/roads5km.js';
 import { build5kmTraffic } from '../src/traffic5km.js';
 import { create5kmMissionAndSaveSystem, MISSIONS_5KM } from '../src/missions5km.js';
 import { map5kmToWorld } from '../src/worldData.js';
+import { Scene, Fog, Vector3 } from 'three';
+import { build5kmEnvironment } from '../src/environment5km.js';
 import { createStreamingTerrain } from '../src/terrainChunks.js';
 
 init5kmRoadNetwork();
@@ -96,3 +98,28 @@ assert.equal(target.mesh.geometry.attributes.position.count, 101 * 101 + 4 * 101
 console.log(
   '5 km hull clearance, live yielding, save migration, all 11 objectives, economy and incremental terrain passed',
 );
+
+// The rock draw pool must repopulate after fast travel, both at street
+// level and when the aerial camera expands the fog distance.
+const landscape = new Scene();
+landscape.fog = new Fog(0xffffff, 0, 585);
+const environment = build5kmEnvironment({scene:landscape});
+const rocks = landscape.getObjectByName('Env5km_Boulders');
+const allRocks = rocks.instanceMatrix.array.slice();
+const cameraPosition = new Vector3(-215, 4, 1580);
+environment.update(1,cameraPosition);
+assert.ok(rocks.count < environment.stats().boulders / 2);
+for (let i=0; i<allRocks.length; i+=16*20) {
+  cameraPosition.fromArray(allRocks,i+12);
+  environment.update(2,cameraPosition);
+  let found=false;
+  for (let j=0;j<rocks.count;j++) {
+    if (rocks.instanceMatrix.array[16*j+12]===cameraPosition.x &&
+        rocks.instanceMatrix.array[16*j+14]===cameraPosition.z) found=true;
+  }
+  assert.ok(found,'Nearby boulder must render at its original position');
+}
+landscape.fog.far = 18000;
+environment.update(3,cameraPosition);
+assert.equal(rocks.count,environment.stats().boulders);
+assert.deepEqual(rocks.instanceMatrix.array,allRocks);

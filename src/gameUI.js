@@ -30,6 +30,7 @@ export function create5kmGameUI({
   setAutoRes,
   getRecording,
   setRecording,
+  onRecover,
   onStartNewGame,
   onContinueGame,
   onSaveGame,
@@ -130,7 +131,7 @@ export function create5kmGameUI({
           <span class="ag-flag" id="ag-flag-lights" title="Headlights (N)">LIGHTS</span>
         </div>
         <div class="ag-veh-bars">
-          <div class="ag-bar-wrap"><span>HP</span><div class="ag-bar"><i id="ag-bar-hp" style="width:100%"></i></div></div>
+          <div class="ag-bar-wrap"><span id="ag-hp-value">HP 100%</span><div class="ag-bar"><i id="ag-bar-hp" style="width:100%"></i></div></div>
           <div class="ag-bar-wrap"><span>FUEL</span><div class="ag-bar"><i id="ag-bar-fuel" style="width:100%"></i></div></div>
         </div>
       </div>
@@ -199,6 +200,7 @@ export function create5kmGameUI({
   const flagDiff = document.getElementById('ag-flag-diff');
   const flagWinch = document.getElementById('ag-flag-winch');
   const flagLights = document.getElementById('ag-flag-lights');
+  const hpValue = document.getElementById('ag-hp-value');
   const barHp = document.getElementById('ag-bar-hp');
   const barFuel = document.getElementById('ag-bar-fuel');
 
@@ -289,7 +291,7 @@ export function create5kmGameUI({
         <div class="ag-stack">
           <button id="ag-p-resume" class="ag-btn ag-btn-primary">${openedFromMainMenu ? 'Back to Title' : 'Resume Game'}</button>
           ${!openedFromMainMenu ? '<button id="ag-p-save" class="ag-btn">Save Game</button>' : ''}
-          ${!openedFromMainMenu && fleet.isDriving() ? '<button id="ag-p-recover" class="ag-btn">Recover Vehicle / Unstuck</button>' : ''}
+          ${!openedFromMainMenu && fleet.isDriving() ? '<button id="ag-p-recover" class="ag-btn">Recover &amp; Restore HP</button>' : ''}
           ${!openedFromMainMenu ? '<button id="ag-p-mainmenu" class="ag-btn ag-btn-ghost">Return to Main Menu</button>' : ''}
         </div>
       `;
@@ -303,7 +305,7 @@ export function create5kmGameUI({
       const recBtn = document.getElementById('ag-p-recover');
       if (recBtn) {
         recBtn.onclick = () => {
-          fleet.recoverActive(false);
+          onRecover();
           closeModal();
         };
       }
@@ -334,7 +336,8 @@ export function create5kmGameUI({
         showToast('Objective on compass.');
       });
     } else if (tab === 'garage') {
-      const itemsHtml = missions.garageItems
+      const current = fleet.getActiveVehicle();
+      const itemsHtml = [...missions.garageItems].sort((a,b)=>Number(b.category==='action')-Number(a.category==='action'))
         .map((it) => {
           const owned = missions.progress.ownedUpgrades.includes(it.id);
           const equipped =
@@ -342,7 +345,7 @@ export function create5kmGameUI({
             (it.category === 'suspension' && fleet.upgrades.suspension === it.value) ||
             (it.category === 'auxLights' && !!fleet.upgrades.auxLights);
           const unavailable = it.category === 'action' && !fleet.isDriving();
-          const label = unavailable ? 'Board a vehicle' : equipped ? 'EQUIPPED' : owned ? 'Equip' : `Buy · ${it.cost} CR`;
+          const label = unavailable ? 'Board a vehicle' : it.category === 'action' ? 'Service · '+it.cost+' CR' : equipped ? 'EQUIPPED' : owned ? 'Equip' : `Buy · ${it.cost} CR`;
           return `
             <div class="ag-card ${equipped ? 'active' : ''}">
               <div class="ag-card-head"><strong>${it.name}</strong><span class="ag-badge">${it.cost} CR</span></div>
@@ -359,7 +362,8 @@ export function create5kmGameUI({
       modalBody.innerHTML = /* html */ `
         <h2>Garage &amp; Crew · <span class="ag-gold">${missions.progress.credits} CR</span></h2>
         <div class="ag-scroll-list">
-          <h3>Off-Road Equipment &amp; Upgrades</h3>
+          <p id="ag-service" role="status" class="ag-muted">${current ? current.name+' · HP '+Math.round(current.condition)+'% · Fuel '+Math.round(current.fuel)+'%' : 'Board a vehicle to service it.'}</p>
+          <h3>Service &amp; equipment</h3>
           ${itemsHtml}
           <h3 style="margin-top:16px">Playable Character (18 Rigged Heroes)</h3>
           <div class="ag-char-grid">${charsHtml}</div>
@@ -368,8 +372,13 @@ export function create5kmGameUI({
       for (const b of modalBody.querySelectorAll('[data-garage-item]')) {
         b.onclick = () => {
           const res = missions.buyOrEquipGarageItem(b.dataset.garageItem, fleet);
-          showToast(res.message);
+          if (res.ok) {
+            player.syncVehicle();
+            onSaveGame?.();
+          }
           renderModalTab('garage');
+          const status = document.getElementById('ag-service');
+          status.textContent = res.message + ' ' + status.textContent;
         };
       }
       for (const b of modalBody.querySelectorAll('[data-pick-char]')) {
@@ -397,7 +406,7 @@ export function create5kmGameUI({
             </select>
           </label>
           <label>Automatic Dynamic Resolution <input type="checkbox" id="ag-set-autores" ${autoR ? 'checked' : ''} /></label>
-          <label>Recording mode (720p budget, lighter shadows) <input type="checkbox" id="ag-set-recording" ${getRecording() ? 'checked' : ''} /></label>
+          <label>Recording mode (720p budget, lighter shadows, no post effects) <input type="checkbox" id="ag-set-recording" ${getRecording() ? 'checked' : ''} /></label>
           <label>Time of Day (<span id="ag-set-tod-val">${hr.toFixed(1)}h</span>)
             <input type="range" id="ag-set-tod" min="5.5" max="22.5" step="0.1" value="${hr}" />
           </label>
@@ -450,7 +459,7 @@ export function create5kmGameUI({
           <div><strong>V</strong><span>Wave / Greet Nearby Resident</span></div>
           <div><strong>L / 4 / K</strong><span>Low Range / 4WD / Diff-Lock</span></div>
           <div><strong>T / X</strong><span>Portable Winch / Handbrake Drift</span></div>
-          <div><strong>N / J / R</strong><span>Headlights / Horn / Recover Vehicle</span></div>
+          <div><strong>N / J / R</strong><span>Headlights / Horn / Recover + restore HP</span></div>
           <div><strong>C</strong><span>Auto-Walk / Vehicle Cruise</span></div>
           <div><strong>[ / ]</strong><span>Switch Playable Hero (C01–C18)</span></div>
           <div><strong>M / G / Esc</strong><span>World Map / Garage / Pause Menu</span></div>
@@ -552,7 +561,9 @@ export function create5kmGameUI({
     if (activeM) {
       label(objTitleEl, activeM.title);
       const toNpc=activeM.targetNpcId && playerState.mode!=='foot';
-      const objective=toNpc && marker && Math.hypot(marker.x-playerState.x,marker.z-playerState.z)<9
+      const objective=activeM.vehicleId && playerState.vehicleId===activeM.vehicleId && playerState.mode==='car'
+        ? 'Deliver the supplies to Old Town Terrace.'
+        : toNpc && marker && Math.hypot(marker.x-playerState.x,marker.z-playerState.z)<9
         ? 'Stop and press F to get out, then E to talk.'
         : toNpc ? 'Follow the gold marker back to '+(activeM.targetNpcId==='C05'?'Matteo at the quay':'your contact')+'.' : activeM.summary;
       label(objSubEl, marker?.kind==='waypoint' ? 'Following your map pin. Track objective in Objectives to return.' : objective);
@@ -564,9 +575,11 @@ export function create5kmGameUI({
     // 3. Contextual interaction prompt
     const active = fleet.getActiveVehicle();
     if (active?.motion.free?.asleep) interactPrompt='[R] Recover vehicle';
-    else if (active && playerState.condition<=0) interactPrompt='[G] Garage · Field repair';
+    else if (active && playerState.condition<=0) interactPrompt='[R] Recover and restore HP';
+    else if (!interactPrompt && active && playerState.fuel<=2) interactPrompt='[G] Refuel in the garage';
+    else if (!interactPrompt && active && playerState.condition<65) interactPrompt='[R] Recover and restore HP';
     if (active && active.id===lastVehicle && lastHp-playerState.condition>=3)
-      showToast('Impact · '+playerState.condition+'% condition · G for repairs',2200);
+      showToast('Impact · '+playerState.condition+'% condition · R to repair',2200);
     lastVehicle=active?.id;
     lastHp=playerState.condition;
     if (interactPrompt) {
@@ -587,12 +600,18 @@ export function create5kmGameUI({
       label(vehSurfEl, (playerState.surface || 'asphalt').toUpperCase());
       label(speedNumEl, String(Math.round(Math.abs(playerState.speed) * 3.6)));
       label(gearPillEl, playerState.speed < -0.3 ? 'R' : playerState.mode === 'boat' ? 'D' : `G${playerState.gear || 1}`);
-      label(flagRange, playerState.lowRange ? 'L' : 'H');
+      const boat=playerState.mode==='boat';
+      flagRange.classList.toggle('hidden',boat);
+      flagAwd.classList.toggle('hidden',boat);
+      flagDiff.classList.toggle('hidden',boat);
+      flagWinch.classList.toggle('hidden',boat);
+      label(flagRange, playerState.lowRange ? 'LOW · L' : 'H');
       flagRange.classList.toggle('on', !!playerState.lowRange);
       flagAwd.classList.toggle('on', !!playerState.awd);
       flagDiff.classList.toggle('on', !!playerState.diffLock);
       flagWinch.classList.toggle('on', fleet.getWinchActive());
       flagLights.classList.toggle('on', fleet.getHeadlightsOn());
+      label(hpValue, 'HP '+playerState.condition+'%');
       barHp.style.background=playerState.condition<35?'#ff8766':playerState.condition<70?'#ffcc71':'';
       barHp.style.width = `${Math.max(0, Math.min(100, playerState.condition))}%`;
       barFuel.style.width = `${Math.max(0, Math.min(100, playerState.fuel))}%`;

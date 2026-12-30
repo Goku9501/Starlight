@@ -265,7 +265,7 @@ export function roadStep(v, input) {
   const grip = frontLimit + rearLimit;
   // Limit keyboard lock at speed, but keep tight maneuvers available
   // at parking speeds. Wheel angle drives yaw through the contact forces.
-  const cornering = min(grip, v.type === 'V03' ? 4.85 : v.type === 'V04' ? 5.55 : 8.7);
+  const cornering = min(grip, v.type === 'V03' ? 4.85 : v.type === 'V04' ? 5.55 : (s.cornering ?? 8.7));
   // Give the rack extra travel while the car turns in. As yaw builds,
   // taper back to the sustained cornering limit and trim any overshoot.
   const ratio = (r * u * input.steer) / max(1, cornering);

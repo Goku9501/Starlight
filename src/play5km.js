@@ -557,7 +557,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     const throttleIn = (forward ? 1 : 0) - (back ? 1 : 0);
     const steerIn = (left ? 1 : 0) - (rightIn ? 1 : 0);
 
-    if (back || keys.jump || keys.handbrake) state.cruise = false;
+    if (back || keys.jump || keys.handbrake || (forward && vehFleet.isDriving())) state.cruise = false;
 
     const drivenVeh = vehFleet.getActiveVehicle();
 
@@ -786,10 +786,10 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
         const follow = !strafeModeForCamera(keys, state) && !orbiting && manualTime <= 0 && (isCar || isBoat ? (moving || Math.abs(state.yaw - previousYaw) > 1e-4) : moving);
         const fast = spec ? THREE.MathUtils.smoothstep(Math.abs(state.speed), 1, spec.maxSpeed) : 0;
 
-        lookAhead = THREE.MathUtils.damp(lookAhead, follow && (isCar || isBoat) ? fast * 1.5 * dirSign : 0, 8, h);
+        lookAhead = THREE.MathUtils.damp(lookAhead, follow && !drivenVeh?.motion.free && (isCar || isBoat) ? fast * 1.5 * dirSign : 0, 8, h);
         chaseArm.subVectors(camera.position, controls.target);
 
-        const targetY = state.y + (isBoat ? 2.15 : isCar ? 1.48 : 1.4);
+        const targetY = state.y + (isBoat ? 2.15 : isCar ? (drivenVeh.motion.free ? .6 : 1.17) : 1.4);
         // Follow the person's weight across the sill, including a reverse
         // transfer onto a dock. Keep the existing orbit during the step.
         const focus = camDesiredTmp.set(state.x,state.y,state.z);
@@ -813,7 +813,7 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
             : 0;
           const current = Math.atan2(-chaseArm.x, -chaseArm.z);
           const error = desiredYaw - current - carry;
-          const recenterRate = isCar || isBoat ? 8.5 : 2.8;
+          const recenterRate = state.vehicleType === 'V05' ? 13 : isCar || isBoat ? 8.5 : 2.8;
           const correction = Math.atan2(Math.sin(error), Math.cos(error)) * (1 - Math.exp(-recenterRate * h));
           const heading = current + THREE.MathUtils.clamp(carry + correction, -4.4 * h, 4.4 * h);
           const desiredDist = isBoat ? spec.camDist + fast * 1.5 : isCar ? spec.camDist + fast * 1.45 : 4.65;
@@ -854,6 +854,12 @@ export function create5kmPlayController({ scene = null, collision = null, fleet 
     setCharacterByIndex,
     nextCharacter: () => setCharacterByIndex(currentCharIndex + 1),
     prevCharacter: () => setCharacterByIndex(currentCharIndex - 1),
+    syncVehicle() {
+      const v = vehFleet.getActiveVehicle();
+      if (!v) return;
+      syncStateFromVehicle(v);
+      group.position.copy(v.root.position);
+    },
     toggleCruise: () => (state.cruise = !state.cruise),
     getCarPhysics: () => vehFleet.getActiveVehicle() || vehFleet.vehicles.find((v) => v.spec.kind === 'land'),
     getActiveModel: () => activeModel,

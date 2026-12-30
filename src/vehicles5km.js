@@ -4,7 +4,9 @@
 // High/Low range (L), 4WD (4), Diff-Lock (K), Portable Winch (T), functional night SpotLight
 // headlights (N / auto), pooled surface dust/mud/water particles, damage/recovery & garage upgrades.
 
+import { applyFinishes } from './finishes5km.js';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF_5KM, map5kmToWorld } from './worldData.js';
 import { VEHICLE_SPECS } from './vehicles.js';
 import { FLEET_5KM_SPAWNS, loadGLB5km } from './assets5km.js';
@@ -23,8 +25,28 @@ const CLASS_STEER_TUNING = {
   V02: { steer: [9.8, 34, 11.8, 38], lock: 0.64, grip: 1.18, maxLatG: 11.6, offroadBonus: 0.04 },
   V03: { steer: [9.0, 32, 10.8, 36], lock: 0.65, grip: 0.98, maxLatG: 8.8, offroadBonus: 0.05 },
   V04: { steer: [6.4, 24, 7.8, 28], lock: 0.58, grip: 1.06, maxLatG: 8.6, offroadBonus: 0.18 },
-  V05: { steer: [10.5, 38, 12.5, 42], lock: 0.66, grip: 1.22, maxLatG: 12.0, offroadBonus: 0.22 },
+  V05: { steer: [15, 58, 16, 54], lock: 0.72, grip: 1.22, maxLatG: 12.0, offroadBonus: 0.22 },
 };
+
+// Twin sealed brake lamps on the V05 rear crossmember. Bake the offsets
+// into local vertices so the existing panel damage and repair paths work.
+function installBuggyLamps(v) {
+  const housings=[], lenses=[];
+  for (const side of [-1,1]) {
+    const x=side*.435;
+    housings.push(new THREE.BoxGeometry(.187,.155,.12).translate(x,.664,-1.447));
+    housings.push(new THREE.TorusGeometry(.062,.009,6,16).translate(x,.664,-1.51));
+    lenses.push(new THREE.CylinderGeometry(.056,.056,.028,16).rotateX(Math.PI/2).translate(x,.664,-1.517));
+  }
+  function panel(parts,settings) {
+    const mesh=new THREE.Mesh(mergeGeometries(parts),new THREE.MeshStandardMaterial(settings));
+    v.model.add(mesh);
+    v.cabin.panels.push(mesh);
+    return mesh;
+  }
+  panel(housings,{name:'V05_LampBezel',color:0x353236,roughness:.43,metalness:.6});
+  v.rearLights=panel(lenses,{name:'V05_StopLight',color:0xa6120a,emissive:0xff1808,roughness:.23,emissiveIntensity:0});
+}
 
 function enableShadows(obj) {
   obj.traverse((o) => {
@@ -223,11 +245,13 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       steer: t.steer,
       lock: t.lock,
       grip: t.grip,
+      ...(v.type === 'V05' ? {launch: 6840, power: 120, cornering: 10.45, cg: .48} : {}),
     };
   }
 
   function createVehicleEntry(spawn) {
     const spec = {...VEHICLE_SPECS[spawn.type]};
+    if (spawn.type === 'V05') Object.assign(spec, {maxSpeed: 34, boostSpeed: 41});
     const w = map5kmToWorld(spawn.E, spawn.N);
     const isWater = spec.kind === 'water';
 
@@ -311,6 +335,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       v.cabin = installCabin(clone, v.type);
       if (v.spec.kind === 'land') {
         v.runningGear = installWheels(clone, v.type);
+        if (v.type === 'V05') installBuggyLamps(v);
         const speed = v.speed;
         const keepYaw = v.yaw;
         const keepPos = v.root.position.clone();
@@ -321,6 +346,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
         readContact5km(v, true);
         seatLandVehicle5km(v);
       }
+      applyFinishes(clone,'paint');
       v.loaded = true;
       replayDamage(v);
     });
@@ -570,7 +596,9 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       const gripCapYaw = Math.min(2.55, maxLatG / Math.max(2.1, spd));
       const desiredYaw = THREE.MathUtils.clamp(kinYaw, -gripCapYaw, gripCapYaw);
       // Fade low-speed assistance as slip builds. Preserve the tire solver at speed.
-      const rate = (input.steer === 0 ? 19 : 14.5) * (1 - 0.7*THREE.MathUtils.smoothstep(spd, 15, 34));
+      const rate = v.type === 'V05'
+        ? (input.steer === 0 ? 29 : 32) * (1 - .38 * THREE.MathUtils.smoothstep(spd, 12, 32))
+        : (input.steer === 0 ? 19 : 14.5) * (1 - .7 * THREE.MathUtils.smoothstep(spd, 15, 34));
       m.yawRate = THREE.MathUtils.damp(m.yawRate, desiredYaw, rate, STEP);
       m.lateral = THREE.MathUtils.damp(m.lateral, THREE.MathUtils.clamp(m.lateral, -spd * 0.28, spd * 0.28), 8, STEP);
       m.ay = THREE.MathUtils.damp(m.ay, u * m.yawRate, 16, STEP);
@@ -914,7 +942,24 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     return true;
   }
 
-  /** Recover active vehicle onto its last safe pose + repair condition & refuel. */
+  function restoreCondition(v) {
+    if (v.damage) repair(v);
+    v.strikes = [];
+    v.condition = 100;
+    v.impact = 0;
+  }
+
+  // Service a grounded vehicle where it stands. A blocked recovery point
+  // must never prevent a garage repair.
+  function serviceActive() {
+    if (!activeVehicle) return false;
+    if (activeVehicle.motion.free) return recoverActive(true);
+    restoreCondition(activeVehicle);
+    activeVehicle.fuel = 100;
+    return true;
+  }
+
+  /** Roadside recovery restores HP. Only full service fills the tank. */
   function recoverActive(repairFull = false) {
     if (!activeVehicle) return;
     const v = activeVehicle;
@@ -944,16 +989,15 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       v.yaw=v.safePose.yaw;
       applyClassTuning(v);
     }
-    if (repairFull) {
-      if (v.damage) repair(v);
-      v.strikes = [];
-      v.condition = 100;
-      v.fuel = 100;
-    }
+    restoreCondition(v);
+    if (repairFull) v.fuel = 100;
+    v.airborne = false;
+    v.runningGear?.advance(0,0,0,0,false);
+    v.cabin?.turn?.(0);
     winchActive = false;
     winchLine.visible = false;
     v.recovered = true;
-    onNotify?.(repairFull ? 'Vehicle repaired & refueled.' : 'Vehicle recovered.');
+    onNotify?.(repairFull ? 'Vehicle repaired & refueled.' : 'Recovered · HP 100% · G to refuel');
     return true;
   }
 
@@ -968,6 +1012,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
       const dist = Math.hypot(v.root.position.x - focusPos.x, v.root.position.z - focusPos.z);
       if (dist < 260 || isDriven) ensureVehicleModel(v);
       v.root.visible = isDriven || dist < 320;
+      if (!isDriven && v.rearLights) v.rearLights.material.emissiveIntensity=0;
       v.marker.visible = !isDriven && v === nearby;
       if (v.marker.visible) v.marker.rotation.z = elapsed * 1.5;
 
@@ -1016,7 +1061,9 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
         const sy = Math.sin(v.yaw);
         const cy = Math.cos(v.yaw);
         const surf = v.spec.kind === 'water' ? 'water' : v.surface;
-        if (surf !== 'asphalt' && surf !== 'paving') {
+        const smoke = (surf === 'asphalt' || surf === 'paving') && spd > 6 &&
+          (input.parking || Math.abs(m.lateral) > 3.5);
+        if (smoke || (surf !== 'asphalt' && surf !== 'paving')) {
           for (const side of [-1, 1]) {
             const ex = v.root.position.x - sy * (v.spec.halfL * 0.85) + cy * (side * v.spec.halfW * 0.78);
             const ez = v.root.position.z - cy * (v.spec.halfL * 0.85) - sy * (side * v.spec.halfW * 0.78);
@@ -1028,8 +1075,8 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
               -sy * spd * 0.15 + (Math.random() - 0.5) * 1.4,
               surf === 'water' ? 2.4 + Math.random() * 1.4 : 0.8 + Math.random() * 0.8,
               -cy * spd * 0.15 + (Math.random() - 0.5) * 1.4,
-              surf,
-              surf === 'water' ? 0.52 : 0.36,
+              smoke ? 'asphalt' : surf,
+              smoke ? .23 : surf === 'water' ? 0.52 : 0.36,
               surf === 'water' ? 0.55 : 0.7,
             );
           }
@@ -1054,6 +1101,10 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     // Update functional SpotLight headlights (auto at dusk/night or manual N toggle)
     const isNight = sunHour < 7.2 || sunHour > 18.6;
     headlightsOn = headlightsManual !== null ? headlightsManual : isNight;
+    if (activeVehicle?.rearLights) {
+      activeVehicle.rearLights.material.emissiveIntensity =
+        activeVehicle.braking || input.parking ? 5 : headlightsOn ? 1.35 : .05;
+    }
     if (activeVehicle && headlightsOn) {
       const v = activeVehicle;
       headlightGroup.position.copy(v.root.position);
@@ -1088,7 +1139,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     park,
     summonNear,
     toggleWinch,
-    recoverActive,
+    recoverActive, serviceActive,
     toggleHeadlights: () => {
       headlightsManual = headlightsManual === null ? !headlightsOn : headlightsManual === false ? null : false;
       return headlightsManual;
@@ -1098,7 +1149,7 @@ export function create5kmVehicleFleet({ scene, collision, audio = null, onNotify
     toggleLowRange: () => {
       if (!activeVehicle || activeVehicle.spec.kind !== 'land') return false;
       activeVehicle.lowRange = !activeVehicle.lowRange;
-      onNotify?.(activeVehicle.lowRange ? 'Low Gear Range (L) — high crawl torque.' : 'High Gear Range (H) — road speed.');
+      onNotify?.(activeVehicle.lowRange ? 'Low range · speed limited · press L for road speed.' : 'High range · road speed.');
       return activeVehicle.lowRange;
     },
     toggleAwd: () => {

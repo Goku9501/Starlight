@@ -584,6 +584,21 @@ export function build5kmHarborDistrict(lighting) {
       const y=baseY+1.45+tier*2.95;
       appendBox(cargoAcc,w.x,y,w.z,dx,dz,11.8,2.85,2.55,col);
       for(let i=-8;i<=8;i++) appendBox(cargoAcc,w.x+dx*i*.69,y,w.z+dz*i*.69,dx,dz,.09,2.72,2.64,col);
+      // Two door leaves, cam rods, hinge plates and safety placards.
+      // Keep these in the cargo batch so they share its draw and LOD.
+      for (const end of [-1,1]) {
+        const detail=(offset,h,depth,height,width,color) =>
+          appendBox(cargoAcc,w.x+dx*end*(5.89+depth*.5)-dz*offset,y+h,
+            w.z+dz*end*(5.89+depth*.5)+dx*offset,dx,dz,depth,height,width,color);
+        detail(0,0,.06,2.6,.045,DARK);
+        for (const side of [-1,1]) {
+          detail(side*.43,0,.095,2.56,.05,WHITE);
+          detail(side*.55,-.45,.125,.065,.29,DARK);
+          for (const level of [-.94,0,.94]) detail(1.18*side,level,.09,.13,.16,DARK);
+        }
+        detail(.82*end,.71,.04,.34,.32,GOLD);
+        detail(.82*end,.39,.04,.13,.32,WHITE);
+      }
       for(const sign of [-1,1]) appendBox(cargoAcc,w.x,y+sign*1.31,w.z,dx,dz,11.85,.14,2.68,DARK);
     }
   }

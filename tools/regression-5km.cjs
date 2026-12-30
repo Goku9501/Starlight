@@ -164,6 +164,12 @@ module.exports = async function regressions(page, dir) {
   await wait(() => !window.__world5km.playerState().airborne);
   await key.press('r');
   await wait(() => !window.__world5km.fleet.getActiveVehicle().motion.free);
+  await wait(() => document.querySelector('#ag-hp-value').textContent==='HP 100%');
+  assert.deepEqual(await page.evaluate(() => {
+    const w=window.__world5km, v=w.fleet.getActiveVehicle();
+    const saved=w.missions.loadSave().fleet.find(entry=>entry.id===v.id);
+    return [v.condition,v.damage==null,v.strikes.length,saved.condition,saved.strikes.length];
+  }),[100,true,0,100,0]);
   const repaired = await page.evaluate(() => {
     const w = window.__world5km,
       v = w.fleet.getActiveVehicle();

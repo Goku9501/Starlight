@@ -67,7 +67,11 @@ fs.mkdirSync(dir,{recursive:true});
       const before=InstancedMesh.prototype.onBeforeRender;
       InstancedMesh.prototype.onBeforeRender=function(...args){
         const name=this.userData.instancedMeta?.name;
-        if(name && this.count>0) seen.add(name.split('_')[0]);
+        // Exclude the sea mirror. Its oblique near plane changes the
+        // projection matrix and it views the world from below sea level.
+        const camera=args[2];
+        if(name && this.count>0 && camera.isPerspectiveCamera && camera.position.y>0)
+          seen.add(name.split('_')[0]);
         return before.apply(this,args);
       };
       async function frames(count) {

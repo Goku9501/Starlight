@@ -1353,3 +1353,10 @@ body.photo #aurelia-game-ui {
   .ag-compass-wrap { top: 76px; width: min(380px,85vw); }
   .ag-toast { bottom: 132px; }
 }
+
+/* Leave capture space for a cropped desktop or an OBS lower third. */
+@media (min-height: 580px) {
+  body.recording :is(.ag-veh-hud, .ag-inclinometers, .ag-foot-hud) {
+    bottom: max(11vh, env(safe-area-inset-bottom));
+  }
+}

@@ -68,7 +68,7 @@ fs.mkdirSync(out,{recursive:true});
         if(!w.inFrame()) off++;
         if(distance>=next) {
           const s=w.stats();
-          samples.push({m:Math.floor(distance),speed:p.speed,pixels:s.pixels,calls:s.calls,triangles:s.triangles,index:nearest,hp:p.condition,near:s.trafficStats.detailedVehicles,off,air,maxError});
+          samples.push({m:Math.floor(distance),speed:p.speed,visuals:s.visuals,pixels:s.pixels,calls:s.calls,triangles:s.triangles,index:nearest,hp:p.condition,near:s.trafficStats.detailedVehicles,off,air,maxError});
           console.log('Trip '+JSON.stringify(samples.at(-1)));next+=250;
         }
       }
